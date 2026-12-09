@@ -1,4 +1,5 @@
 import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
+import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';

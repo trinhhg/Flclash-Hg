@@ -9,4 +9,3 @@ export 'plugins/stats_scheduler.dart';
 export 'providers/stats_providers.dart';
 export 'service/stats_poller.dart';
 export 'storage/stats_database.dart';
-export 'views/traffic_stats_view.dart';

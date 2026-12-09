@@ -51,7 +51,7 @@ object StatsHttpFetcher {
         proxy: Proxy,
         requestedAtMs: Long,
     ): HeaderFetchResult {
-        return try {
+        try {
             val target = extractBasicAuth(rawUrl)
             var currentUri = target.first
             var authHeader = target.second
@@ -123,7 +123,7 @@ object StatsHttpFetcher {
                 }
             }
         } catch (e: SocketTimeoutException) {
-            HeaderFetchResult(
+            return HeaderFetchResult(
                 requestedAtMs = requestedAtMs,
                 recordedAtMs = System.currentTimeMillis(),
                 status = "timeout",
@@ -136,7 +136,7 @@ object StatsHttpFetcher {
                 isTransientFailure = true,
             )
         } catch (e: IOException) {
-            HeaderFetchResult(
+            return HeaderFetchResult(
                 requestedAtMs = requestedAtMs,
                 recordedAtMs = System.currentTimeMillis(),
                 status = "network_error",
@@ -149,7 +149,7 @@ object StatsHttpFetcher {
                 isTransientFailure = true,
             )
         } catch (e: Exception) {
-            HeaderFetchResult(
+            return HeaderFetchResult(
                 requestedAtMs = requestedAtMs,
                 recordedAtMs = System.currentTimeMillis(),
                 status = "network_error",
