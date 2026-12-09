@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/stats_global_settings.dart';
 import '../models/stats_time_config.dart';
+import '../parser/subscription_header_parser.dart';
 import '../providers/stats_providers.dart';
 
 class StatsSettingsSheet extends ConsumerStatefulWidget {
@@ -34,9 +35,20 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
   }
 
   Future<void> _updateSettings(StatsGlobalSettings next) async {
-    await ref
-        .read(subscriptionStatsProvider.notifier)
-        .updateGlobalSettings(next);
+    try {
+      await ref
+          .read(subscriptionStatsProvider.notifier)
+          .updateGlobalSettings(next);
+    } catch (e) {
+      if (mounted) {
+        await dialogs.showAlert(
+          title: context.appLocalizations.error,
+          message: TextSpan(
+            text: SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _pickCustomInterval(StatsGlobalSettings settings) async {
@@ -135,7 +147,9 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
       if (mounted) {
         await dialogs.showAlert(
           title: appLocalizations.error,
-          message: TextSpan(text: e.toString()),
+          message: TextSpan(
+            text: SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
+          ),
         );
       }
     }

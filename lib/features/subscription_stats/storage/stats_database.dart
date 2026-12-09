@@ -15,7 +15,7 @@ class StatsDatabase extends GeneratedDatabase {
   StatsDatabase([QueryExecutor? executor]) : super(executor ?? _openDefault());
 
   @visibleForTesting
-  StatsDatabase.onFile(File file) : super(_openFile(file));
+  StatsDatabase.onFile(File file) : super(_openLazyFile(file));
 
   @visibleForTesting
   StatsDatabase.memory()
@@ -33,8 +33,54 @@ class StatsDatabase extends GeneratedDatabase {
     return LazyDatabase(() async {
       final dirPath = await appPath.homeDirPath;
       final file = File(join(dirPath, databaseFileName));
+      await _recoverIfCorrupt(file);
       return _openFile(file);
     });
+  }
+
+  static QueryExecutor _openLazyFile(File file) {
+    return LazyDatabase(() async {
+      await _recoverIfCorrupt(file);
+      return _openFile(file);
+    });
+  }
+
+  static Future<void> _recoverIfCorrupt(File file) async {
+    if (!await file.exists()) {
+      return;
+    }
+    QueryExecutor? probe;
+    try {
+      probe = NativeDatabase(
+        file,
+        setup: (raw) {
+          final rows = raw.select('PRAGMA quick_check(1)');
+          final ok = rows.isNotEmpty && rows.first.values.first == 'ok';
+          if (!ok) {
+            throw const FormatException('Corrupt subscription stats database');
+          }
+        },
+      );
+      await probe.ensureOpen(const _IntegrityProbeUser());
+      await probe.runSelect(
+        "SELECT name FROM sqlite_master WHERE type = 'table' LIMIT 1",
+        const <Object?>[],
+      );
+      await probe.close();
+      probe = null;
+    } catch (_) {
+      try {
+        await probe?.close();
+      } catch (_) {}
+      for (final suffix in const <String>['', '-wal', '-shm']) {
+        final candidate = File('${file.path}$suffix');
+        try {
+          if (await candidate.exists()) {
+            await candidate.delete();
+          }
+        } catch (_) {}
+      }
+    }
   }
 
   static QueryExecutor _openFile(File file) {
@@ -249,6 +295,61 @@ class StatsDatabase extends GeneratedDatabase {
     await customStatement(
       'DELETE FROM tracked_subscriptions WHERE id = ?',
       <Object?>[id],
+    );
+  }
+
+  Future<int> insertPendingSnapshots(List<HeaderSnapshot> snapshots) {
+    if (snapshots.isEmpty) {
+      return Future<int>.value(0);
+    }
+    return transaction(() async {
+      final subRows = await customSelect(
+        'SELECT id FROM tracked_subscriptions',
+      ).get();
+      final existingSubIds = <String>{
+        for (final row in subRows) row.read<String>('id'),
+      };
+      var insertedCount = 0;
+      for (final snap in snapshots) {
+        if (!existingSubIds.contains(snap.subscriptionId)) {
+          continue;
+        }
+        final existing = await customSelect(
+          'SELECT 1 FROM header_snapshots '
+          'WHERE subscription_id = ? '
+          'AND recorded_at_ms = ? '
+          'AND trigger_source = ? '
+          'LIMIT 1',
+          variables: <Variable<Object>>[
+            Variable.withString(snap.subscriptionId),
+            Variable.withInt(snap.recordedAtMs),
+            Variable.withString(snap.triggerSource.storageValue),
+          ],
+        ).get();
+        if (existing.isEmpty) {
+          await _insertSnapshotInternal(snap);
+          insertedCount += 1;
+        }
+      }
+      return insertedCount;
+    });
+  }
+
+  Future<int?> getLastPruneAtMs() async {
+    final rows = await customSelect(
+      "SELECT value FROM stats_settings WHERE key = 'last_prune_at_ms' LIMIT 1",
+    ).get();
+    if (rows.isEmpty) {
+      return null;
+    }
+    return int.tryParse(rows.first.read<String>('value'));
+  }
+
+  Future<void> setLastPruneAtMs(int ms) async {
+    await customStatement(
+      'INSERT INTO stats_settings(key, value) VALUES (?, ?) '
+      'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      <Object?>['last_prune_at_ms', '$ms'],
     );
   }
 
@@ -574,4 +675,17 @@ class StatsDatabase extends GeneratedDatabase {
       errorMessage: row.readNullable<String>('error_message'),
     );
   }
+}
+
+class _IntegrityProbeUser implements QueryExecutorUser {
+  const _IntegrityProbeUser();
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }

@@ -11,8 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../engine/traffic_calculator.dart';
 import '../models/header_snapshot.dart';
 import '../models/stats_global_settings.dart';
+import '../models/stats_time_config.dart';
 import '../models/tracked_subscription.dart';
 import '../models/traffic_report.dart';
+import '../parser/subscription_header_parser.dart';
 import '../plugins/stats_scheduler.dart';
 import '../service/stats_poller.dart';
 import '../storage/stats_database.dart';
@@ -137,6 +139,7 @@ class SubscriptionStatsState {
 class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
   StreamSubscription<String>? _snapshotEventSub;
   StreamSubscription<bool>? _batterySub;
+  Future<void>? _draining;
   bool _initialized = false;
   bool _disposed = false;
 
@@ -186,6 +189,17 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     if (_disposed) {
       return;
     }
+    try {
+      final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final lastPrune = await _db.getLastPruneAtMs();
+      if (lastPrune == null || nowMs - lastPrune >= StatsTimeConfig.msPerDay) {
+        await _db.pruneOldSnapshots(nowMs: nowMs);
+        await _db.setLastPruneAtMs(nowMs);
+      }
+    } catch (_) {}
+    if (_disposed) {
+      return;
+    }
     await _syncScheduler();
     if (_disposed) {
       return;
@@ -194,6 +208,98 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         state.subscriptions.any((sub) => sub.enabled)) {
       unawaited(_catchUpDueSubscriptions());
     }
+  }
+
+  Future<void> _drainPendingSnapshots() async {
+    final ongoing = _draining;
+    if (ongoing != null) {
+      return ongoing;
+    }
+    final task = _drainPendingSnapshotsInternal();
+    _draining = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_draining, task)) {
+        _draining = null;
+      }
+    }
+  }
+
+  Future<void> _drainPendingSnapshotsInternal() async {
+    final scheduler = subscriptionStatsScheduler;
+    if (scheduler == null) {
+      return;
+    }
+    final rawRecords = await scheduler.takePendingSnapshots();
+    if (rawRecords.isEmpty) {
+      return;
+    }
+    final settings = await _db.getGlobalSettings();
+    final subscriptions = await _db.getAllSubscriptions();
+    final subsById = <String, TrackedSubscription>{
+      for (final sub in subscriptions) sub.id: sub,
+    };
+
+    final parsed = <HeaderSnapshot>[];
+    for (final raw in rawRecords) {
+      final subId = raw['subscriptionId'];
+      if (subId is! String || subId.trim().isEmpty) {
+        continue;
+      }
+      final requestedAtMs = _asInt(raw['requestedAtMs']);
+      final recordedAtMs = _asInt(raw['recordedAtMs']);
+      if (requestedAtMs == null || recordedAtMs == null) {
+        continue;
+      }
+      final timeConfig =
+          subsById[subId]?.resolveTimeConfig(settings) ?? settings.timeConfig;
+      final rawDayKey = raw['statDayKey'] as String?;
+      final rawHourSlot = _asInt(raw['statHourSlot']);
+      final dayKey = (rawDayKey != null && rawDayKey.isNotEmpty)
+          ? rawDayKey
+          : timeConfig.dayKeyFor(recordedAtMs);
+      final hourSlot =
+          (rawHourSlot != null && rawHourSlot >= 0 && rawHourSlot <= 23)
+          ? rawHourSlot
+          : timeConfig.hourSlotFor(recordedAtMs);
+
+      parsed.add(
+        HeaderSnapshot(
+          subscriptionId: subId,
+          requestedAtMs: requestedAtMs,
+          recordedAtMs: recordedAtMs,
+          statDayKey: dayKey,
+          statHourSlot: hourSlot,
+          triggerSource: SnapshotTriggerSource.fromStorageValue(
+            raw['triggerSource'] as String?,
+          ),
+          status: SnapshotStatus.fromStorageValue(raw['status'] as String?),
+          httpStatus: _asInt(raw['httpStatus']),
+          rawHeader: raw['rawHeader'] as String?,
+          uploadBytes: _asInt(raw['uploadBytes']),
+          downloadBytes: _asInt(raw['downloadBytes']),
+          totalBytes: _asInt(raw['totalBytes']),
+          expireEpochSec: _asInt(raw['expireEpochSec']),
+          errorMessage: raw['errorMessage'] as String?,
+        ),
+      );
+    }
+
+    if (parsed.isNotEmpty) {
+      await _db.insertPendingSnapshots(parsed);
+    }
+    await scheduler.ackPendingSnapshots();
+  }
+
+  int? _asInt(Object? value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    return null;
   }
 
   Future<void> _catchUpDueSubscriptions() async {
@@ -210,6 +316,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
 
   Future<void> reload() async {
     try {
+      await _drainPendingSnapshots();
       final settings = await _db.getGlobalSettings();
       final subscriptions = await _db.getAllSubscriptions();
       final snapshotsBySubId = <String, List<HeaderSnapshot>>{};
@@ -257,7 +364,10 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       if (_disposed) {
         return;
       }
-      state = state.copyWith(isLoading: false, lastError: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        lastError: SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
+      );
     }
   }
 
@@ -301,6 +411,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       return sub;
     }
     state = state.copyWith(selectedSubscriptionId: sub.id);
+    await reload();
     await _syncScheduler();
     await syncNow(subscriptionId: sub.id);
     return sub;
@@ -334,6 +445,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       return sub;
     }
     state = state.copyWith(selectedSubscriptionId: id);
+    await reload();
     await _syncScheduler();
     await syncNow(subscriptionId: id);
     return sub;
@@ -402,7 +514,11 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       }
     } catch (e) {
       if (!_disposed) {
-        state = state.copyWith(lastError: e.toString());
+        state = state.copyWith(
+          lastError: SubscriptionHeaderParser.sanitizeErrorMessage(
+            e.toString(),
+          ),
+        );
       }
     } finally {
       if (!_disposed) {
@@ -473,11 +589,44 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       proxyPort = ref.read(patchClashConfigProvider).mixedPort;
     } catch (_) {}
 
+    final latestAttempts = <String, int>{};
+    for (final sub in enabledSubs) {
+      final latest = await _db.getLatestSnapshot(sub.id);
+      if (latest != null) {
+        latestAttempts[sub.id] = latest.recordedAtMs;
+      }
+    }
+
+    final payload = <String, Object?>{
+      'autoSyncEnabled': settings.autoSyncEnabled,
+      'defaultIntervalMinutes': settings.defaultIntervalMinutes < 15
+          ? 15
+          : settings.defaultIntervalMinutes,
+      'tzOffsetMinutes': settings.tzOffsetMinutes,
+      'dayStartMinute': settings.dayStartMinute,
+      'defaultUserAgent': ua,
+      'localProxyPort': proxyPort,
+      'subscriptions': <Map<String, Object?>>[
+        for (final sub in enabledSubs)
+          <String, Object?>{
+            'id': sub.id,
+            'name': sub.name,
+            'url': sub.url,
+            'userAgent': sub.userAgent,
+            'useLocalProxy': sub.useLocalProxy,
+            'enabled': sub.enabled,
+            'intervalMinutes': sub.intervalMinutes,
+            'tzOffsetMinutesOverride': sub.tzOffsetMinutesOverride,
+            'dayStartMinuteOverride': sub.dayStartMinuteOverride,
+            'lastAttemptAtMs': latestAttempts[sub.id],
+          },
+      ],
+    };
+
     await scheduler.syncSchedule(
       enabled: active,
       intervalMinutes: math.max(15, minInterval),
-      defaultUserAgent: ua,
-      localProxyPort: proxyPort,
+      configJson: jsonEncode(payload),
     );
   }
 }

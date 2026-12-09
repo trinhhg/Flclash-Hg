@@ -1237,7 +1237,7 @@
   "httpConditionValuesIn": "{field} in the list",
   "httpConditionTip": "Conditions on one field match any of them, on different fields all.",
   "vi": "Tiếng Việt",
-  "trafficStats": "Thống kê lưu lượng",
+  "trafficStats": "Lưu lượng",
   "trafficStatsEmptyTitle": "Chưa có nguồn theo dõi",
   "trafficStatsEmptyDesc": "Liên kết một cấu hình URL sẵn có hoặc thêm trực tiếp subscription URL gốc để theo dõi dung lượng theo giờ.",
   "trafficStatsAddUrl": "Thêm URL gốc",

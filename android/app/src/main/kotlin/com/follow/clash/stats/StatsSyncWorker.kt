@@ -26,24 +26,21 @@ class StatsSyncWorker(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         syncMutex.withLock {
-            val store = StatsSqliteStore(applicationContext)
-            val globalSettings = store.readGlobalSettings()
-            val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val defaultUa = prefs.getString(KEY_DEFAULT_UA, null)
-            val localProxyPort = prefs.getInt(KEY_LOCAL_PROXY_PORT, -1).takeIf { it > 0 }
+            val store = StatsWorkerStore(applicationContext)
+            val config = store.readConfig()
 
             val targetId = inputData.getString(KEY_SUBSCRIPTION_ID)
             val isManual = inputData.getBoolean(KEY_FORCE, false)
             val triggerSource = inputData.getString(KEY_TRIGGER_SOURCE) ?: "workmanager"
 
-            if (!isManual && !globalSettings.autoSyncEnabled) {
+            if (!isManual && !config.autoSyncEnabled) {
                 return@withLock Result.success()
             }
 
             val targets = if (targetId != null) {
-                listOfNotNull(store.readSubscription(targetId))
+                config.subscriptions.filter { it.id == targetId }
             } else {
-                store.readEnabledSubscriptions()
+                config.subscriptions.filter { it.enabled }
             }
 
             if (targets.isEmpty()) {
@@ -57,7 +54,7 @@ class StatsSyncWorker(
                     if (store.hasRecentOkSnapshot(sub.id, withinMs = DEDUP_WINDOW_MS, nowMs = nowMs)) {
                         continue
                     }
-                    val lastAttemptMs = store.getLastAttemptAtMs(sub.id)
+                    val lastAttemptMs = store.getEffectiveLastAttemptMs(sub)
                     val intervalMs = sub.intervalMinutes.coerceAtLeast(15).toLong() * 60_000L
                     if (lastAttemptMs != null && nowMs - lastAttemptMs < intervalMs - DUE_LEEWAY_MS) {
                         continue
@@ -66,19 +63,19 @@ class StatsSyncWorker(
 
                 val result = StatsHttpFetcher.fetchHeader(
                     rawUrl = sub.url,
-                    userAgent = sub.userAgent ?: defaultUa,
+                    userAgent = sub.userAgent ?: config.defaultUserAgent,
                     useLocalProxy = sub.useLocalProxy,
-                    localProxyPort = localProxyPort,
+                    localProxyPort = config.localProxyPort,
                 )
 
-                val tzOffset = sub.tzOffsetMinutesOverride ?: globalSettings.tzOffsetMinutes
-                val dayStart = sub.dayStartMinuteOverride ?: globalSettings.dayStartMinute
+                val tzOffset = sub.tzOffsetMinutesOverride ?: config.tzOffsetMinutes
+                val dayStart = sub.dayStartMinuteOverride ?: config.dayStartMinute
                 val dayKey = StatsTimeMath.dayKeyFor(result.recordedAtMs, tzOffset, dayStart)
                 val hourSlot = StatsTimeMath.hourSlotFor(result.recordedAtMs, tzOffset, dayStart)
                 val parsed = result.parsedHeader
 
-                store.insertSnapshot(
-                    SnapshotInsertRow(
+                store.appendPendingSnapshot(
+                    PendingSnapshotRecord(
                         subscriptionId = sub.id,
                         requestedAtMs = result.requestedAtMs,
                         recordedAtMs = result.recordedAtMs,
@@ -103,13 +100,6 @@ class StatsSyncWorker(
                 }
             }
 
-            val nowMs = System.currentTimeMillis()
-            val lastPruneMs = prefs.getLong(KEY_LAST_PRUNE_MS, 0L)
-            if (nowMs - lastPruneMs >= StatsTimeMath.MS_PER_DAY) {
-                runCatching { store.pruneOldSnapshots(nowMs = nowMs) }
-                prefs.edit().putLong(KEY_LAST_PRUNE_MS, nowMs).apply()
-            }
-
             if (hasTransientFailure && runAttemptCount < MAX_RETRY_ATTEMPTS) {
                 Result.retry()
             } else {
@@ -119,11 +109,6 @@ class StatsSyncWorker(
     }
 
     companion object {
-        private const val PREFS_NAME = "subscription_stats_prefs"
-        private const val KEY_DEFAULT_UA = "default_ua"
-        private const val KEY_LOCAL_PROXY_PORT = "local_proxy_port"
-        private const val KEY_LAST_PRUNE_MS = "last_prune_ms"
-
         private const val PERIODIC_WORK_NAME = "flclash_hg_stats_periodic_sync"
         private const val IMMEDIATE_WORK_NAME = "flclash_hg_stats_immediate_sync"
 
@@ -141,16 +126,11 @@ class StatsSyncWorker(
             context: Context,
             enabled: Boolean,
             intervalMinutes: Int,
-            defaultUserAgent: String?,
-            localProxyPort: Int?,
+            configJson: String? = null,
         ) {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit().apply {
-                if (defaultUserAgent != null) {
-                    putString(KEY_DEFAULT_UA, defaultUserAgent)
-                }
-                putInt(KEY_LOCAL_PROXY_PORT, localProxyPort ?: -1)
-            }.apply()
+            if (!configJson.isNullOrBlank()) {
+                StatsWorkerStore(context).writeConfigJson(configJson)
+            }
 
             val workManager = WorkManager.getInstance(context)
             if (!enabled) {
@@ -172,6 +152,7 @@ class StatsSyncWorker(
                 clampedMinutes,
                 TimeUnit.MINUTES,
             )
+                .setInitialDelay(clampedMinutes, TimeUnit.MINUTES)
                 .setConstraints(constraints)
                 .setInputData(input)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)

@@ -4293,7 +4293,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vi => 'Tiếng Việt';
 
   @override
-  String get trafficStats => 'Thống kê lưu lượng';
+  String get trafficStats => 'Lưu lượng';
 
   @override
   String get trafficStatsEmptyTitle => 'Chưa có nguồn theo dõi';

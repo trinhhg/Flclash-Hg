@@ -26,8 +26,7 @@ class SubscriptionStatsScheduler {
   Future<void> syncSchedule({
     required bool enabled,
     required int intervalMinutes,
-    String? defaultUserAgent,
-    int? localProxyPort,
+    required String configJson,
   }) async {
     if (!Platform.isAndroid) {
       return;
@@ -35,9 +34,31 @@ class SubscriptionStatsScheduler {
     await _methodChannel.invokeMethod<void>('syncSchedule', <String, Object?>{
       'enabled': enabled,
       'intervalMinutes': intervalMinutes < 15 ? 15 : intervalMinutes,
-      'defaultUserAgent': defaultUserAgent,
-      'localProxyPort': localProxyPort,
+      'configJson': configJson,
     });
+  }
+
+  Future<List<Map<String, Object?>>> takePendingSnapshots() async {
+    if (!Platform.isAndroid) {
+      return const <Map<String, Object?>>[];
+    }
+    final raw = await _methodChannel.invokeListMethod<dynamic>(
+      'takePendingSnapshots',
+    );
+    if (raw == null || raw.isEmpty) {
+      return const <Map<String, Object?>>[];
+    }
+    return <Map<String, Object?>>[
+      for (final item in raw)
+        if (item is Map) Map<String, Object?>.from(item),
+    ];
+  }
+
+  Future<void> ackPendingSnapshots() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    await _methodChannel.invokeMethod<void>('ackPendingSnapshots');
   }
 
   Future<void> triggerImmediateSync({

@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/stats_time_config.dart';
 import '../models/tracked_subscription.dart';
+import '../parser/subscription_header_parser.dart';
 import '../providers/stats_providers.dart';
 
 class SubscriptionEditorSheet extends ConsumerStatefulWidget {
@@ -142,7 +143,10 @@ class _SubscriptionEditorSheetState
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          _errorMessage = SubscriptionHeaderParser.sanitizeErrorMessage(
+            e.toString(),
+            secretUrl: url,
+          );
           _saving = false;
         });
       }
@@ -315,7 +319,19 @@ Future<void> showLinkProfileDialog(BuildContext context, WidgetRef ref) async {
     builder: (sheetContext) => _ProfilePickerSheet(candidates: candidates),
   );
   if (picked != null) {
-    await ref.read(subscriptionStatsProvider.notifier).linkProfile(picked);
+    try {
+      await ref.read(subscriptionStatsProvider.notifier).linkProfile(picked);
+    } catch (e) {
+      await dialogs.showAlert(
+        title: appLocalizations.error,
+        message: TextSpan(
+          text: SubscriptionHeaderParser.sanitizeErrorMessage(
+            e.toString(),
+            secretUrl: picked.url,
+          ),
+        ),
+      );
+    }
   }
 }
 

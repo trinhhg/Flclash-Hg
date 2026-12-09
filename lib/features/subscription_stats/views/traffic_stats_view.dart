@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
@@ -72,11 +73,6 @@ class TrafficStatsView extends ConsumerWidget {
                   ),
           ),
         IconButtonData(
-          glyph: AppGlyphs.addCircle,
-          tooltip: appLocalizations.trafficStatsAddUrl,
-          onPressed: () => unawaited(_openAddUrl(context)),
-        ),
-        IconButtonData(
           glyph: AppGlyphs.settings,
           tooltip: appLocalizations.trafficStatsSettings,
           onPressed: () => unawaited(_openSettings(context)),
@@ -94,45 +90,59 @@ class TrafficStatsView extends ConsumerWidget {
           onPressed: () => unawaited(_openAddUrl(context)),
         ),
       ],
-      body: NullStatusSwitcher(
-        isLoading: state.isLoading,
-        isEmpty: state.subscriptions.isEmpty,
-        nullStatus: NullStatus(
-          illustration: NullStatusIllustration.data,
-          label: appLocalizations.trafficStatsEmptyTitle,
-          description: appLocalizations.trafficStatsEmptyDesc,
-          action: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              TonalButton(
-                glyph: AppGlyphs.link,
-                label: appLocalizations.trafficStatsLinkProfile,
-                onPressed: () => unawaited(showLinkProfileDialog(context, ref)),
+      body: Column(
+        children: [
+          if (state.lastError != null)
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: context.listInsets.leading,
               ),
-              TonalButton(
-                glyph: AppGlyphs.add,
-                label: appLocalizations.trafficStatsAddUrl,
-                onPressed: () => unawaited(_openAddUrl(context)),
+              child: ErrorBanner(message: state.lastError),
+            ),
+          Expanded(
+            child: NullStatusSwitcher(
+              isLoading: state.isLoading,
+              isEmpty: state.subscriptions.isEmpty,
+              nullStatus: NullStatus(
+                illustration: NullStatusIllustration.data,
+                label: appLocalizations.trafficStatsEmptyTitle,
+                description: appLocalizations.trafficStatsEmptyDesc,
+                action: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    TonalButton(
+                      glyph: AppGlyphs.link,
+                      label: appLocalizations.trafficStatsLinkProfile,
+                      onPressed: () =>
+                          unawaited(showLinkProfileDialog(context, ref)),
+                    ),
+                    TonalButton(
+                      glyph: AppGlyphs.add,
+                      label: appLocalizations.trafficStatsAddUrl,
+                      onPressed: () => unawaited(_openAddUrl(context)),
+                    ),
+                  ],
+                ),
               ),
-            ],
+              child: selected == null || report == null
+                  ? const SizedBox.shrink()
+                  : _TrafficStatsBody(
+                      state: state,
+                      subscription: selected,
+                      report: report,
+                      snapshots: state.selectedSnapshots,
+                      onSelectSubscription: (id) => ref
+                          .read(subscriptionStatsProvider.notifier)
+                          .selectSubscription(id),
+                      onEditSubscription: () =>
+                          unawaited(_openEdit(context, selected)),
+                      onOpenSettings: () => unawaited(_openSettings(context)),
+                    ),
+            ),
           ),
-        ),
-        child: selected == null || report == null
-            ? const SizedBox.shrink()
-            : _TrafficStatsBody(
-                state: state,
-                subscription: selected,
-                report: report,
-                snapshots: state.selectedSnapshots,
-                onSelectSubscription: (id) => ref
-                    .read(subscriptionStatsProvider.notifier)
-                    .selectSubscription(id),
-                onEditSubscription: () =>
-                    unawaited(_openEdit(context, selected)),
-                onOpenSettings: () => unawaited(_openSettings(context)),
-              ),
+        ],
       ),
     );
   }
@@ -491,26 +501,33 @@ class _OverviewHeroCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    appLocalizations.trafficStatsAvgPerHour,
-                    style: DashboardText.label(context),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    TrafficFormatter.formatGbPerHour(
-                      avgBytesPerHour,
-                      unitSystem: unitSystem,
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      appLocalizations.trafficStatsAvgPerHour,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.label(context),
                     ),
-                    style: DashboardText.figure(
-                      context,
-                      AppTextStyle.title3,
-                      color: scheme.primary,
+                    const SizedBox(height: 2),
+                    Text(
+                      TrafficFormatter.formatGbPerHour(
+                        avgBytesPerHour,
+                        unitSystem: unitSystem,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.figure(
+                        context,
+                        AppTextStyle.title3,
+                        color: scheme.primary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -567,24 +584,33 @@ class _OverviewHeroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  spacing: 8,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      appLocalizations.trafficStatsQuotaUsed,
-                      style: DashboardText.label(context),
+                    Flexible(
+                      child: Text(
+                        appLocalizations.trafficStatsQuotaUsed,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DashboardText.label(context),
+                      ),
                     ),
-                    Text(
-                      totalUsed == null
-                          ? '—'
-                          : quotaTotal != null && quotaTotal > 0
-                          ? '${TrafficFormatter.formatBytes(totalUsed, unitSystem: unitSystem)} / ${TrafficFormatter.formatBytes(quotaTotal, unitSystem: unitSystem)}'
-                          : TrafficFormatter.formatBytes(
-                              totalUsed,
-                              unitSystem: unitSystem,
-                            ),
-                      style: AppTextStyle.footnote
-                          .of(context, emphasized: true)
-                          .toTabular,
+                    Flexible(
+                      child: Text(
+                        totalUsed == null
+                            ? '—'
+                            : quotaTotal != null && quotaTotal > 0
+                            ? '${TrafficFormatter.formatBytes(totalUsed, unitSystem: unitSystem)} / ${TrafficFormatter.formatBytes(quotaTotal, unitSystem: unitSystem)}'
+                            : TrafficFormatter.formatBytes(
+                                totalUsed,
+                                unitSystem: unitSystem,
+                              ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle.footnote
+                            .of(context, emphasized: true)
+                            .toTabular,
+                      ),
                     ),
                   ],
                 ),
@@ -597,22 +623,26 @@ class _OverviewHeroCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      remaining == null
-                          ? ''
-                          : '${appLocalizations.trafficStatsQuotaRemaining}: '
-                                '${TrafficFormatter.formatBytes(remaining, unitSystem: unitSystem)}',
-                      style: DashboardText.label(context),
-                    ),
-                    Text(
-                      '${appLocalizations.trafficStatsExpireAt}: '
-                      '${_formatExpireDate(context, latestValid?.expireEpochSec)}',
-                      style: DashboardText.label(context),
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      if (remaining != null)
+                        Text(
+                          '${appLocalizations.trafficStatsQuotaRemaining}: '
+                          '${TrafficFormatter.formatBytes(remaining, unitSystem: unitSystem)}',
+                          style: DashboardText.label(context),
+                        ),
+                      Text(
+                        '${appLocalizations.trafficStatsExpireAt}: '
+                        '${_formatExpireDate(context, latestValid?.expireEpochSec)}',
+                        style: DashboardText.label(context),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

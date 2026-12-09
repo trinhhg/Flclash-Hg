@@ -168,6 +168,8 @@ void main() {
       expect(find.textContaining('UTC+7'), findsWidgets);
       expect(find.textContaining('HTTP 502'), findsOneWidget);
       expect(find.textContaining('secret999'), findsNothing);
+      expect(find.byTooltip('Sync now'), findsOneWidget);
+      expect(find.byTooltip('Tracking settings'), findsOneWidget);
     });
   });
 }

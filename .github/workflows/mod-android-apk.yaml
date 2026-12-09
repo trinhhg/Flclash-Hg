@@ -12,7 +12,7 @@ on:
       env:
         description: Application environment
         required: true
-        default: pre
+        default: stable
         type: choice
         options:
           - dev
@@ -209,7 +209,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
         run: |
           ARCH_INPUT="${{ github.event.inputs.arch || 'arm64' }}"
-          ENV_INPUT="${{ github.event.inputs.env || 'pre' }}"
+          ENV_INPUT="${{ github.event.inputs.env || 'stable' }}"
           if [ "$ARCH_INPUT" = "all" ]; then
             dart tool/package.dart android --env "$ENV_INPUT" -v
           else

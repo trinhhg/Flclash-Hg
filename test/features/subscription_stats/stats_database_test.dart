@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   late StatsDatabase db;
@@ -163,5 +166,60 @@ void main() {
       expect(secondImport, 0);
       expect((await targetDb.getSnapshots('sub-1')).length, 1);
     });
+
+    test(
+      'inserts pending snapshots idempotently and skips deleted subscriptions',
+      () async {
+        await db.upsertSubscription(makeSub(id: 'sub-1'));
+        final s1 = makeSnapshot(subscriptionId: 'sub-1', recordedAtMs: 50000);
+        final deletedSubSnap = makeSnapshot(
+          subscriptionId: 'sub-deleted',
+          recordedAtMs: 51000,
+        );
+
+        final first = await db.insertPendingSnapshots(<HeaderSnapshot>[
+          s1,
+          deletedSubSnap,
+        ]);
+        final second = await db.insertPendingSnapshots(<HeaderSnapshot>[s1]);
+        expect(first, 1);
+        expect(second, 0);
+        expect((await db.getSnapshots('sub-1')).length, 1);
+        expect(await db.getSnapshots('sub-deleted'), isEmpty);
+      },
+    );
+
+    test('persists last prune timestamp', () async {
+      expect(await db.getLastPruneAtMs(), isNull);
+      await db.setLastPruneAtMs(123456789);
+      expect(await db.getLastPruneAtMs(), 123456789);
+    });
+
+    test(
+      'recovers automatically when database file on disk is corrupt',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'flclash_stats_corrupt_',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        final dbFile = File(p.join(tempDir.path, 'subscription_stats.sqlite'));
+        await dbFile.writeAsString('not-a-valid-sqlite-database-file');
+        await File('${dbFile.path}-wal').writeAsString('corrupt-wal');
+        await File('${dbFile.path}-shm').writeAsString('corrupt-shm');
+
+        final fileDb = StatsDatabase.onFile(dbFile);
+        addTearDown(fileDb.close);
+
+        final sub = makeSub(id: 'recovered-1');
+        await fileDb.upsertSubscription(sub);
+        final loaded = await fileDb.getAllSubscriptions();
+        expect(loaded, <TrackedSubscription>[sub]);
+      },
+    );
   });
 }
