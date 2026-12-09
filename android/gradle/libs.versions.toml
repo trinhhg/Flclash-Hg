@@ -9,9 +9,11 @@ gson = "2.14.0"
 smaliDexlib2 = "3.0.10"
 junit = "4.13.2"
 kotlinxCoroutines = "1.11.0"
+workRuntime = "2.12.0"
 
 [libraries]
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntime" }
 core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 junit = { module = "junit:junit", version.ref = "junit" }

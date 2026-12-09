@@ -32,8 +32,9 @@ class TrafficCalculator {
       });
 
     final health = _computeHealth(sorted, nowMs);
-    final usableSnapshots =
-        sorted.where((s) => s.isUsableForTraffic).toList(growable: false);
+    final usableSnapshots = sorted
+        .where((s) => s.isUsableForTraffic)
+        .toList(growable: false);
     final deltas = _computeDeltas(usableSnapshots, resetPolicy);
 
     final bucketsByDay = <String, List<_MutableHourlyBucket>>{};
@@ -83,8 +84,9 @@ class TrafficCalculator {
       );
     }
 
-    final firstUsableMs =
-        usableSnapshots.isEmpty ? null : usableSnapshots.first.recordedAtMs;
+    final firstUsableMs = usableSnapshots.isEmpty
+        ? null
+        : usableSnapshots.first.recordedAtMs;
     final sortedDays = sampleDays.toList()..sort((a, b) => b.compareTo(a));
 
     final dailySummaries = <DailyTrafficSummary>[];
@@ -121,8 +123,9 @@ class TrafficCalculator {
         daySamples: daySamples,
         timeConfig: timeConfig,
       );
-      final avgBytesPerHour =
-          observedHours > 0 ? dayTotal / observedHours : 0.0;
+      final avgBytesPerHour = observedHours > 0
+          ? dayTotal / observedHours
+          : 0.0;
 
       dailySummaries.add(
         DailyTrafficSummary(
@@ -160,8 +163,9 @@ class TrafficCalculator {
       deltas: List<SnapshotDelta>.unmodifiable(deltas),
       dailySummaries: List<DailyTrafficSummary>.unmodifiable(dailySummaries),
       weeklySummaries: List<PeriodTrafficSummary>.unmodifiable(weeklySummaries),
-      monthlySummaries:
-          List<PeriodTrafficSummary>.unmodifiable(monthlySummaries),
+      monthlySummaries: List<PeriodTrafficSummary>.unmodifiable(
+        monthlySummaries,
+      ),
     );
   }
 
@@ -200,9 +204,7 @@ class TrafficCalculator {
       if (latestError == null && !snap.isSuccess) {
         latestError = snap;
       }
-      if (latestSuccess != null &&
-          latestValid != null &&
-          latestError != null) {
+      if (latestSuccess != null && latestValid != null && latestError != null) {
         break;
       }
     }
@@ -256,10 +258,12 @@ class TrafficCalculator {
           ? curr.recordedAtMs - prev.recordedAtMs
           : 0;
 
-      final quotaChanged = prev.totalBytes != null &&
+      final quotaChanged =
+          prev.totalBytes != null &&
           curr.totalBytes != null &&
           prev.totalBytes != curr.totalBytes;
-      final expireChanged = prev.expireEpochSec != null &&
+      final expireChanged =
+          prev.expireEpochSec != null &&
           curr.expireEpochSec != null &&
           prev.expireEpochSec != curr.expireEpochSec;
 
@@ -286,7 +290,8 @@ class TrafficCalculator {
         totalDelta = null;
       }
 
-      final planChangedSuspected = (uploadCalc.isReset || downloadCalc.isReset) &&
+      final planChangedSuspected =
+          (uploadCalc.isReset || downloadCalc.isReset) &&
           (quotaChanged || expireChanged);
 
       deltas.add(
@@ -322,8 +327,8 @@ class TrafficCalculator {
     }
     final postResetDelta =
         resetPolicy == CounterResetPolicy.countCurrentAsPostReset
-            ? currValue
-            : 0;
+        ? currValue
+        : 0;
     return _CounterDeltaResult(delta: postResetDelta, isReset: true);
   }
 
@@ -332,7 +337,7 @@ class TrafficCalculator {
     required StatsTimeConfig timeConfig,
     required DeltaAllocationMode allocationMode,
     required _MutableHourlyBucket Function(String dayKey, int hourSlot)
-        bucketFor,
+    bucketFor,
   }) {
     final prevMs = delta.previousSnapshot.recordedAtMs;
     final currMs = delta.currentSnapshot.recordedAtMs;
@@ -516,9 +521,9 @@ class TrafficCalculator {
     }
 
     final keys = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
-    return keys.map((key) => grouped[key]!.toImmutable()).toList(
-          growable: false,
-        );
+    return keys
+        .map((key) => grouped[key]!.toImmutable())
+        .toList(growable: false);
   }
 }
 

@@ -17,32 +17,40 @@ void main() {
       expect(parsed.hasAnyTrafficMetric, isTrue);
     });
 
-    test('handles mixed case, extra whitespace, and float/scientific numbers', () {
-      final parsed = SubscriptionHeaderParser.parse(
-        '  Upload = 1.5e9 ; DOWNLOAD = 2048.9 ; Total = 0 ; Expire = 0 ; vendor=ok ',
-      );
-      expect(parsed.status, SnapshotStatus.ok);
-      expect(parsed.uploadBytes, 1500000000);
-      expect(parsed.downloadBytes, 2048);
-      expect(parsed.totalBytes, 0);
-      expect(parsed.expireEpochSec, 0);
-    });
-
-    test('returns missingHeader when header is null or blank without zero-fill', () {
-      for (final input in <String?>[null, '', '   ']) {
-        final parsed = SubscriptionHeaderParser.parse(input);
-        expect(parsed.status, SnapshotStatus.missingHeader);
-        expect(parsed.uploadBytes, isNull);
-        expect(parsed.downloadBytes, isNull);
-        expect(parsed.totalBytes, isNull);
-        expect(parsed.expireEpochSec, isNull);
-        expect(
-          parsed.missingFields,
-          <String>['upload', 'download', 'total', 'expire'],
+    test(
+      'handles mixed case, extra whitespace, and float/scientific numbers',
+      () {
+        final parsed = SubscriptionHeaderParser.parse(
+          '  Upload = 1.5e9 ; DOWNLOAD = 2048.9 ; Total = 0 ; Expire = 0 ; vendor=ok ',
         );
-        expect(parsed.hasAnyTrafficMetric, isFalse);
-      }
-    });
+        expect(parsed.status, SnapshotStatus.ok);
+        expect(parsed.uploadBytes, 1500000000);
+        expect(parsed.downloadBytes, 2048);
+        expect(parsed.totalBytes, 0);
+        expect(parsed.expireEpochSec, 0);
+      },
+    );
+
+    test(
+      'returns missingHeader when header is null or blank without zero-fill',
+      () {
+        for (final input in <String?>[null, '', '   ']) {
+          final parsed = SubscriptionHeaderParser.parse(input);
+          expect(parsed.status, SnapshotStatus.missingHeader);
+          expect(parsed.uploadBytes, isNull);
+          expect(parsed.downloadBytes, isNull);
+          expect(parsed.totalBytes, isNull);
+          expect(parsed.expireEpochSec, isNull);
+          expect(parsed.missingFields, <String>[
+            'upload',
+            'download',
+            'total',
+            'expire',
+          ]);
+          expect(parsed.hasAnyTrafficMetric, isFalse);
+        }
+      },
+    );
 
     test('returns partialHeader and leaves missing fields null', () {
       final parsed = SubscriptionHeaderParser.parse(
@@ -58,20 +66,25 @@ void main() {
       expect(parsed.hasAnyTrafficMetric, isTrue);
     });
 
-    test('rejects negative, NaN, and malformed values without guessing zero', () {
-      final parsed = SubscriptionHeaderParser.parse(
-        'upload=-10; download=NaN; total=abc; expire=Infinity',
-      );
-      expect(parsed.status, SnapshotStatus.invalidHeader);
-      expect(parsed.uploadBytes, isNull);
-      expect(parsed.downloadBytes, isNull);
-      expect(parsed.totalBytes, isNull);
-      expect(parsed.expireEpochSec, isNull);
-      expect(
-        parsed.invalidFields,
-        <String>['upload', 'download', 'total', 'expire'],
-      );
-    });
+    test(
+      'rejects negative, NaN, and malformed values without guessing zero',
+      () {
+        final parsed = SubscriptionHeaderParser.parse(
+          'upload=-10; download=NaN; total=abc; expire=Infinity',
+        );
+        expect(parsed.status, SnapshotStatus.invalidHeader);
+        expect(parsed.uploadBytes, isNull);
+        expect(parsed.downloadBytes, isNull);
+        expect(parsed.totalBytes, isNull);
+        expect(parsed.expireEpochSec, isNull);
+        expect(parsed.invalidFields, <String>[
+          'upload',
+          'download',
+          'total',
+          'expire',
+        ]);
+      },
+    );
 
     test('handles duplicate keys where later value is invalid', () {
       final parsed = SubscriptionHeaderParser.parse(
@@ -84,7 +97,8 @@ void main() {
     });
 
     test('sanitizes secret URLs and tokens from error messages', () {
-      const secret = 'https://sub.example.com/api/v1/client/subscribe?token=abc123xyz';
+      const secret =
+          'https://sub.example.com/api/v1/client/subscribe?token=abc123xyz';
       final sanitized = SubscriptionHeaderParser.sanitizeErrorMessage(
         'Failed GET $secret returned 502\nPlease retry',
         secretUrl: secret,

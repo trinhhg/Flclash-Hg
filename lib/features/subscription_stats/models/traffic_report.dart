@@ -1,15 +1,9 @@
 import 'header_snapshot.dart';
 import 'stats_time_config.dart';
 
-enum CounterResetPolicy {
-  countCurrentAsPostReset,
-  ignoreResetInterval,
-}
+enum CounterResetPolicy { countCurrentAsPostReset, ignoreResetInterval }
 
-enum DeltaAllocationMode {
-  prorateAcrossBoundaries,
-  assignToRecordedSlot,
-}
+enum DeltaAllocationMode { prorateAcrossBoundaries, assignToRecordedSlot }
 
 class SnapshotDelta {
   const SnapshotDelta({

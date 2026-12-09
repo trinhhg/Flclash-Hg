@@ -24,12 +24,14 @@ class StatsGlobalSettings {
     final retention = rawRetention is int && rawRetention >= 1
         ? rawRetention
         : 180;
-    final tz = rawTz is int &&
+    final tz =
+        rawTz is int &&
             rawTz >= StatsTimeConfig.minTzOffsetMinutes &&
             rawTz <= StatsTimeConfig.maxTzOffsetMinutes
         ? rawTz
         : StatsTimeConfig.defaultTzOffsetMinutes;
-    final dayStart = rawDayStart is int &&
+    final dayStart =
+        rawDayStart is int &&
             rawDayStart >= StatsTimeConfig.minDayStartMinute &&
             rawDayStart <= StatsTimeConfig.maxDayStartMinute
         ? rawDayStart
@@ -71,8 +73,7 @@ class StatsGlobalSettings {
     TrafficUnitSystem? unitSystem,
     int? defaultRetentionDays,
   }) {
-    final nextInterval =
-        defaultIntervalMinutes ?? this.defaultIntervalMinutes;
+    final nextInterval = defaultIntervalMinutes ?? this.defaultIntervalMinutes;
     final nextRetention = defaultRetentionDays ?? this.defaultRetentionDays;
     final nextTime = StatsTimeConfig.validated(
       tzOffsetMinutes: tzOffsetMinutes ?? this.tzOffsetMinutes,
@@ -117,11 +118,11 @@ class StatsGlobalSettings {
 
   @override
   int get hashCode => Object.hash(
-        autoSyncEnabled,
-        defaultIntervalMinutes,
-        tzOffsetMinutes,
-        dayStartMinute,
-        unitSystem,
-        defaultRetentionDays,
-      );
+    autoSyncEnabled,
+    defaultIntervalMinutes,
+    tzOffsetMinutes,
+    dayStartMinute,
+    unitSystem,
+    defaultRetentionDays,
+  );
 }

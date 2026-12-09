@@ -11,19 +11,34 @@ void main() {
       expect(config.formatDayStart(), '00:00');
     });
 
-    test('classifies 23:59 and 00:00 UTC+8 accurately regardless of host TZ', () {
-      const config = StatsTimeConfig();
-      final beforeMidnightUtc =
-          DateTime.utc(2026, 12, 8, 15, 59, 59).millisecondsSinceEpoch;
-      final atMidnightUtc =
-          DateTime.utc(2026, 12, 8, 16, 0, 0).millisecondsSinceEpoch;
+    test(
+      'classifies 23:59 and 00:00 UTC+8 accurately regardless of host TZ',
+      () {
+        const config = StatsTimeConfig();
+        final beforeMidnightUtc = DateTime.utc(
+          2026,
+          12,
+          8,
+          15,
+          59,
+          59,
+        ).millisecondsSinceEpoch;
+        final atMidnightUtc = DateTime.utc(
+          2026,
+          12,
+          8,
+          16,
+          0,
+          0,
+        ).millisecondsSinceEpoch;
 
-      expect(config.dayKeyFor(beforeMidnightUtc), '2026-12-08');
-      expect(config.hourSlotFor(beforeMidnightUtc), 23);
+        expect(config.dayKeyFor(beforeMidnightUtc), '2026-12-08');
+        expect(config.hourSlotFor(beforeMidnightUtc), 23);
 
-      expect(config.dayKeyFor(atMidnightUtc), '2026-12-09');
-      expect(config.hourSlotFor(atMidnightUtc), 0);
-    });
+        expect(config.dayKeyFor(atMidnightUtc), '2026-12-09');
+        expect(config.hourSlotFor(atMidnightUtc), 0);
+      },
+    );
 
     test('supports admin-configurable UTC offsets and custom day start', () {
       final utc7 = StatsTimeConfig.validated(tzOffsetMinutes: 420);
@@ -35,8 +50,14 @@ void main() {
         dayStartMinute: 360,
       );
 
-      final sampleUtc =
-          DateTime.utc(2026, 12, 8, 16, 30, 0).millisecondsSinceEpoch;
+      final sampleUtc = DateTime.utc(
+        2026,
+        12,
+        8,
+        16,
+        30,
+        0,
+      ).millisecondsSinceEpoch;
       expect(utc7.dayKeyFor(sampleUtc), '2026-12-08');
       expect(utc7.hourSlotFor(sampleUtc), 23);
       expect(utc0.dayKeyFor(sampleUtc), '2026-12-08');
@@ -48,10 +69,22 @@ void main() {
       expect(indiaHalfHour.hourSlotFor(sampleUtc), 22);
 
       // 2026-12-09 05:59 UTC+8 belongs to 2026-12-08 when day starts at 06:00.
-      final utc8_0559 =
-          DateTime.utc(2026, 12, 8, 21, 59, 0).millisecondsSinceEpoch;
-      final utc8_0600 =
-          DateTime.utc(2026, 12, 8, 22, 0, 0).millisecondsSinceEpoch;
+      final utc8_0559 = DateTime.utc(
+        2026,
+        12,
+        8,
+        21,
+        59,
+        0,
+      ).millisecondsSinceEpoch;
+      final utc8_0600 = DateTime.utc(
+        2026,
+        12,
+        8,
+        22,
+        0,
+        0,
+      ).millisecondsSinceEpoch;
       expect(customDayStart.dayKeyFor(utc8_0559), '2026-12-08');
       expect(customDayStart.dayKeyFor(utc8_0600), '2026-12-09');
     });

@@ -19,13 +19,13 @@ class StatsDatabase extends GeneratedDatabase {
 
   @visibleForTesting
   StatsDatabase.memory()
-      : super(
-          NativeDatabase.memory(
-            setup: (raw) {
-              raw.execute('PRAGMA foreign_keys = ON');
-            },
-          ),
-        );
+    : super(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute('PRAGMA foreign_keys = ON');
+          },
+        ),
+      );
 
   static const String databaseFileName = 'subscription_stats.sqlite';
 
@@ -134,14 +134,17 @@ class StatsDatabase extends GeneratedDatabase {
     final autoSync = map['auto_sync_enabled'] == null
         ? defaults.autoSyncEnabled
         : map['auto_sync_enabled'] == '1';
-    final interval = int.tryParse(map['default_interval_minutes'] ?? '') ??
+    final interval =
+        int.tryParse(map['default_interval_minutes'] ?? '') ??
         defaults.defaultIntervalMinutes;
-    final tz = int.tryParse(map['tz_offset_minutes'] ?? '') ??
+    final tz =
+        int.tryParse(map['tz_offset_minutes'] ?? '') ??
         defaults.tzOffsetMinutes;
-    final dayStart = int.tryParse(map['day_start_minute'] ?? '') ??
-        defaults.dayStartMinute;
+    final dayStart =
+        int.tryParse(map['day_start_minute'] ?? '') ?? defaults.dayStartMinute;
     final unit = TrafficUnitSystem.fromStorageValue(map['unit_system']);
-    final retention = int.tryParse(map['default_retention_days'] ?? '') ??
+    final retention =
+        int.tryParse(map['default_retention_days'] ?? '') ??
         defaults.defaultRetentionDays;
 
     return defaults.copyWith(
@@ -317,11 +320,7 @@ class StatsDatabase extends GeneratedDatabase {
   }
 
   Future<HeaderSnapshot?> getLatestSnapshot(String subscriptionId) async {
-    final rows = await getSnapshots(
-      subscriptionId,
-      limit: 1,
-      descending: true,
-    );
+    final rows = await getSnapshots(subscriptionId, limit: 1, descending: true);
     return rows.isEmpty ? null : rows.first;
   }
 
@@ -403,10 +402,7 @@ class StatsDatabase extends GeneratedDatabase {
     return totalUpdated;
   }
 
-  Future<int> pruneOldSnapshots({
-    int? nowMs,
-    int errorRetentionDays = 30,
-  }) {
+  Future<int> pruneOldSnapshots({int? nowMs, int errorRetentionDays = 30}) {
     final currentMs = nowMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
     final errorCutoffMs =
         currentMs - errorRetentionDays * StatsTimeConfig.msPerDay;
@@ -416,8 +412,8 @@ class StatsDatabase extends GeneratedDatabase {
       var deletedCount = 0;
       for (final subscription in subscriptions) {
         final anchor = await getLatestValidSnapshot(subscription.id);
-        final retentionCutoffMs = currentMs -
-            subscription.retentionDays * StatsTimeConfig.msPerDay;
+        final retentionCutoffMs =
+            currentMs - subscription.retentionDays * StatsTimeConfig.msPerDay;
 
         if (anchor != null && anchor.id != null) {
           await customStatement(
@@ -443,11 +439,7 @@ class StatsDatabase extends GeneratedDatabase {
             'recorded_at_ms < ? '
             "OR (status NOT IN ('ok', 'partial_header') AND recorded_at_ms < ?)"
             ')',
-            <Object?>[
-              subscription.id,
-              retentionCutoffMs,
-              errorCutoffMs,
-            ],
+            <Object?>[subscription.id, retentionCutoffMs, errorCutoffMs],
           );
         }
 

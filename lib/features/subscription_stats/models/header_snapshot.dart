@@ -62,8 +62,7 @@ class ParsedSubscriptionHeader {
   final List<String> missingFields;
   final List<String> invalidFields;
 
-  bool get hasAnyTrafficMetric =>
-      uploadBytes != null || downloadBytes != null;
+  bool get hasAnyTrafficMetric => uploadBytes != null || downloadBytes != null;
 
   @override
   bool operator ==(Object other) {
@@ -83,15 +82,15 @@ class ParsedSubscriptionHeader {
 
   @override
   int get hashCode => Object.hash(
-        status,
-        rawHeader,
-        uploadBytes,
-        downloadBytes,
-        totalBytes,
-        expireEpochSec,
-        Object.hashAll(missingFields),
-        Object.hashAll(invalidFields),
-      );
+    status,
+    rawHeader,
+    uploadBytes,
+    downloadBytes,
+    totalBytes,
+    expireEpochSec,
+    Object.hashAll(missingFields),
+    Object.hashAll(invalidFields),
+  );
 }
 
 class HeaderSnapshot {
@@ -239,22 +238,22 @@ class HeaderSnapshot {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        subscriptionId,
-        requestedAtMs,
-        recordedAtMs,
-        statDayKey,
-        statHourSlot,
-        triggerSource,
-        status,
-        httpStatus,
-        rawHeader,
-        uploadBytes,
-        downloadBytes,
-        totalBytes,
-        expireEpochSec,
-        errorMessage,
-      );
+    id,
+    subscriptionId,
+    requestedAtMs,
+    recordedAtMs,
+    statDayKey,
+    statHourSlot,
+    triggerSource,
+    status,
+    httpStatus,
+    rawHeader,
+    uploadBytes,
+    downloadBytes,
+    totalBytes,
+    expireEpochSec,
+    errorMessage,
+  );
 }
 
 bool _listEquals(List<String> a, List<String> b) {

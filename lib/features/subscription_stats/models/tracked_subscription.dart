@@ -185,19 +185,19 @@ class TrackedSubscription {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        source,
-        profileId,
-        name,
-        url,
-        userAgent,
-        useLocalProxy,
-        enabled,
-        intervalMinutes,
-        tzOffsetMinutesOverride,
-        dayStartMinuteOverride,
-        retentionDays,
-        createdAtMs,
-        updatedAtMs,
-      );
+    id,
+    source,
+    profileId,
+    name,
+    url,
+    userAgent,
+    useLocalProxy,
+    enabled,
+    intervalMinutes,
+    tzOffsetMinutesOverride,
+    dayStartMinuteOverride,
+    retentionDays,
+    createdAtMs,
+    updatedAtMs,
+  );
 }

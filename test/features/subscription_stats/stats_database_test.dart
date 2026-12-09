@@ -12,10 +12,7 @@ void main() {
     await db.close();
   });
 
-  TrackedSubscription makeSub({
-    String id = 'sub-1',
-    int retentionDays = 30,
-  }) {
+  TrackedSubscription makeSub({String id = 'sub-1', int retentionDays = 30}) {
     return TrackedSubscription(
       id: id,
       source: TrackedSubscriptionSource.standaloneUrl,
@@ -100,51 +97,57 @@ void main() {
       );
     });
 
-    test('prunes expired snapshots while preserving latest valid anchor', () async {
-      await db.upsertSubscription(makeSub(retentionDays: 7));
-      final now = DateTime.utc(2026, 12, 9, 0, 0).millisecondsSinceEpoch;
-      final veryOld = now - 60 * StatsTimeConfig.msPerDay;
+    test(
+      'prunes expired snapshots while preserving latest valid anchor',
+      () async {
+        await db.upsertSubscription(makeSub(retentionDays: 7));
+        final now = DateTime.utc(2026, 12, 9, 0, 0).millisecondsSinceEpoch;
+        final veryOld = now - 60 * StatsTimeConfig.msPerDay;
 
-      // Only one very old valid snapshot exists -> must NOT be deleted (anchor).
-      final anchorId = await db.insertSnapshot(
-        makeSnapshot(recordedAtMs: veryOld, upload: 500, download: 900),
-      );
-      // Old error snapshot -> should be deleted.
-      await db.insertSnapshot(
-        makeSnapshot(
-          recordedAtMs: veryOld + 1000,
-          status: SnapshotStatus.httpError,
-          upload: null,
-          download: null,
-        ),
-      );
+        // Only one very old valid snapshot exists -> must NOT be deleted (anchor).
+        final anchorId = await db.insertSnapshot(
+          makeSnapshot(recordedAtMs: veryOld, upload: 500, download: 900),
+        );
+        // Old error snapshot -> should be deleted.
+        await db.insertSnapshot(
+          makeSnapshot(
+            recordedAtMs: veryOld + 1000,
+            status: SnapshotStatus.httpError,
+            upload: null,
+            download: null,
+          ),
+        );
 
-      final deleted = await db.pruneOldSnapshots(nowMs: now);
-      expect(deleted, 1);
-      final remaining = await db.getSnapshots('sub-1');
-      expect(remaining.length, 1);
-      expect(remaining.first.id, anchorId);
-    });
+        final deleted = await db.pruneOldSnapshots(nowMs: now);
+        expect(deleted, 1);
+        final remaining = await db.getSnapshots('sub-1');
+        expect(remaining.length, 1);
+        expect(remaining.first.id, anchorId);
+      },
+    );
 
-    test('recomputes stat keys cleanly when admin changes UTC offset', () async {
-      await db.upsertSubscription(makeSub());
-      final t = DateTime.utc(2026, 12, 8, 16, 30).millisecondsSinceEpoch;
-      await db.insertSnapshot(makeSnapshot(recordedAtMs: t));
+    test(
+      'recomputes stat keys cleanly when admin changes UTC offset',
+      () async {
+        await db.upsertSubscription(makeSub());
+        final t = DateTime.utc(2026, 12, 8, 16, 30).millisecondsSinceEpoch;
+        await db.insertSnapshot(makeSnapshot(recordedAtMs: t));
 
-      final initial = (await db.getSnapshots('sub-1')).single;
-      expect(initial.statDayKey, '2026-12-09');
-      expect(initial.statHourSlot, 0);
+        final initial = (await db.getSnapshots('sub-1')).single;
+        expect(initial.statDayKey, '2026-12-09');
+        expect(initial.statHourSlot, 0);
 
-      final settingsUtc7 = const StatsGlobalSettings().copyWith(
-        tzOffsetMinutes: 420,
-      );
-      final changed = await db.recomputeAllStatKeys(settingsUtc7);
-      expect(changed, 1);
+        final settingsUtc7 = const StatsGlobalSettings().copyWith(
+          tzOffsetMinutes: 420,
+        );
+        final changed = await db.recomputeAllStatKeys(settingsUtc7);
+        expect(changed, 1);
 
-      final updated = (await db.getSnapshots('sub-1')).single;
-      expect(updated.statDayKey, '2026-12-08');
-      expect(updated.statHourSlot, 23);
-    });
+        final updated = (await db.getSnapshots('sub-1')).single;
+        expect(updated.statDayKey, '2026-12-08');
+        expect(updated.statHourSlot, 23);
+      },
+    );
 
     test('exports and imports JSON without duplicating snapshots', () async {
       await db.upsertSubscription(makeSub());

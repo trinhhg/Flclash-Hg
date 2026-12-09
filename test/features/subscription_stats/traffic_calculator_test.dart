@@ -66,8 +66,8 @@ void main() {
       expect(today.totalBytes, 10 * gib);
       expect(today.observedHours, closeTo(2.0, 0.0001));
       expect(today.averageBytesPerHour, closeTo(5.0 * gib, 1.0));
-      expect(today.hourlyBuckets[1].totalBytes, 4 * gib);
-      expect(today.hourlyBuckets[2].totalBytes, 6 * gib);
+      expect(today.hourlyBuckets[0].totalBytes, 4 * gib);
+      expect(today.hourlyBuckets[1].totalBytes, 6 * gib);
     });
 
     test('handles zero-change intervals cleanly as 0 B without error', () {
@@ -87,117 +87,130 @@ void main() {
       expect(report.health.hasRecentError, isFalse);
     });
 
-    test('handles counter reset without negative deltas and detects plan change', () {
-      final t0 = DateTime.utc(2026, 12, 8, 16, 0).millisecondsSinceEpoch;
-      final t1 = DateTime.utc(2026, 12, 8, 17, 0).millisecondsSinceEpoch;
-      final snapshots = <HeaderSnapshot>[
-        makeSnapshot(
-          id: 1,
-          utcMs: t0,
-          upload: 10 * gib,
-          download: 50 * gib,
-          total: 100 * gib,
-        ),
-        makeSnapshot(
-          id: 2,
-          utcMs: t1,
-          upload: 1 * gib,
-          download: 2 * gib,
-          total: 200 * gib,
-        ),
-      ];
-
-      final reportPostReset = calculator.buildReport(
-        subscriptionId: 'sub-1',
-        timeConfig: utc8,
-        nowUtcMs: t1,
-        resetPolicy: CounterResetPolicy.countCurrentAsPostReset,
-        snapshots: snapshots,
-      );
-      final delta = reportPostReset.deltas.single;
-      expect(delta.isUploadCounterReset, isTrue);
-      expect(delta.isDownloadCounterReset, isTrue);
-      expect(delta.isQuotaChanged, isTrue);
-      expect(delta.isPlanChangedSuspected, isTrue);
-      expect(delta.uploadDeltaBytes, 1 * gib);
-      expect(delta.downloadDeltaBytes, 2 * gib);
-      expect(delta.totalDeltaBytes, 3 * gib);
-      expect(reportPostReset.todaySummary!.hasReset, isTrue);
-
-      final reportIgnoreReset = calculator.buildReport(
-        subscriptionId: 'sub-1',
-        timeConfig: utc8,
-        nowUtcMs: t1,
-        resetPolicy: CounterResetPolicy.ignoreResetInterval,
-        snapshots: snapshots,
-      );
-      expect(reportIgnoreReset.deltas.single.totalDeltaBytes, 0);
-    });
-
-    test('prorates cross-midnight delta cleanly with exact byte conservation', () {
-      // 2026-12-08 23:30 UTC+8 -> 2026-12-09 01:30 UTC+8 (2 hours, 30m in day1, 90m in day2)
-      final t0 = DateTime.utc(2026, 12, 8, 15, 30).millisecondsSinceEpoch;
-      final t1 = DateTime.utc(2026, 12, 8, 17, 30).millisecondsSinceEpoch;
-      const oddUpload = 1001;
-      const oddDownload = 2003;
-
-      final report = calculator.buildReport(
-        subscriptionId: 'sub-1',
-        timeConfig: utc8,
-        nowUtcMs: t1,
-        snapshots: <HeaderSnapshot>[
-          makeSnapshot(id: 1, utcMs: t0, upload: 0, download: 0),
+    test(
+      'handles counter reset without negative deltas and detects plan change',
+      () {
+        final t0 = DateTime.utc(2026, 12, 8, 16, 0).millisecondsSinceEpoch;
+        final t1 = DateTime.utc(2026, 12, 8, 17, 0).millisecondsSinceEpoch;
+        final snapshots = <HeaderSnapshot>[
+          makeSnapshot(
+            id: 1,
+            utcMs: t0,
+            upload: 10 * gib,
+            download: 50 * gib,
+            total: 100 * gib,
+          ),
           makeSnapshot(
             id: 2,
             utcMs: t1,
-            upload: oddUpload,
-            download: oddDownload,
+            upload: 1 * gib,
+            download: 2 * gib,
+            total: 200 * gib,
           ),
-        ],
-      );
+        ];
 
-      final day1 = report.dailySummaries.firstWhere((d) => d.dayKey == '2026-12-08');
-      final day2 = report.dailySummaries.firstWhere((d) => d.dayKey == '2026-12-09');
+        final reportPostReset = calculator.buildReport(
+          subscriptionId: 'sub-1',
+          timeConfig: utc8,
+          nowUtcMs: t1,
+          resetPolicy: CounterResetPolicy.countCurrentAsPostReset,
+          snapshots: snapshots,
+        );
+        final delta = reportPostReset.deltas.single;
+        expect(delta.isUploadCounterReset, isTrue);
+        expect(delta.isDownloadCounterReset, isTrue);
+        expect(delta.isQuotaChanged, isTrue);
+        expect(delta.isPlanChangedSuspected, isTrue);
+        expect(delta.uploadDeltaBytes, 1 * gib);
+        expect(delta.downloadDeltaBytes, 2 * gib);
+        expect(delta.totalDeltaBytes, 3 * gib);
+        expect(reportPostReset.todaySummary!.hasReset, isTrue);
 
-      expect(day1.uploadBytes + day2.uploadBytes, oddUpload);
-      expect(day1.downloadBytes + day2.downloadBytes, oddDownload);
-      expect(day1.totalBytes + day2.totalBytes, oddUpload + oddDownload);
-      expect(day1.hasEstimatedBuckets, isTrue);
-      expect(day2.hasEstimatedBuckets, isTrue);
-    });
+        final reportIgnoreReset = calculator.buildReport(
+          subscriptionId: 'sub-1',
+          timeConfig: utc8,
+          nowUtcMs: t1,
+          resetPolicy: CounterResetPolicy.ignoreResetInterval,
+          snapshots: snapshots,
+        );
+        expect(reportIgnoreReset.deltas.single.totalDeltaBytes, 0);
+      },
+    );
 
-    test('re-buckets identical snapshots dynamically when admin changes UTC offset', () {
-      final t0 = DateTime.utc(2026, 12, 8, 15, 0).millisecondsSinceEpoch;
-      final t1 = DateTime.utc(2026, 12, 8, 16, 30).millisecondsSinceEpoch;
-      final snapshots = <HeaderSnapshot>[
-        makeSnapshot(id: 1, utcMs: t0, upload: 0, download: 0),
-        makeSnapshot(id: 2, utcMs: t1, upload: 0, download: 900),
-      ];
+    test(
+      'prorates cross-midnight delta cleanly with exact byte conservation',
+      () {
+        // 2026-12-08 23:30 UTC+8 -> 2026-12-09 01:30 UTC+8 (2 hours, 30m in day1, 90m in day2)
+        final t0 = DateTime.utc(2026, 12, 8, 15, 30).millisecondsSinceEpoch;
+        final t1 = DateTime.utc(2026, 12, 8, 17, 30).millisecondsSinceEpoch;
+        const oddUpload = 1001;
+        const oddDownload = 2003;
 
-      final reportUtc8 = calculator.buildReport(
-        subscriptionId: 'sub-1',
-        timeConfig: StatsTimeConfig.validated(tzOffsetMinutes: 480),
-        nowUtcMs: t1,
-        snapshots: snapshots,
-      );
-      final reportUtc0 = calculator.buildReport(
-        subscriptionId: 'sub-1',
-        timeConfig: StatsTimeConfig.validated(tzOffsetMinutes: 0),
-        nowUtcMs: t1,
-        snapshots: snapshots,
-      );
+        final report = calculator.buildReport(
+          subscriptionId: 'sub-1',
+          timeConfig: utc8,
+          nowUtcMs: t1,
+          snapshots: <HeaderSnapshot>[
+            makeSnapshot(id: 1, utcMs: t0, upload: 0, download: 0),
+            makeSnapshot(
+              id: 2,
+              utcMs: t1,
+              upload: oddUpload,
+              download: oddDownload,
+            ),
+          ],
+        );
 
-      // Under UTC+8, t0 is 23:00 on Dec 8 and t1 is 00:30 on Dec 9.
-      expect(reportUtc8.dailySummaries.map((d) => d.dayKey), <String>[
-        '2026-12-09',
-        '2026-12-08',
-      ]);
-      // Under UTC+0, both t0 (15:00) and t1 (16:30) are on Dec 8.
-      expect(reportUtc0.dailySummaries.map((d) => d.dayKey), <String>[
-        '2026-12-08',
-      ]);
-      expect(reportUtc0.todaySummary!.totalBytes, 900);
-    });
+        final day1 = report.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-08',
+        );
+        final day2 = report.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-09',
+        );
+
+        expect(day1.uploadBytes + day2.uploadBytes, oddUpload);
+        expect(day1.downloadBytes + day2.downloadBytes, oddDownload);
+        expect(day1.totalBytes + day2.totalBytes, oddUpload + oddDownload);
+        expect(day1.hasEstimatedBuckets, isTrue);
+        expect(day2.hasEstimatedBuckets, isTrue);
+      },
+    );
+
+    test(
+      're-buckets identical snapshots dynamically when admin changes UTC offset',
+      () {
+        final t0 = DateTime.utc(2026, 12, 8, 15, 0).millisecondsSinceEpoch;
+        final t1 = DateTime.utc(2026, 12, 8, 16, 30).millisecondsSinceEpoch;
+        final snapshots = <HeaderSnapshot>[
+          makeSnapshot(id: 1, utcMs: t0, upload: 0, download: 0),
+          makeSnapshot(id: 2, utcMs: t1, upload: 0, download: 900),
+        ];
+
+        final reportUtc8 = calculator.buildReport(
+          subscriptionId: 'sub-1',
+          timeConfig: StatsTimeConfig.validated(tzOffsetMinutes: 480),
+          nowUtcMs: t1,
+          snapshots: snapshots,
+        );
+        final reportUtc0 = calculator.buildReport(
+          subscriptionId: 'sub-1',
+          timeConfig: StatsTimeConfig.validated(tzOffsetMinutes: 0),
+          nowUtcMs: t1,
+          snapshots: snapshots,
+        );
+
+        // Under UTC+8, t0 is 23:00 on Dec 8 and t1 is 00:30 on Dec 9.
+        expect(reportUtc8.dailySummaries.map((d) => d.dayKey), <String>[
+          '2026-12-09',
+          '2026-12-08',
+        ]);
+        // Under UTC+0, both t0 (15:00) and t1 (16:30) are on Dec 8.
+        expect(reportUtc0.dailySummaries.map((d) => d.dayKey), <String>[
+          '2026-12-08',
+        ]);
+        expect(reportUtc0.todaySummary!.totalBytes, 900);
+      },
+    );
 
     test('tracks partial headers, health status, expiry, and revocation', () {
       final base = DateTime.utc(2026, 12, 9, 0, 0).millisecondsSinceEpoch;

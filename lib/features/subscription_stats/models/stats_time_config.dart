@@ -197,10 +197,7 @@ class StatsTimeConfig {
     return '$hours:$mins';
   }
 
-  StatsTimeConfig copyWith({
-    int? tzOffsetMinutes,
-    int? dayStartMinute,
-  }) {
+  StatsTimeConfig copyWith({int? tzOffsetMinutes, int? dayStartMinute}) {
     return StatsTimeConfig.validated(
       tzOffsetMinutes: tzOffsetMinutes ?? this.tzOffsetMinutes,
       dayStartMinute: dayStartMinute ?? this.dayStartMinute,
