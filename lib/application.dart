@@ -5,6 +5,7 @@ import 'package:fl_clash/bootstrap.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/subscription_stats/providers/stats_providers.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/manager/manager.dart';
@@ -72,6 +73,12 @@ class ApplicationState extends ConsumerState<Application> {
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       if (globalState.navigatorKey.currentContext != null) {
         await bootstrap.attach();
+        unawaited(
+          ref
+              .read(subscriptionStatsProvider.notifier)
+              .initialize()
+              .catchError((Object _) {}),
+        );
       } else {
         exit(0);
       }

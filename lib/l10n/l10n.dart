@@ -11,6 +11,7 @@ import 'l10n_fr.dart';
 import 'l10n_ja.dart';
 import 'l10n_ko.dart';
 import 'l10n_ru.dart';
+import 'l10n_vi.dart';
 import 'l10n_zh.dart';
 
 // ignore_for_file: type=lint
@@ -105,6 +106,7 @@ abstract class AppLocalizations {
     Locale('ja'),
     Locale('ko'),
     Locale('ru'),
+    Locale('vi'),
     Locale('zh'),
   ];
 
@@ -7529,6 +7531,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
+
+  /// No description provided for @vi.
+  ///
+  /// In en, this message translates to:
+  /// **'Vietnamese'**
+  String get vi;
+
+  /// No description provided for @trafficStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic Stats'**
+  String get trafficStats;
+
+  /// No description provided for @trafficStatsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracked subscriptions'**
+  String get trafficStatsEmptyTitle;
+
+  /// No description provided for @trafficStatsEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Link an existing URL profile or add an origin subscription URL to track hourly consumption.'**
+  String get trafficStatsEmptyDesc;
+
+  /// No description provided for @trafficStatsAddUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Add origin URL'**
+  String get trafficStatsAddUrl;
+
+  /// No description provided for @trafficStatsLinkProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Link profile'**
+  String get trafficStatsLinkProfile;
+
+  /// No description provided for @trafficStatsNoUrlProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'All URL profiles are already tracked or none exist yet.'**
+  String get trafficStatsNoUrlProfiles;
+
+  /// No description provided for @trafficStatsSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get trafficStatsSyncNow;
+
+  /// No description provided for @trafficStatsLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated: {time}'**
+  String trafficStatsLastUpdated(String time);
+
+  /// No description provided for @trafficStatsNeverUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get trafficStatsNeverUpdated;
+
+  /// No description provided for @trafficStatsTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking'**
+  String get trafficStatsTracking;
+
+  /// No description provided for @trafficStatsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get trafficStatsPaused;
+
+  /// No description provided for @trafficStatsExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get trafficStatsExpired;
+
+  /// No description provided for @trafficStatsRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Possibly revoked'**
+  String get trafficStatsRevoked;
+
+  /// No description provided for @trafficStatsTodayTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Used today'**
+  String get trafficStatsTodayTotal;
+
+  /// No description provided for @trafficStatsAvgPerHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Average speed'**
+  String get trafficStatsAvgPerHour;
+
+  /// No description provided for @trafficStatsHourlyUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hourly usage'**
+  String get trafficStatsHourlyUsage;
+
+  /// No description provided for @trafficStatsDailyReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get trafficStatsDailyReport;
+
+  /// No description provided for @trafficStatsWeeklyReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get trafficStatsWeeklyReport;
+
+  /// No description provided for @trafficStatsMonthlyReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get trafficStatsMonthlyReport;
+
+  /// No description provided for @trafficStatsTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage trend'**
+  String get trafficStatsTrend;
+
+  /// No description provided for @trafficStatsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Update history'**
+  String get trafficStatsHistory;
+
+  /// No description provided for @trafficStatsViewAllHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'View all history'**
+  String get trafficStatsViewAllHistory;
+
+  /// No description provided for @trafficStatsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking settings'**
+  String get trafficStatsSettings;
+
+  /// No description provided for @trafficStatsAutoSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Background auto-sync'**
+  String get trafficStatsAutoSync;
+
+  /// No description provided for @trafficStatsAutoSyncDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Poll origin headers periodically on Android without reloading VPN.'**
+  String get trafficStatsAutoSyncDesc;
+
+  /// No description provided for @trafficStatsInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync interval'**
+  String get trafficStatsInterval;
+
+  /// No description provided for @trafficStatsCustomInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom interval'**
+  String get trafficStatsCustomInterval;
+
+  /// No description provided for @trafficStatsTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics timezone'**
+  String get trafficStatsTimezone;
+
+  /// No description provided for @trafficStatsTimezoneDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Day boundary follows this UTC offset regardless of phone timezone.'**
+  String get trafficStatsTimezoneDesc;
+
+  /// No description provided for @trafficStatsDayStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Day start time'**
+  String get trafficStatsDayStart;
+
+  /// No description provided for @trafficStatsUnitSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Byte unit scale'**
+  String get trafficStatsUnitSystem;
+
+  /// No description provided for @trafficStatsUnitBinary.
+  ///
+  /// In en, this message translates to:
+  /// **'Binary (1024 B = 1 KB)'**
+  String get trafficStatsUnitBinary;
+
+  /// No description provided for @trafficStatsUnitDecimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal (1000 B = 1 KB)'**
+  String get trafficStatsUnitDecimal;
+
+  /// No description provided for @trafficStatsRetentionDays.
+  ///
+  /// In en, this message translates to:
+  /// **'History retention'**
+  String get trafficStatsRetentionDays;
+
+  /// No description provided for @trafficStatsBatteryOpt.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery optimization'**
+  String get trafficStatsBatteryOpt;
+
+  /// No description provided for @trafficStatsBatteryOptIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrestricted (recommended for background sync)'**
+  String get trafficStatsBatteryOptIgnored;
+
+  /// No description provided for @trafficStatsBatteryOptRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted by system (tap to exempt)'**
+  String get trafficStatsBatteryOptRestricted;
+
+  /// No description provided for @trafficStatsBatteryOptAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get trafficStatsBatteryOptAction;
+
+  /// No description provided for @trafficStatsQuotaUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cumulative used'**
+  String get trafficStatsQuotaUsed;
+
+  /// No description provided for @trafficStatsQuotaRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining quota'**
+  String get trafficStatsQuotaRemaining;
+
+  /// No description provided for @trafficStatsExpireAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get trafficStatsExpireAt;
+
+  /// No description provided for @trafficStatsNoExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Never expires'**
+  String get trafficStatsNoExpiry;
+
+  /// No description provided for @trafficStatsCounterReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter reset'**
+  String get trafficStatsCounterReset;
+
+  /// No description provided for @trafficStatsEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get trafficStatsEstimated;
+
+  /// No description provided for @trafficStatsPartialData.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial header'**
+  String get trafficStatsPartialData;
+
+  /// No description provided for @trafficStatsErrorStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest check failed'**
+  String get trafficStatsErrorStatus;
+
+  /// No description provided for @trafficStatsSourceLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked profile'**
+  String get trafficStatsSourceLinked;
+
+  /// No description provided for @trafficStatsSourceStandalone.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin URL'**
+  String get trafficStatsSourceStandalone;
+
+  /// No description provided for @trafficStatsSubName.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription name'**
+  String get trafficStatsSubName;
+
+  /// No description provided for @trafficStatsSubUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin subscription URL'**
+  String get trafficStatsSubUrl;
+
+  /// No description provided for @trafficStatsCustomUa.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom User-Agent (optional)'**
+  String get trafficStatsCustomUa;
+
+  /// No description provided for @trafficStatsUseLocalProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Try local proxy first'**
+  String get trafficStatsUseLocalProxy;
+
+  /// No description provided for @trafficStatsExportHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy history backup (JSON)'**
+  String get trafficStatsExportHistory;
+
+  /// No description provided for @trafficStatsImportHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore history backup (JSON)'**
+  String get trafficStatsImportHistory;
+
+  /// No description provided for @trafficStatsCopiedBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied backup JSON to clipboard'**
+  String get trafficStatsCopiedBackup;
+
+  /// No description provided for @trafficStatsImportedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} snapshot(s)'**
+  String trafficStatsImportedCount(int count);
+
+  /// No description provided for @trafficStatsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop tracking \"{name}\" and delete its snapshot history?'**
+  String trafficStatsDeleteConfirm(String name);
+
+  /// No description provided for @trafficStatsMinutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String trafficStatsMinutesUnit(int minutes);
+
+  /// No description provided for @trafficStatsDaysUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String trafficStatsDaysUnit(int days);
+
+  /// No description provided for @trafficStatsSamplesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} samples'**
+  String trafficStatsSamplesCount(int count);
+
+  /// No description provided for @trafficStatsEditSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tracked subscription'**
+  String get trafficStatsEditSubscription;
+
+  /// No description provided for @trafficStatsInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid http/https URL'**
+  String get trafficStatsInvalidUrl;
+
+  /// No description provided for @trafficStatsInvalidInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval must be at least 15 minutes'**
+  String get trafficStatsInvalidInterval;
+
+  /// No description provided for @trafficStatsInvalidDayStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter HH:MM between 00:00 and 23:59'**
+  String get trafficStatsInvalidDayStart;
+
+  /// No description provided for @trafficStatsPasteBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste exported JSON backup here'**
+  String get trafficStatsPasteBackupHint;
+
+  /// No description provided for @trafficStatsBackupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & Restore'**
+  String get trafficStatsBackupSection;
+
+  /// No description provided for @trafficStatsAllHoursZero.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded usage for this day yet.'**
+  String get trafficStatsAllHoursZero;
+
+  /// No description provided for @trafficStatsWorkManagerNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically.'**
+  String get trafficStatsWorkManagerNotice;
 }
 
 class _AppLocalizationsDelegate
@@ -7548,6 +7964,7 @@ class _AppLocalizationsDelegate
     'ja',
     'ko',
     'ru',
+    'vi',
     'zh',
   ].contains(locale.languageCode);
 
@@ -7570,6 +7987,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsKo();
     case 'ru':
       return AppLocalizationsRu();
+    case 'vi':
+      return AppLocalizationsVi();
     case 'zh':
       return AppLocalizationsZh();
   }

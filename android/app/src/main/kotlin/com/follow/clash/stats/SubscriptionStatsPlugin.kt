@@ -55,16 +55,14 @@ class SubscriptionStatsPlugin :
             "syncSchedule" -> {
                 val enabled = call.argument<Boolean>("enabled") ?: true
                 val intervalMinutes = call.argument<Int>("intervalMinutes") ?: 60
-                val defaultUserAgent = call.argument<String>("defaultUserAgent")
-                val localProxyPort = call.argument<Int>("localProxyPort")
+                val configJson = call.argument<String>("configJson")
                 GlobalState.launch(Dispatchers.IO) {
                     runCatching {
                         StatsSyncWorker.syncPeriodicSchedule(
                             context = context,
                             enabled = enabled,
                             intervalMinutes = intervalMinutes,
-                            defaultUserAgent = defaultUserAgent,
-                            localProxyPort = localProxyPort,
+                            configJson = configJson,
                         )
                     }.onSuccess {
                         mainHandler.post { result.success(null) }
@@ -105,6 +103,34 @@ class SubscriptionStatsPlugin :
                     }.onFailure { err ->
                         mainHandler.post {
                             result.error("SCHEDULE_STATUS_ERROR", err.message, null)
+                        }
+                    }
+                }
+            }
+
+            "takePendingSnapshots" -> {
+                GlobalState.launch(Dispatchers.IO) {
+                    runCatching {
+                        StatsWorkerStore(context).takePendingSnapshots()
+                    }.onSuccess { records ->
+                        mainHandler.post { result.success(records) }
+                    }.onFailure { err ->
+                        mainHandler.post {
+                            result.error("TAKE_PENDING_ERROR", err.message, null)
+                        }
+                    }
+                }
+            }
+
+            "ackPendingSnapshots" -> {
+                GlobalState.launch(Dispatchers.IO) {
+                    runCatching {
+                        StatsWorkerStore(context).ackPendingSnapshots()
+                    }.onSuccess {
+                        mainHandler.post { result.success(null) }
+                    }.onFailure { err ->
+                        mainHandler.post {
+                            result.error("ACK_PENDING_ERROR", err.message, null)
                         }
                     }
                 }

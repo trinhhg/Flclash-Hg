@@ -113,6 +113,25 @@ void main() {
       expect(maskedAny.contains('secret'), isFalse);
       expect(maskedAny.contains('pass'), isFalse);
       expect(maskedAny, contains('https://cdn.node.net:8443/***'));
+
+      final sqlLeaked = SubscriptionHeaderParser.sanitizeErrorMessage(
+        'SqliteException(11): database disk image is malformed (code 11)\n'
+        '  Causing statement: INSERT INTO tracked_subscriptions VALUES (?), '
+        'parameters: https://gates.example.com/api/v1/client/subscribe?token=secret999&OwO=hidden123',
+      );
+      expect(sqlLeaked.contains('Causing statement'), isFalse);
+      expect(sqlLeaked.contains('INSERT INTO'), isFalse);
+      expect(sqlLeaked.contains('secret999'), isFalse);
+      expect(sqlLeaked.contains('hidden123'), isFalse);
+      expect(sqlLeaked, contains('SqliteException(11)'));
+
+      final bareParam = SubscriptionHeaderParser.sanitizeErrorMessage(
+        'Auth error on token=topsecret123 OwO=secret456',
+      );
+      expect(bareParam.contains('topsecret123'), isFalse);
+      expect(bareParam.contains('secret456'), isFalse);
+      expect(bareParam, contains('token=***'));
+      expect(bareParam, contains('OwO=***'));
     });
   });
 }

@@ -182,10 +182,14 @@ extension ProfileExtension on Profile {
     return _getFile();
   }
 
-  Future<Profile> update({required ValidateConfig validate}) async {
+  Future<Profile> update({
+    required ValidateConfig validate,
+    void Function(String? rawHeader, int? httpStatus)? onHeaderReceived,
+  }) async {
     final response = await request.getFileResponseForUrl(url);
     final disposition = response.headers.value('content-disposition');
     final userinfo = response.headers.value('subscription-userinfo');
+    onHeaderReceived?.call(userinfo, response.statusCode);
     return copyWith(
       label: label.takeFirstValid([
         getFileNameForDisposition(disposition),

@@ -14,6 +14,14 @@ class SubscriptionHeaderParser {
     r'https?://[^\s\x22\x27<>]+',
     caseSensitive: false,
   );
+  static final RegExp _secretParamPattern = RegExp(
+    r'\b(token|owo|key|password|secret)=([^&\s,;)]+)',
+    caseSensitive: false,
+  );
+  static final RegExp _sqlDumpPattern = RegExp(
+    r'\s*Causing statement:.*$',
+    caseSensitive: false,
+  );
 
   static ParsedSubscriptionHeader parse(String? rawHeader) {
     if (rawHeader == null || rawHeader.trim().isEmpty) {
@@ -107,9 +115,12 @@ class SubscriptionHeaderParser {
   static String sanitizeErrorMessage(
     String message, {
     String? secretUrl,
-    int maxLength = 300,
+    int maxLength = 200,
   }) {
-    var sanitized = message.replaceAll(RegExp(r'[\r\n\t]+'), ' ').trim();
+    var sanitized = message
+        .replaceAll(RegExp(r'[\r\n\t]+'), ' ')
+        .replaceAll(_sqlDumpPattern, '')
+        .trim();
     if (secretUrl != null && secretUrl.trim().isNotEmpty) {
       final trimmedSecret = secretUrl.trim();
       sanitized = sanitized.replaceAll(trimmedSecret, '[REDACTED_URL]');
@@ -125,6 +136,10 @@ class SubscriptionHeaderParser {
       final portPart = uri.hasPort ? ':${uri.port}' : '';
       return '${uri.scheme}://${uri.host}$portPart/***';
     });
+    sanitized = sanitized.replaceAllMapped(
+      _secretParamPattern,
+      (match) => '${match.group(1)}=***',
+    );
     if (sanitized.length > maxLength) {
       sanitized = '${sanitized.substring(0, maxLength - 3)}...';
     }

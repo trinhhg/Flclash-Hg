@@ -3,6 +3,7 @@ name: Build Android APK (Flclash Hg)
 on:
   push:
     branches:
+      - 'main'
       - 'mod/**'
     tags:
       - 'v*'
@@ -11,7 +12,7 @@ on:
       env:
         description: Application environment
         required: true
-        default: pre
+        default: stable
         type: choice
         options:
           - dev
@@ -208,7 +209,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
         run: |
           ARCH_INPUT="${{ github.event.inputs.arch || 'arm64' }}"
-          ENV_INPUT="${{ github.event.inputs.env || 'pre' }}"
+          ENV_INPUT="${{ github.event.inputs.env || 'stable' }}"
           if [ "$ARCH_INPUT" = "all" ]; then
             dart tool/package.dart android --env "$ENV_INPUT" -v
           else
@@ -223,11 +224,11 @@ jobs:
           overwrite: true
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == true
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'push' || github.event.inputs.publish_release == true || github.event.inputs.publish_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('beta-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && format('Flclash Hg {0}', github.ref_name) || format('Flclash Hg Beta #{0}', github.run_number) }}
+          tag_name: "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('beta-{0}', github.run_number) }}"
+          name: "${{ startsWith(github.ref, 'refs/tags/v') && format('Flclash Hg {0}', github.ref_name) || format('Flclash Hg Beta {0}', github.run_number) }}"
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') || contains(github.ref_name, '-') }}
           generate_release_notes: true
           files: ./dist/*.apk
