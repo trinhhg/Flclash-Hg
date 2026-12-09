@@ -162,8 +162,14 @@ class ProfilesAction extends _$ProfilesAction {
         : null;
     try {
       ref.read(profilesProvider.notifier).put(profile);
+      String? capturedHeader;
+      int? capturedStatus;
       final updated = await profile.update(
         validate: (path, key) => _core.validateProfile(path, key),
+        onHeaderReceived: (rawHeader, httpStatus) {
+          capturedHeader = rawHeader;
+          capturedStatus = httpStatus;
+        },
       );
       // The download can take minutes; edits and deletes made meanwhile win.
       final latest = ref.read(profilesProvider).getProfile(profile.id);
@@ -177,6 +183,17 @@ class ProfilesAction extends _$ProfilesAction {
         lastUpdateDate: updated.lastUpdateDate,
       );
       ref.read(profilesProvider.notifier).put(newProfile);
+      unawaited(
+        ref
+            .read(subscriptionStatsProvider.notifier)
+            .recordFromProfileUpdate(
+              profileId: profile.id,
+              url: profile.url,
+              rawHeader: capturedHeader,
+              httpStatus: capturedStatus,
+            )
+            .catchError((Object _) {}),
+      );
       if (profile.id == ref.read(currentProfileIdProvider)) {
         ref
             .read(setupActionProvider.notifier)
