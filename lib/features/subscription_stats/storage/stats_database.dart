@@ -1,0 +1,577 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:fl_clash/common/path.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:path/path.dart' show join;
+
+import '../models/header_snapshot.dart';
+import '../models/stats_global_settings.dart';
+import '../models/stats_time_config.dart';
+import '../models/tracked_subscription.dart';
+
+class StatsDatabase extends GeneratedDatabase {
+  StatsDatabase([QueryExecutor? executor]) : super(executor ?? _openDefault());
+
+  @visibleForTesting
+  StatsDatabase.onFile(File file) : super(_openFile(file));
+
+  @visibleForTesting
+  StatsDatabase.memory()
+    : super(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute('PRAGMA foreign_keys = ON');
+          },
+        ),
+      );
+
+  static const String databaseFileName = 'subscription_stats.sqlite';
+
+  static QueryExecutor _openDefault() {
+    return LazyDatabase(() async {
+      final dirPath = await appPath.homeDirPath;
+      final file = File(join(dirPath, databaseFileName));
+      return _openFile(file);
+    });
+  }
+
+  static QueryExecutor _openFile(File file) {
+    return NativeDatabase.createInBackground(
+      file,
+      setup: (raw) {
+        raw.execute('PRAGMA journal_mode = WAL');
+        raw.execute('PRAGMA busy_timeout = 5000');
+        raw.execute('PRAGMA foreign_keys = ON');
+      },
+    );
+  }
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      const <TableInfo<Table, Object?>>[];
+
+  @override
+  MigrationStrategy get migration {
+    return MigrationStrategy(
+      onCreate: (_) async {
+        await customStatement(
+          'CREATE TABLE IF NOT EXISTS stats_settings ('
+          'key TEXT PRIMARY KEY, '
+          'value TEXT NOT NULL'
+          ')',
+        );
+        await customStatement(
+          'CREATE TABLE IF NOT EXISTS tracked_subscriptions ('
+          'id TEXT PRIMARY KEY, '
+          'source TEXT NOT NULL, '
+          'profile_id INTEGER NULL, '
+          'name TEXT NOT NULL, '
+          'url TEXT NOT NULL, '
+          'user_agent TEXT NULL, '
+          'use_local_proxy INTEGER NOT NULL DEFAULT 0, '
+          'enabled INTEGER NOT NULL DEFAULT 1, '
+          'interval_minutes INTEGER NOT NULL DEFAULT 60, '
+          'tz_offset_minutes_override INTEGER NULL, '
+          'day_start_minute_override INTEGER NULL, '
+          'retention_days INTEGER NOT NULL DEFAULT 180, '
+          'created_at_ms INTEGER NOT NULL, '
+          'updated_at_ms INTEGER NOT NULL'
+          ')',
+        );
+        await customStatement(
+          'CREATE TABLE IF NOT EXISTS header_snapshots ('
+          'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+          'subscription_id TEXT NOT NULL '
+          'REFERENCES tracked_subscriptions(id) ON DELETE CASCADE, '
+          'requested_at_ms INTEGER NOT NULL, '
+          'recorded_at_ms INTEGER NOT NULL, '
+          'stat_day_key TEXT NOT NULL, '
+          'stat_hour_slot INTEGER NOT NULL, '
+          'trigger_source TEXT NOT NULL, '
+          'status TEXT NOT NULL, '
+          'http_status INTEGER NULL, '
+          'raw_header TEXT NULL, '
+          'upload_bytes INTEGER NULL, '
+          'download_bytes INTEGER NULL, '
+          'total_bytes INTEGER NULL, '
+          'expire_epoch_sec INTEGER NULL, '
+          'error_message TEXT NULL'
+          ')',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_snapshots_sub_time '
+          'ON header_snapshots(subscription_id, recorded_at_ms DESC)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_snapshots_sub_day '
+          'ON header_snapshots(subscription_id, stat_day_key, recorded_at_ms ASC)',
+        );
+      },
+      beforeOpen: (_) async {
+        await customStatement('PRAGMA foreign_keys = ON');
+      },
+    );
+  }
+
+  Future<StatsGlobalSettings> getGlobalSettings() async {
+    final rows = await customSelect(
+      'SELECT key, value FROM stats_settings',
+    ).get();
+    if (rows.isEmpty) {
+      return const StatsGlobalSettings();
+    }
+    final map = <String, String>{};
+    for (final row in rows) {
+      map[row.read<String>('key')] = row.read<String>('value');
+    }
+
+    const defaults = StatsGlobalSettings();
+    final autoSync = map['auto_sync_enabled'] == null
+        ? defaults.autoSyncEnabled
+        : map['auto_sync_enabled'] == '1';
+    final interval =
+        int.tryParse(map['default_interval_minutes'] ?? '') ??
+        defaults.defaultIntervalMinutes;
+    final tz =
+        int.tryParse(map['tz_offset_minutes'] ?? '') ??
+        defaults.tzOffsetMinutes;
+    final dayStart =
+        int.tryParse(map['day_start_minute'] ?? '') ?? defaults.dayStartMinute;
+    final unit = TrafficUnitSystem.fromStorageValue(map['unit_system']);
+    final retention =
+        int.tryParse(map['default_retention_days'] ?? '') ??
+        defaults.defaultRetentionDays;
+
+    return defaults.copyWith(
+      autoSyncEnabled: autoSync,
+      defaultIntervalMinutes: interval,
+      tzOffsetMinutes: tz,
+      dayStartMinute: dayStart,
+      unitSystem: unit,
+      defaultRetentionDays: retention,
+    );
+  }
+
+  Future<void> saveGlobalSettings(StatsGlobalSettings settings) {
+    return transaction(() => _saveGlobalSettingsInternal(settings));
+  }
+
+  Future<void> _saveGlobalSettingsInternal(StatsGlobalSettings settings) async {
+    final entries = <String, String>{
+      'auto_sync_enabled': settings.autoSyncEnabled ? '1' : '0',
+      'default_interval_minutes': '${settings.defaultIntervalMinutes}',
+      'tz_offset_minutes': '${settings.tzOffsetMinutes}',
+      'day_start_minute': '${settings.dayStartMinute}',
+      'unit_system': settings.unitSystem.storageValue,
+      'default_retention_days': '${settings.defaultRetentionDays}',
+    };
+    for (final entry in entries.entries) {
+      await customStatement(
+        'INSERT INTO stats_settings(key, value) VALUES (?, ?) '
+        'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+        <Object?>[entry.key, entry.value],
+      );
+    }
+  }
+
+  Future<void> upsertSubscription(TrackedSubscription subscription) async {
+    await customStatement(
+      'INSERT INTO tracked_subscriptions ('
+      'id, source, profile_id, name, url, user_agent, use_local_proxy, '
+      'enabled, interval_minutes, tz_offset_minutes_override, '
+      'day_start_minute_override, retention_days, created_at_ms, updated_at_ms'
+      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+      'ON CONFLICT(id) DO UPDATE SET '
+      'source = excluded.source, '
+      'profile_id = excluded.profile_id, '
+      'name = excluded.name, '
+      'url = excluded.url, '
+      'user_agent = excluded.user_agent, '
+      'use_local_proxy = excluded.use_local_proxy, '
+      'enabled = excluded.enabled, '
+      'interval_minutes = excluded.interval_minutes, '
+      'tz_offset_minutes_override = excluded.tz_offset_minutes_override, '
+      'day_start_minute_override = excluded.day_start_minute_override, '
+      'retention_days = excluded.retention_days, '
+      'updated_at_ms = excluded.updated_at_ms',
+      <Object?>[
+        subscription.id,
+        subscription.source.storageValue,
+        subscription.profileId,
+        subscription.name,
+        subscription.url,
+        subscription.userAgent,
+        subscription.useLocalProxy ? 1 : 0,
+        subscription.enabled ? 1 : 0,
+        subscription.intervalMinutes,
+        subscription.tzOffsetMinutesOverride,
+        subscription.dayStartMinuteOverride,
+        subscription.retentionDays,
+        subscription.createdAtMs,
+        subscription.updatedAtMs,
+      ],
+    );
+  }
+
+  Future<TrackedSubscription?> getSubscription(String id) async {
+    final rows = await customSelect(
+      'SELECT * FROM tracked_subscriptions WHERE id = ? LIMIT 1',
+      variables: <Variable<Object>>[Variable.withString(id)],
+    ).get();
+    if (rows.isEmpty) {
+      return null;
+    }
+    return _mapSubscription(rows.first);
+  }
+
+  Future<List<TrackedSubscription>> getAllSubscriptions() async {
+    final rows = await customSelect(
+      'SELECT * FROM tracked_subscriptions '
+      'ORDER BY created_at_ms ASC, id ASC',
+    ).get();
+    return rows.map(_mapSubscription).toList(growable: false);
+  }
+
+  Future<List<TrackedSubscription>> getEnabledSubscriptions() async {
+    final rows = await customSelect(
+      'SELECT * FROM tracked_subscriptions WHERE enabled = 1 '
+      'ORDER BY created_at_ms ASC, id ASC',
+    ).get();
+    return rows.map(_mapSubscription).toList(growable: false);
+  }
+
+  Future<void> deleteSubscription(String id) async {
+    await customStatement(
+      'DELETE FROM tracked_subscriptions WHERE id = ?',
+      <Object?>[id],
+    );
+  }
+
+  Future<int> insertSnapshot(HeaderSnapshot snapshot) {
+    return transaction(() => _insertSnapshotInternal(snapshot));
+  }
+
+  Future<int> _insertSnapshotInternal(HeaderSnapshot snapshot) async {
+    await customStatement(
+      'INSERT INTO header_snapshots ('
+      'subscription_id, requested_at_ms, recorded_at_ms, stat_day_key, '
+      'stat_hour_slot, trigger_source, status, http_status, raw_header, '
+      'upload_bytes, download_bytes, total_bytes, expire_epoch_sec, '
+      'error_message'
+      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      <Object?>[
+        snapshot.subscriptionId,
+        snapshot.requestedAtMs,
+        snapshot.recordedAtMs,
+        snapshot.statDayKey,
+        snapshot.statHourSlot,
+        snapshot.triggerSource.storageValue,
+        snapshot.status.storageValue,
+        snapshot.httpStatus,
+        snapshot.rawHeader,
+        snapshot.uploadBytes,
+        snapshot.downloadBytes,
+        snapshot.totalBytes,
+        snapshot.expireEpochSec,
+        snapshot.errorMessage,
+      ],
+    );
+    final row = await customSelect(
+      'SELECT last_insert_rowid() AS id',
+    ).getSingle();
+    return row.read<int>('id');
+  }
+
+  Future<List<HeaderSnapshot>> getSnapshots(
+    String subscriptionId, {
+    int? fromMs,
+    int? toMs,
+    int? limit,
+    bool descending = false,
+  }) async {
+    final conditions = <String>['subscription_id = ?'];
+    final variables = <Variable<Object>>[Variable.withString(subscriptionId)];
+
+    if (fromMs != null) {
+      conditions.add('recorded_at_ms >= ?');
+      variables.add(Variable.withInt(fromMs));
+    }
+    if (toMs != null) {
+      conditions.add('recorded_at_ms <= ?');
+      variables.add(Variable.withInt(toMs));
+    }
+
+    final order = descending ? 'DESC' : 'ASC';
+    final limitClause = limit != null ? ' LIMIT ?' : '';
+    if (limit != null) {
+      variables.add(Variable.withInt(limit));
+    }
+
+    final sql =
+        'SELECT * FROM header_snapshots WHERE ${conditions.join(' AND ')} '
+        'ORDER BY recorded_at_ms $order, id $order$limitClause';
+    final rows = await customSelect(sql, variables: variables).get();
+    return rows.map(_mapSnapshot).toList(growable: false);
+  }
+
+  Future<HeaderSnapshot?> getLatestSnapshot(String subscriptionId) async {
+    final rows = await getSnapshots(subscriptionId, limit: 1, descending: true);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<HeaderSnapshot?> getLatestValidSnapshot(String subscriptionId) async {
+    final rows = await customSelect(
+      'SELECT * FROM header_snapshots '
+      'WHERE subscription_id = ? '
+      "AND status IN ('ok', 'partial_header') "
+      'AND (upload_bytes IS NOT NULL OR download_bytes IS NOT NULL) '
+      'ORDER BY recorded_at_ms DESC, id DESC LIMIT 1',
+      variables: <Variable<Object>>[Variable.withString(subscriptionId)],
+    ).get();
+    if (rows.isEmpty) {
+      return null;
+    }
+    return _mapSnapshot(rows.first);
+  }
+
+  Future<bool> hasRecentOkSnapshot(
+    String subscriptionId, {
+    int withinMs = 30000,
+    int? nowMs,
+  }) async {
+    final currentMs = nowMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    final cutoffMs = currentMs - withinMs;
+    final rows = await customSelect(
+      'SELECT 1 AS found FROM header_snapshots '
+      'WHERE subscription_id = ? '
+      "AND status IN ('ok', 'partial_header') "
+      'AND recorded_at_ms >= ? '
+      'LIMIT 1',
+      variables: <Variable<Object>>[
+        Variable.withString(subscriptionId),
+        Variable.withInt(cutoffMs),
+      ],
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  Future<int> recomputeStatKeys(
+    String subscriptionId,
+    StatsTimeConfig timeConfig,
+  ) {
+    return transaction(() async {
+      final rows = await customSelect(
+        'SELECT id, recorded_at_ms, stat_day_key, stat_hour_slot '
+        'FROM header_snapshots WHERE subscription_id = ?',
+        variables: <Variable<Object>>[Variable.withString(subscriptionId)],
+      ).get();
+
+      var updatedCount = 0;
+      for (final row in rows) {
+        final id = row.read<int>('id');
+        final recordedAtMs = row.read<int>('recorded_at_ms');
+        final currentDay = row.read<String>('stat_day_key');
+        final currentHour = row.read<int>('stat_hour_slot');
+        final nextDay = timeConfig.dayKeyFor(recordedAtMs);
+        final nextHour = timeConfig.hourSlotFor(recordedAtMs);
+        if (nextDay != currentDay || nextHour != currentHour) {
+          await customStatement(
+            'UPDATE header_snapshots '
+            'SET stat_day_key = ?, stat_hour_slot = ? WHERE id = ?',
+            <Object?>[nextDay, nextHour, id],
+          );
+          updatedCount += 1;
+        }
+      }
+      return updatedCount;
+    });
+  }
+
+  Future<int> recomputeAllStatKeys(StatsGlobalSettings settings) async {
+    final subscriptions = await getAllSubscriptions();
+    var totalUpdated = 0;
+    for (final subscription in subscriptions) {
+      final config = subscription.resolveTimeConfig(settings);
+      totalUpdated += await recomputeStatKeys(subscription.id, config);
+    }
+    return totalUpdated;
+  }
+
+  Future<int> pruneOldSnapshots({int? nowMs, int errorRetentionDays = 30}) {
+    final currentMs = nowMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    final errorCutoffMs =
+        currentMs - errorRetentionDays * StatsTimeConfig.msPerDay;
+
+    return transaction(() async {
+      final subscriptions = await getAllSubscriptions();
+      var deletedCount = 0;
+      for (final subscription in subscriptions) {
+        final anchor = await getLatestValidSnapshot(subscription.id);
+        final retentionCutoffMs =
+            currentMs - subscription.retentionDays * StatsTimeConfig.msPerDay;
+
+        if (anchor != null && anchor.id != null) {
+          await customStatement(
+            'DELETE FROM header_snapshots '
+            'WHERE subscription_id = ? '
+            'AND id != ? '
+            'AND ('
+            'recorded_at_ms < ? '
+            "OR (status NOT IN ('ok', 'partial_header') AND recorded_at_ms < ?)"
+            ')',
+            <Object?>[
+              subscription.id,
+              anchor.id,
+              retentionCutoffMs,
+              errorCutoffMs,
+            ],
+          );
+        } else {
+          await customStatement(
+            'DELETE FROM header_snapshots '
+            'WHERE subscription_id = ? '
+            'AND ('
+            'recorded_at_ms < ? '
+            "OR (status NOT IN ('ok', 'partial_header') AND recorded_at_ms < ?)"
+            ')',
+            <Object?>[subscription.id, retentionCutoffMs, errorCutoffMs],
+          );
+        }
+
+        final row = await customSelect('SELECT changes() AS count').getSingle();
+        deletedCount += row.read<int>('count');
+      }
+      return deletedCount;
+    });
+  }
+
+  Future<Map<String, Object?>> exportToJson() async {
+    final settings = await getGlobalSettings();
+    final subscriptions = await getAllSubscriptions();
+    final allSnapshots = <Map<String, Object?>>[];
+    for (final subscription in subscriptions) {
+      final snapshots = await getSnapshots(subscription.id);
+      for (final snapshot in snapshots) {
+        allSnapshots.add(snapshot.toJson());
+      }
+    }
+    return <String, Object?>{
+      'version': 1,
+      'exportedAtMs': DateTime.now().toUtc().millisecondsSinceEpoch,
+      'settings': settings.toJson(),
+      'subscriptions': subscriptions
+          .map((s) => s.toJson())
+          .toList(growable: false),
+      'snapshots': allSnapshots,
+    };
+  }
+
+  Future<int> importFromJson(Map<String, Object?> payload) {
+    final rawSettings = payload['settings'];
+    final rawSubs = payload['subscriptions'];
+    final rawSnapshots = payload['snapshots'];
+
+    return transaction(() async {
+      if (rawSettings is Map<String, Object?>) {
+        await _saveGlobalSettingsInternal(
+          StatsGlobalSettings.fromJson(rawSettings),
+        );
+      } else if (rawSettings is Map) {
+        await _saveGlobalSettingsInternal(
+          StatsGlobalSettings.fromJson(Map<String, Object?>.from(rawSettings)),
+        );
+      }
+
+      if (rawSubs is List) {
+        for (final item in rawSubs) {
+          if (item is Map) {
+            final sub = TrackedSubscription.fromJson(
+              Map<String, Object?>.from(item),
+            );
+            await upsertSubscription(sub);
+          }
+        }
+      }
+
+      var importedSnapshots = 0;
+      if (rawSnapshots is List) {
+        for (final item in rawSnapshots) {
+          if (item is Map) {
+            final snap = HeaderSnapshot.fromJson(
+              Map<String, Object?>.from(item),
+            );
+            final existing = await customSelect(
+              'SELECT 1 FROM header_snapshots '
+              'WHERE subscription_id = ? '
+              'AND recorded_at_ms = ? '
+              'AND trigger_source = ? '
+              'LIMIT 1',
+              variables: <Variable<Object>>[
+                Variable.withString(snap.subscriptionId),
+                Variable.withInt(snap.recordedAtMs),
+                Variable.withString(snap.triggerSource.storageValue),
+              ],
+            ).get();
+            if (existing.isEmpty) {
+              await _insertSnapshotInternal(snap);
+              importedSnapshots += 1;
+            }
+          }
+        }
+      }
+      return importedSnapshots;
+    });
+  }
+
+  TrackedSubscription _mapSubscription(QueryRow row) {
+    return TrackedSubscription(
+      id: row.read<String>('id'),
+      source: TrackedSubscriptionSource.fromStorageValue(
+        row.read<String>('source'),
+      ),
+      profileId: row.readNullable<int>('profile_id'),
+      name: row.read<String>('name'),
+      url: row.read<String>('url'),
+      userAgent: row.readNullable<String>('user_agent'),
+      useLocalProxy: row.read<int>('use_local_proxy') == 1,
+      enabled: row.read<int>('enabled') == 1,
+      intervalMinutes: row.read<int>('interval_minutes'),
+      tzOffsetMinutesOverride: row.readNullable<int>(
+        'tz_offset_minutes_override',
+      ),
+      dayStartMinuteOverride: row.readNullable<int>(
+        'day_start_minute_override',
+      ),
+      retentionDays: row.read<int>('retention_days'),
+      createdAtMs: row.read<int>('created_at_ms'),
+      updatedAtMs: row.read<int>('updated_at_ms'),
+    );
+  }
+
+  HeaderSnapshot _mapSnapshot(QueryRow row) {
+    return HeaderSnapshot(
+      id: row.read<int>('id'),
+      subscriptionId: row.read<String>('subscription_id'),
+      requestedAtMs: row.read<int>('requested_at_ms'),
+      recordedAtMs: row.read<int>('recorded_at_ms'),
+      statDayKey: row.read<String>('stat_day_key'),
+      statHourSlot: row.read<int>('stat_hour_slot'),
+      triggerSource: SnapshotTriggerSource.fromStorageValue(
+        row.read<String>('trigger_source'),
+      ),
+      status: SnapshotStatus.fromStorageValue(row.read<String>('status')),
+      httpStatus: row.readNullable<int>('http_status'),
+      rawHeader: row.readNullable<String>('raw_header'),
+      uploadBytes: row.readNullable<int>('upload_bytes'),
+      downloadBytes: row.readNullable<int>('download_bytes'),
+      totalBytes: row.readNullable<int>('total_bytes'),
+      expireEpochSec: row.readNullable<int>('expire_epoch_sec'),
+      errorMessage: row.readNullable<String>('error_message'),
+    );
+  }
+}

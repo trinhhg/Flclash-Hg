@@ -6,6 +6,7 @@ import com.follow.clash.plugins.LinkPlugin
 import com.follow.clash.plugins.ServicePlugin
 import com.follow.clash.plugins.TilePlugin
 import com.follow.clash.plugins.WifiSsidPlugin
+import com.follow.clash.stats.SubscriptionStatsPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -18,6 +19,7 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(ServicePlugin())
         flutterEngine.plugins.add(TilePlugin())
         flutterEngine.plugins.add(WifiSsidPlugin())
+        flutterEngine.plugins.add(SubscriptionStatsPlugin())
         ServiceState.attachFlutterEngine(flutterEngine)
     }
 

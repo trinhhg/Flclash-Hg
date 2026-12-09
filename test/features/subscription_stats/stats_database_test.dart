@@ -1,0 +1,167 @@
+import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late StatsDatabase db;
+
+  setUp(() {
+    db = StatsDatabase.memory();
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  TrackedSubscription makeSub({String id = 'sub-1', int retentionDays = 30}) {
+    return TrackedSubscription(
+      id: id,
+      source: TrackedSubscriptionSource.standaloneUrl,
+      name: 'Origin Node',
+      url: 'https://provider.example.com/sub?token=secret123',
+      retentionDays: retentionDays,
+      createdAtMs: 1000,
+      updatedAtMs: 1000,
+    );
+  }
+
+  HeaderSnapshot makeSnapshot({
+    String subscriptionId = 'sub-1',
+    required int recordedAtMs,
+    SnapshotStatus status = SnapshotStatus.ok,
+    SnapshotTriggerSource triggerSource = SnapshotTriggerSource.workmanager,
+    int? upload = 100,
+    int? download = 200,
+  }) {
+    const config = StatsTimeConfig();
+    return HeaderSnapshot(
+      subscriptionId: subscriptionId,
+      requestedAtMs: recordedAtMs - 50,
+      recordedAtMs: recordedAtMs,
+      statDayKey: config.dayKeyFor(recordedAtMs),
+      statHourSlot: config.hourSlotFor(recordedAtMs),
+      triggerSource: triggerSource,
+      status: status,
+      httpStatus: status == SnapshotStatus.ok ? 200 : 502,
+      uploadBytes: upload,
+      downloadBytes: download,
+      totalBytes: 100000,
+      expireEpochSec: 0,
+    );
+  }
+
+  group('StatsDatabase', () {
+    test('persists and loads admin-configurable global settings', () async {
+      final defaults = await db.getGlobalSettings();
+      expect(defaults.tzOffsetMinutes, 480);
+      expect(defaults.defaultIntervalMinutes, 60);
+
+      final updated = defaults.copyWith(
+        tzOffsetMinutes: 420,
+        dayStartMinute: 30,
+        defaultIntervalMinutes: 30,
+        unitSystem: TrafficUnitSystem.decimal1000,
+      );
+      await db.saveGlobalSettings(updated);
+
+      final loaded = await db.getGlobalSettings();
+      expect(loaded, updated);
+    });
+
+    test('supports subscription CRUD, masking, and cascade delete', () async {
+      final sub = makeSub();
+      await db.upsertSubscription(sub);
+      expect(sub.maskedUrl, 'https://provider.example.com/***');
+
+      final fetched = await db.getSubscription('sub-1');
+      expect(fetched, sub);
+
+      await db.insertSnapshot(makeSnapshot(recordedAtMs: 10000));
+      expect((await db.getSnapshots('sub-1')).length, 1);
+
+      await db.deleteSubscription('sub-1');
+      expect(await db.getSubscription('sub-1'), isNull);
+      expect(await db.getSnapshots('sub-1'), isEmpty);
+    });
+
+    test('detects recent ok snapshot for 30s dedup window', () async {
+      await db.upsertSubscription(makeSub());
+      await db.insertSnapshot(makeSnapshot(recordedAtMs: 100000));
+
+      expect(
+        await db.hasRecentOkSnapshot('sub-1', withinMs: 30000, nowMs: 120000),
+        isTrue,
+      );
+      expect(
+        await db.hasRecentOkSnapshot('sub-1', withinMs: 30000, nowMs: 135000),
+        isFalse,
+      );
+    });
+
+    test(
+      'prunes expired snapshots while preserving latest valid anchor',
+      () async {
+        await db.upsertSubscription(makeSub(retentionDays: 7));
+        final now = DateTime.utc(2026, 12, 9, 0, 0).millisecondsSinceEpoch;
+        final veryOld = now - 60 * StatsTimeConfig.msPerDay;
+
+        // Only one very old valid snapshot exists -> must NOT be deleted (anchor).
+        final anchorId = await db.insertSnapshot(
+          makeSnapshot(recordedAtMs: veryOld, upload: 500, download: 900),
+        );
+        // Old error snapshot -> should be deleted.
+        await db.insertSnapshot(
+          makeSnapshot(
+            recordedAtMs: veryOld + 1000,
+            status: SnapshotStatus.httpError,
+            upload: null,
+            download: null,
+          ),
+        );
+
+        final deleted = await db.pruneOldSnapshots(nowMs: now);
+        expect(deleted, 1);
+        final remaining = await db.getSnapshots('sub-1');
+        expect(remaining.length, 1);
+        expect(remaining.first.id, anchorId);
+      },
+    );
+
+    test(
+      'recomputes stat keys cleanly when admin changes UTC offset',
+      () async {
+        await db.upsertSubscription(makeSub());
+        final t = DateTime.utc(2026, 12, 8, 16, 30).millisecondsSinceEpoch;
+        await db.insertSnapshot(makeSnapshot(recordedAtMs: t));
+
+        final initial = (await db.getSnapshots('sub-1')).single;
+        expect(initial.statDayKey, '2026-12-09');
+        expect(initial.statHourSlot, 0);
+
+        final settingsUtc7 = const StatsGlobalSettings().copyWith(
+          tzOffsetMinutes: 420,
+        );
+        final changed = await db.recomputeAllStatKeys(settingsUtc7);
+        expect(changed, 1);
+
+        final updated = (await db.getSnapshots('sub-1')).single;
+        expect(updated.statDayKey, '2026-12-08');
+        expect(updated.statHourSlot, 23);
+      },
+    );
+
+    test('exports and imports JSON without duplicating snapshots', () async {
+      await db.upsertSubscription(makeSub());
+      await db.insertSnapshot(makeSnapshot(recordedAtMs: 50000));
+      final payload = await db.exportToJson();
+
+      final targetDb = StatsDatabase.memory();
+      addTearDown(targetDb.close);
+
+      final firstImport = await targetDb.importFromJson(payload);
+      final secondImport = await targetDb.importFromJson(payload);
+      expect(firstImport, 1);
+      expect(secondImport, 0);
+      expect((await targetDb.getSnapshots('sub-1')).length, 1);
+    });
+  });
+}

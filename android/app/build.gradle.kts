@@ -33,7 +33,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.follow.clash"
+        applicationId = "com.follow.flclash.hg"
         minSdk = flutter.minSdkVersion
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode
@@ -102,6 +102,7 @@ dependencies {
     implementation(project(":common"))
     implementation(project(":core"))
     implementation(libs.core.splashscreen)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.gson)
     implementation(libs.smali.dexlib2) {
         exclude(group = "com.google.guava", module = "guava")

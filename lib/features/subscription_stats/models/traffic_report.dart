@@ -1,0 +1,176 @@
+import 'header_snapshot.dart';
+import 'stats_time_config.dart';
+
+enum CounterResetPolicy { countCurrentAsPostReset, ignoreResetInterval }
+
+enum DeltaAllocationMode { prorateAcrossBoundaries, assignToRecordedSlot }
+
+class SnapshotDelta {
+  const SnapshotDelta({
+    required this.previousSnapshot,
+    required this.currentSnapshot,
+    required this.durationMs,
+    required this.uploadDeltaBytes,
+    required this.downloadDeltaBytes,
+    required this.totalDeltaBytes,
+    required this.isUploadCounterReset,
+    required this.isDownloadCounterReset,
+    required this.isQuotaChanged,
+    required this.isExpireChanged,
+    required this.isPlanChangedSuspected,
+    required this.isPartial,
+  });
+
+  final HeaderSnapshot previousSnapshot;
+  final HeaderSnapshot currentSnapshot;
+  final int durationMs;
+  final int? uploadDeltaBytes;
+  final int? downloadDeltaBytes;
+  final int? totalDeltaBytes;
+  final bool isUploadCounterReset;
+  final bool isDownloadCounterReset;
+  final bool isQuotaChanged;
+  final bool isExpireChanged;
+  final bool isPlanChangedSuspected;
+  final bool isPartial;
+
+  bool get hasAnyReset => isUploadCounterReset || isDownloadCounterReset;
+}
+
+class HourlyTrafficBucket {
+  const HourlyTrafficBucket({
+    required this.dayKey,
+    required this.hourSlot,
+    required this.uploadBytes,
+    required this.downloadBytes,
+    required this.totalBytes,
+    required this.sampleCount,
+    required this.isEstimated,
+    required this.hasReset,
+    required this.hasPartialData,
+  });
+
+  final String dayKey;
+  final int hourSlot;
+  final int uploadBytes;
+  final int downloadBytes;
+  final int totalBytes;
+  final int sampleCount;
+  final bool isEstimated;
+  final bool hasReset;
+  final bool hasPartialData;
+}
+
+class DailyTrafficSummary {
+  const DailyTrafficSummary({
+    required this.dayKey,
+    required this.uploadBytes,
+    required this.downloadBytes,
+    required this.totalBytes,
+    required this.observedHours,
+    required this.averageBytesPerHour,
+    required this.hourlyBuckets,
+    required this.sampleCount,
+    required this.hasReset,
+    required this.hasPartialData,
+    required this.hasEstimatedBuckets,
+  });
+
+  final String dayKey;
+  final int uploadBytes;
+  final int downloadBytes;
+  final int totalBytes;
+  final double observedHours;
+  final double averageBytesPerHour;
+  final List<HourlyTrafficBucket> hourlyBuckets;
+  final int sampleCount;
+  final bool hasReset;
+  final bool hasPartialData;
+  final bool hasEstimatedBuckets;
+}
+
+class PeriodTrafficSummary {
+  const PeriodTrafficSummary({
+    required this.periodKey,
+    required this.uploadBytes,
+    required this.downloadBytes,
+    required this.totalBytes,
+    required this.dayCount,
+    required this.averageBytesPerHour,
+    required this.hasReset,
+    required this.hasPartialData,
+  });
+
+  final String periodKey;
+  final int uploadBytes;
+  final int downloadBytes;
+  final int totalBytes;
+  final int dayCount;
+  final double averageBytesPerHour;
+  final bool hasReset;
+  final bool hasPartialData;
+}
+
+class SubscriptionHealthStatus {
+  const SubscriptionHealthStatus({
+    required this.lastAttemptAtMs,
+    required this.lastSuccessAtMs,
+    required this.lastErrorAtMs,
+    required this.lastErrorStatus,
+    required this.lastErrorMessage,
+    required this.latestValidSnapshot,
+    required this.latestSnapshot,
+    required this.consecutiveAuthErrors,
+    required this.isPossiblyRevoked,
+    required this.isExpired,
+  });
+
+  final int? lastAttemptAtMs;
+  final int? lastSuccessAtMs;
+  final int? lastErrorAtMs;
+  final SnapshotStatus? lastErrorStatus;
+  final String? lastErrorMessage;
+  final HeaderSnapshot? latestValidSnapshot;
+  final HeaderSnapshot? latestSnapshot;
+  final int consecutiveAuthErrors;
+  final bool isPossiblyRevoked;
+  final bool isExpired;
+
+  bool get hasRecentError =>
+      latestSnapshot != null && !latestSnapshot!.isSuccess;
+}
+
+class TrafficReport {
+  const TrafficReport({
+    required this.subscriptionId,
+    required this.timeConfig,
+    required this.unitSystem,
+    required this.generatedAtMs,
+    required this.todayDayKey,
+    required this.health,
+    required this.deltas,
+    required this.dailySummaries,
+    required this.weeklySummaries,
+    required this.monthlySummaries,
+  });
+
+  final String subscriptionId;
+  final StatsTimeConfig timeConfig;
+  final TrafficUnitSystem unitSystem;
+  final int generatedAtMs;
+  final String todayDayKey;
+  final SubscriptionHealthStatus health;
+  final List<SnapshotDelta> deltas;
+  final List<DailyTrafficSummary> dailySummaries;
+  final List<PeriodTrafficSummary> weeklySummaries;
+  final List<PeriodTrafficSummary> monthlySummaries;
+
+  DailyTrafficSummary? get todaySummary {
+    for (final summary in dailySummaries) {
+      if (summary.dayKey == todayDayKey) {
+        return summary;
+      }
+    }
+    return null;
+  }
+}

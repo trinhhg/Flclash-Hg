@@ -1,0 +1,152 @@
+import '../models/header_snapshot.dart';
+
+class SubscriptionHeaderParser {
+  const SubscriptionHeaderParser._();
+
+  static const List<String> expectedFields = <String>[
+    'upload',
+    'download',
+    'total',
+    'expire',
+  ];
+
+  static final RegExp _urlPattern = RegExp(
+    r'https?://[^\s\x22\x27<>]+',
+    caseSensitive: false,
+  );
+
+  static ParsedSubscriptionHeader parse(String? rawHeader) {
+    if (rawHeader == null || rawHeader.trim().isEmpty) {
+      return const ParsedSubscriptionHeader(
+        status: SnapshotStatus.missingHeader,
+        rawHeader: null,
+        uploadBytes: null,
+        downloadBytes: null,
+        totalBytes: null,
+        expireEpochSec: null,
+        missingFields: expectedFields,
+        invalidFields: <String>[],
+      );
+    }
+
+    final seenKeys = <String>{};
+    final values = <String, int?>{};
+    final invalidSet = <String>{};
+
+    for (final rawSegment in rawHeader.split(';')) {
+      final segment = rawSegment.trim();
+      if (segment.isEmpty) {
+        continue;
+      }
+      final eqIndex = segment.indexOf('=');
+      if (eqIndex < 0) {
+        final bareKey = segment.toLowerCase();
+        if (expectedFields.contains(bareKey)) {
+          seenKeys.add(bareKey);
+          invalidSet.add(bareKey);
+          values[bareKey] = null;
+        }
+        continue;
+      }
+
+      final key = segment.substring(0, eqIndex).trim().toLowerCase();
+      if (!expectedFields.contains(key)) {
+        continue;
+      }
+
+      seenKeys.add(key);
+      final rawValue = segment.substring(eqIndex + 1).trim();
+      final parsed = _parseNonNegativeInt(rawValue);
+      if (parsed == null) {
+        invalidSet.add(key);
+        values[key] = null;
+      } else {
+        invalidSet.remove(key);
+        values[key] = parsed;
+      }
+    }
+
+    final missingFields = <String>[];
+    final invalidFields = <String>[];
+    for (final field in expectedFields) {
+      if (!seenKeys.contains(field)) {
+        missingFields.add(field);
+      } else if (invalidSet.contains(field)) {
+        invalidFields.add(field);
+      }
+    }
+
+    final upload = values['upload'];
+    final download = values['download'];
+    final total = values['total'];
+    final expire = values['expire'];
+    final hasAnyValid =
+        upload != null || download != null || total != null || expire != null;
+
+    final SnapshotStatus status;
+    if (missingFields.isEmpty && invalidFields.isEmpty) {
+      status = SnapshotStatus.ok;
+    } else if (hasAnyValid) {
+      status = SnapshotStatus.partialHeader;
+    } else {
+      status = SnapshotStatus.invalidHeader;
+    }
+
+    return ParsedSubscriptionHeader(
+      status: status,
+      rawHeader: rawHeader,
+      uploadBytes: upload,
+      downloadBytes: download,
+      totalBytes: total,
+      expireEpochSec: expire,
+      missingFields: List<String>.unmodifiable(missingFields),
+      invalidFields: List<String>.unmodifiable(invalidFields),
+    );
+  }
+
+  static String sanitizeErrorMessage(
+    String message, {
+    String? secretUrl,
+    int maxLength = 300,
+  }) {
+    var sanitized = message.replaceAll(RegExp(r'[\r\n\t]+'), ' ').trim();
+    if (secretUrl != null && secretUrl.trim().isNotEmpty) {
+      final trimmedSecret = secretUrl.trim();
+      sanitized = sanitized.replaceAll(trimmedSecret, '[REDACTED_URL]');
+      final encodedSecret = Uri.encodeFull(trimmedSecret);
+      sanitized = sanitized.replaceAll(encodedSecret, '[REDACTED_URL]');
+    }
+    sanitized = sanitized.replaceAllMapped(_urlPattern, (match) {
+      final raw = match.group(0) ?? '';
+      final uri = Uri.tryParse(raw);
+      if (uri == null || !uri.hasAuthority) {
+        return '[REDACTED_URL]';
+      }
+      final portPart = uri.hasPort ? ':${uri.port}' : '';
+      return '${uri.scheme}://${uri.host}$portPart/***';
+    });
+    if (sanitized.length > maxLength) {
+      sanitized = '${sanitized.substring(0, maxLength - 3)}...';
+    }
+    return sanitized;
+  }
+
+  static int? _parseNonNegativeInt(String rawValue) {
+    if (rawValue.isEmpty) {
+      return null;
+    }
+    final asInt = int.tryParse(rawValue);
+    if (asInt != null) {
+      return asInt >= 0 ? asInt : null;
+    }
+    final asDouble = double.tryParse(rawValue);
+    if (asDouble == null ||
+        !asDouble.isFinite ||
+        asDouble.isNaN ||
+        asDouble < 0 ||
+        asDouble > 9223372036854774784.0) {
+      return null;
+    }
+    return asDouble.truncate();
+  }
+}
