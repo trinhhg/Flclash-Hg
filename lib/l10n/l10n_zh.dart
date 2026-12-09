@@ -4036,4 +4036,224 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
+
+  @override
+  String get vi => '越南语';
+
+  @override
+  String get trafficStats => '流量统计';
+
+  @override
+  String get trafficStatsEmptyTitle => '暂无监控订阅';
+
+  @override
+  String get trafficStatsEmptyDesc => '关联现有 URL 配置或添加源订阅链接以按小时追踪用量。';
+
+  @override
+  String get trafficStatsAddUrl => '添加源订阅 URL';
+
+  @override
+  String get trafficStatsLinkProfile => '关联配置';
+
+  @override
+  String get trafficStatsNoUrlProfiles => '所有 URL 配置均已关联或暂无可用配置。';
+
+  @override
+  String get trafficStatsSyncNow => '立即同步';
+
+  @override
+  String trafficStatsLastUpdated(String time) {
+    return '最近更新: $time';
+  }
+
+  @override
+  String get trafficStatsNeverUpdated => '尚未同步';
+
+  @override
+  String get trafficStatsTracking => '监控中';
+
+  @override
+  String get trafficStatsPaused => '已暂停';
+
+  @override
+  String get trafficStatsExpired => '已过期';
+
+  @override
+  String get trafficStatsRevoked => '可能已失效';
+
+  @override
+  String get trafficStatsTodayTotal => '今日用量';
+
+  @override
+  String get trafficStatsAvgPerHour => '平均速率';
+
+  @override
+  String get trafficStatsHourlyUsage => '分时段用量';
+
+  @override
+  String get trafficStatsDailyReport => '按天';
+
+  @override
+  String get trafficStatsWeeklyReport => '按周';
+
+  @override
+  String get trafficStatsMonthlyReport => '按月';
+
+  @override
+  String get trafficStatsTrend => '用量趋势';
+
+  @override
+  String get trafficStatsHistory => '更新记录';
+
+  @override
+  String get trafficStatsViewAllHistory => '查看全部记录';
+
+  @override
+  String get trafficStatsSettings => '监控设置';
+
+  @override
+  String get trafficStatsAutoSync => '后台自动同步';
+
+  @override
+  String get trafficStatsAutoSyncDesc => '在 Android 后台定期读取响应头，不会重载 VPN。';
+
+  @override
+  String get trafficStatsInterval => '同步周期';
+
+  @override
+  String get trafficStatsCustomInterval => '自定义周期';
+
+  @override
+  String get trafficStatsTimezone => '统计时区';
+
+  @override
+  String get trafficStatsTimezoneDesc => '无论手机当前时区为何，均按此时区划分统计日。';
+
+  @override
+  String get trafficStatsDayStart => '日结算起始时间';
+
+  @override
+  String get trafficStatsUnitSystem => '字节换算进制';
+
+  @override
+  String get trafficStatsUnitBinary => '二进制 (1024 B = 1 KB)';
+
+  @override
+  String get trafficStatsUnitDecimal => '十进制 (1000 B = 1 KB)';
+
+  @override
+  String get trafficStatsRetentionDays => '历史保留天数';
+
+  @override
+  String get trafficStatsBatteryOpt => '电池优化';
+
+  @override
+  String get trafficStatsBatteryOptIgnored => '无限制（推荐用于后台同步）';
+
+  @override
+  String get trafficStatsBatteryOptRestricted => '受系统限制（点击豁免）';
+
+  @override
+  String get trafficStatsBatteryOptAction => '允许';
+
+  @override
+  String get trafficStatsQuotaUsed => '累计已用';
+
+  @override
+  String get trafficStatsQuotaRemaining => '剩余配额';
+
+  @override
+  String get trafficStatsExpireAt => '到期时间';
+
+  @override
+  String get trafficStatsNoExpiry => '永久有效';
+
+  @override
+  String get trafficStatsCounterReset => '计数器已重置';
+
+  @override
+  String get trafficStatsEstimated => '估算值';
+
+  @override
+  String get trafficStatsPartialData => '响应头不完整';
+
+  @override
+  String get trafficStatsErrorStatus => '最近检查失败';
+
+  @override
+  String get trafficStatsSourceLinked => '关联配置';
+
+  @override
+  String get trafficStatsSourceStandalone => '源订阅 URL';
+
+  @override
+  String get trafficStatsSubName => '订阅名称';
+
+  @override
+  String get trafficStatsSubUrl => '源订阅链接';
+
+  @override
+  String get trafficStatsCustomUa => '自定义 User-Agent（可选）';
+
+  @override
+  String get trafficStatsUseLocalProxy => '优先尝试本地代理';
+
+  @override
+  String get trafficStatsExportHistory => '复制历史备份 (JSON)';
+
+  @override
+  String get trafficStatsImportHistory => '恢复历史备份 (JSON)';
+
+  @override
+  String get trafficStatsCopiedBackup => '已复制备份 JSON 到剪贴板';
+
+  @override
+  String trafficStatsImportedCount(int count) {
+    return '已导入 $count 条记录';
+  }
+
+  @override
+  String trafficStatsDeleteConfirm(String name) {
+    return '停止监控 \"$name\" 并删除其历史记录？';
+  }
+
+  @override
+  String trafficStatsMinutesUnit(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String trafficStatsDaysUnit(int days) {
+    return '$days 天';
+  }
+
+  @override
+  String trafficStatsSamplesCount(int count) {
+    return '$count 次采样';
+  }
+
+  @override
+  String get trafficStatsEditSubscription => '编辑监控订阅';
+
+  @override
+  String get trafficStatsInvalidUrl => '请输入有效的 http/https 链接';
+
+  @override
+  String get trafficStatsInvalidInterval => '周期不能少于 15 分钟';
+
+  @override
+  String get trafficStatsInvalidDayStart => '请输入 00:00 至 23:59 的时间';
+
+  @override
+  String get trafficStatsPasteBackupHint => '在此粘贴导出的 JSON 备份';
+
+  @override
+  String get trafficStatsBackupSection => '备份与恢复';
+
+  @override
+  String get trafficStatsAllHoursZero => '当日暂无已记录的用量。';
+
+  @override
+  String get trafficStatsWorkManagerNotice =>
+      '受 Android Doze 或省电策略影响，后台执行时间可能略有浮动，漏掉的周期会在恢复后自动补采。';
 }

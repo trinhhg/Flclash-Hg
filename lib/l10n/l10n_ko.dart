@@ -4161,4 +4161,232 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get httpConditionTip =>
       '같은 필드의 조건은 하나만 맞으면 되고, 다른 필드의 조건은 모두 맞아야 합니다.';
+
+  @override
+  String get vi => 'Vietnamese';
+
+  @override
+  String get trafficStats => 'Traffic Stats';
+
+  @override
+  String get trafficStatsEmptyTitle => 'No tracked subscriptions';
+
+  @override
+  String get trafficStatsEmptyDesc =>
+      'Link an existing URL profile or add an origin subscription URL to track hourly consumption.';
+
+  @override
+  String get trafficStatsAddUrl => 'Add origin URL';
+
+  @override
+  String get trafficStatsLinkProfile => 'Link profile';
+
+  @override
+  String get trafficStatsNoUrlProfiles =>
+      'All URL profiles are already tracked or none exist yet.';
+
+  @override
+  String get trafficStatsSyncNow => 'Sync now';
+
+  @override
+  String trafficStatsLastUpdated(String time) {
+    return 'Last updated: $time';
+  }
+
+  @override
+  String get trafficStatsNeverUpdated => 'Not synced yet';
+
+  @override
+  String get trafficStatsTracking => 'Tracking';
+
+  @override
+  String get trafficStatsPaused => 'Paused';
+
+  @override
+  String get trafficStatsExpired => 'Expired';
+
+  @override
+  String get trafficStatsRevoked => 'Possibly revoked';
+
+  @override
+  String get trafficStatsTodayTotal => 'Used today';
+
+  @override
+  String get trafficStatsAvgPerHour => 'Average speed';
+
+  @override
+  String get trafficStatsHourlyUsage => 'Hourly usage';
+
+  @override
+  String get trafficStatsDailyReport => 'Daily';
+
+  @override
+  String get trafficStatsWeeklyReport => 'Weekly';
+
+  @override
+  String get trafficStatsMonthlyReport => 'Monthly';
+
+  @override
+  String get trafficStatsTrend => 'Usage trend';
+
+  @override
+  String get trafficStatsHistory => 'Update history';
+
+  @override
+  String get trafficStatsViewAllHistory => 'View all history';
+
+  @override
+  String get trafficStatsSettings => 'Tracking settings';
+
+  @override
+  String get trafficStatsAutoSync => 'Background auto-sync';
+
+  @override
+  String get trafficStatsAutoSyncDesc =>
+      'Poll origin headers periodically on Android without reloading VPN.';
+
+  @override
+  String get trafficStatsInterval => 'Sync interval';
+
+  @override
+  String get trafficStatsCustomInterval => 'Custom interval';
+
+  @override
+  String get trafficStatsTimezone => 'Statistics timezone';
+
+  @override
+  String get trafficStatsTimezoneDesc =>
+      'Day boundary follows this UTC offset regardless of phone timezone.';
+
+  @override
+  String get trafficStatsDayStart => 'Day start time';
+
+  @override
+  String get trafficStatsUnitSystem => 'Byte unit scale';
+
+  @override
+  String get trafficStatsUnitBinary => 'Binary (1024 B = 1 KB)';
+
+  @override
+  String get trafficStatsUnitDecimal => 'Decimal (1000 B = 1 KB)';
+
+  @override
+  String get trafficStatsRetentionDays => 'History retention';
+
+  @override
+  String get trafficStatsBatteryOpt => 'Battery optimization';
+
+  @override
+  String get trafficStatsBatteryOptIgnored =>
+      'Unrestricted (recommended for background sync)';
+
+  @override
+  String get trafficStatsBatteryOptRestricted =>
+      'Restricted by system (tap to exempt)';
+
+  @override
+  String get trafficStatsBatteryOptAction => 'Allow';
+
+  @override
+  String get trafficStatsQuotaUsed => 'Cumulative used';
+
+  @override
+  String get trafficStatsQuotaRemaining => 'Remaining quota';
+
+  @override
+  String get trafficStatsExpireAt => 'Expires';
+
+  @override
+  String get trafficStatsNoExpiry => 'Never expires';
+
+  @override
+  String get trafficStatsCounterReset => 'Counter reset';
+
+  @override
+  String get trafficStatsEstimated => 'Estimated';
+
+  @override
+  String get trafficStatsPartialData => 'Partial header';
+
+  @override
+  String get trafficStatsErrorStatus => 'Latest check failed';
+
+  @override
+  String get trafficStatsSourceLinked => 'Linked profile';
+
+  @override
+  String get trafficStatsSourceStandalone => 'Origin URL';
+
+  @override
+  String get trafficStatsSubName => 'Subscription name';
+
+  @override
+  String get trafficStatsSubUrl => 'Origin subscription URL';
+
+  @override
+  String get trafficStatsCustomUa => 'Custom User-Agent (optional)';
+
+  @override
+  String get trafficStatsUseLocalProxy => 'Try local proxy first';
+
+  @override
+  String get trafficStatsExportHistory => 'Copy history backup (JSON)';
+
+  @override
+  String get trafficStatsImportHistory => 'Restore history backup (JSON)';
+
+  @override
+  String get trafficStatsCopiedBackup => 'Copied backup JSON to clipboard';
+
+  @override
+  String trafficStatsImportedCount(int count) {
+    return 'Imported $count snapshot(s)';
+  }
+
+  @override
+  String trafficStatsDeleteConfirm(String name) {
+    return 'Stop tracking \"$name\" and delete its snapshot history?';
+  }
+
+  @override
+  String trafficStatsMinutesUnit(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String trafficStatsDaysUnit(int days) {
+    return '$days days';
+  }
+
+  @override
+  String trafficStatsSamplesCount(int count) {
+    return '$count samples';
+  }
+
+  @override
+  String get trafficStatsEditSubscription => 'Edit tracked subscription';
+
+  @override
+  String get trafficStatsInvalidUrl => 'Enter a valid http/https URL';
+
+  @override
+  String get trafficStatsInvalidInterval =>
+      'Interval must be at least 15 minutes';
+
+  @override
+  String get trafficStatsInvalidDayStart =>
+      'Enter HH:MM between 00:00 and 23:59';
+
+  @override
+  String get trafficStatsPasteBackupHint => 'Paste exported JSON backup here';
+
+  @override
+  String get trafficStatsBackupSection => 'Backup & Restore';
+
+  @override
+  String get trafficStatsAllHoursZero => 'No recorded usage for this day yet.';
+
+  @override
+  String get trafficStatsWorkManagerNotice =>
+      'Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically.';
 }
