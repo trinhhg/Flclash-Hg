@@ -15,21 +15,13 @@ import '../models/stats_time_config.dart';
 import '../models/tracked_subscription.dart';
 import '../models/traffic_report.dart';
 import '../providers/stats_providers.dart';
-import '../widgets/hourly_bar_chart.dart';
-import '../widgets/trend_chart_card.dart';
+import '../widgets/period_summary_card.dart';
 import 'snapshot_history_view.dart';
 import 'stats_settings_sheet.dart';
 import 'subscription_editor_sheet.dart';
 
 class TrafficStatsView extends ConsumerWidget {
   const TrafficStatsView({super.key});
-
-  Future<void> _openAddUrl(BuildContext context) async {
-    await showFormSheet<bool>(
-      context: context,
-      builder: (_) => const SubscriptionEditorSheet(),
-    );
-  }
 
   Future<void> _openEdit(
     BuildContext context,
@@ -48,6 +40,58 @@ class TrafficStatsView extends ConsumerWidget {
     );
   }
 
+  Future<void> _syncSelected(
+    BuildContext context,
+    WidgetRef ref,
+    String subscriptionId,
+  ) async {
+    final appLocalizations = context.appLocalizations;
+    final snap = await ref
+        .read(subscriptionStatsProvider.notifier)
+        .syncNow(subscriptionId: subscriptionId);
+    final after = ref.read(subscriptionStatsProvider);
+
+    if (snap == null) {
+      dialogs.showBanner(
+        appLocalizations.trafficStatsSyncFailedBanner(
+          after.lastError ?? appLocalizations.error,
+        ),
+        level: BannerLevel.error,
+      );
+      return;
+    }
+    if (!snap.isSuccess) {
+      dialogs.showBanner(
+        appLocalizations.trafficStatsSyncFailedBanner(
+          snap.errorMessage ?? snap.status.storageValue,
+        ),
+        level: BannerLevel.error,
+      );
+      return;
+    }
+
+    final report = after.reportsBySubId[subscriptionId];
+    final latestDelta = report?.latestDelta;
+    if (latestDelta != null &&
+        latestDelta.currentSnapshot.recordedAtMs == snap.recordedAtMs &&
+        latestDelta.totalDeltaBytes != null &&
+        latestDelta.totalDeltaBytes! > 0) {
+      final deltaText = TrafficFormatter.formatSignedBytes(
+        latestDelta.totalDeltaBytes!,
+        unitSystem: after.settings.unitSystem,
+      );
+      dialogs.showBanner(
+        appLocalizations.trafficStatsSyncSuccessDelta(deltaText),
+        level: BannerLevel.success,
+      );
+      return;
+    }
+    dialogs.showBanner(
+      appLocalizations.trafficStatsSyncSuccessNoChange,
+      level: BannerLevel.info,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
@@ -56,6 +100,7 @@ class TrafficStatsView extends ConsumerWidget {
     final report = state.selectedReport;
 
     return Scaffold(
+      backgroundColor: DashboardColors.of(context).page,
       isLoading: state.isLoading,
       title: appLocalizations.trafficStats,
       iconActions: [
@@ -66,17 +111,15 @@ class TrafficStatsView extends ConsumerWidget {
             isLoading: state.isSyncing,
             onPressed: state.isSyncing
                 ? null
-                : () => unawaited(
-                    ref
-                        .read(subscriptionStatsProvider.notifier)
-                        .syncNow(subscriptionId: selected.id),
-                  ),
+                : () => unawaited(_syncSelected(context, ref, selected.id)),
           ),
-        IconButtonData(
-          glyph: AppGlyphs.settings,
-          tooltip: appLocalizations.trafficStatsSettings,
-          onPressed: () => unawaited(_openSettings(context)),
-        ),
+        if (state.subscriptions.isNotEmpty)
+          IconButtonData(
+            glyph: AppGlyphs.dragHandle,
+            tooltip: appLocalizations.trafficStatsSelectSub,
+            onPressed: () =>
+                unawaited(showSubscriptionPickerSheet(context, ref)),
+          ),
       ],
       menuItems: [
         PopupMenuItem(
@@ -85,64 +128,35 @@ class TrafficStatsView extends ConsumerWidget {
           onPressed: () => unawaited(showLinkProfileDialog(context, ref)),
         ),
         PopupMenuItem(
-          glyph: AppGlyphs.add,
-          label: appLocalizations.trafficStatsAddUrl,
-          onPressed: () => unawaited(_openAddUrl(context)),
+          glyph: AppGlyphs.settings,
+          label: appLocalizations.trafficStatsSettings,
+          onPressed: () => unawaited(_openSettings(context)),
         ),
       ],
-      body: Column(
-        children: [
-          if (state.lastError != null)
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: context.listInsets.leading,
-              ),
-              child: ErrorBanner(message: state.lastError),
-            ),
-          Expanded(
-            child: NullStatusSwitcher(
-              isLoading: state.isLoading,
-              isEmpty: state.subscriptions.isEmpty,
-              nullStatus: NullStatus(
-                illustration: NullStatusIllustration.data,
-                label: appLocalizations.trafficStatsEmptyTitle,
-                description: appLocalizations.trafficStatsEmptyDesc,
-                action: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    TonalButton(
-                      glyph: AppGlyphs.link,
-                      label: appLocalizations.trafficStatsLinkProfile,
-                      onPressed: () =>
-                          unawaited(showLinkProfileDialog(context, ref)),
-                    ),
-                    TonalButton(
-                      glyph: AppGlyphs.add,
-                      label: appLocalizations.trafficStatsAddUrl,
-                      onPressed: () => unawaited(_openAddUrl(context)),
-                    ),
-                  ],
-                ),
-              ),
-              child: selected == null || report == null
-                  ? const SizedBox.shrink()
-                  : _TrafficStatsBody(
-                      state: state,
-                      subscription: selected,
-                      report: report,
-                      snapshots: state.selectedSnapshots,
-                      onSelectSubscription: (id) => ref
-                          .read(subscriptionStatsProvider.notifier)
-                          .selectSubscription(id),
-                      onEditSubscription: () =>
-                          unawaited(_openEdit(context, selected)),
-                      onOpenSettings: () => unawaited(_openSettings(context)),
-                    ),
-            ),
+      body: NullStatusSwitcher(
+        isLoading: state.isLoading,
+        isEmpty: state.subscriptions.isEmpty,
+        nullStatus: NullStatus(
+          illustration: NullStatusIllustration.data,
+          label: appLocalizations.trafficStatsEmptyTitle,
+          description: appLocalizations.trafficStatsEmptyDesc,
+          action: TonalButton(
+            glyph: AppGlyphs.link,
+            label: appLocalizations.trafficStatsLinkProfile,
+            onPressed: () => unawaited(showLinkProfileDialog(context, ref)),
           ),
-        ],
+        ),
+        child: selected == null || report == null
+            ? const SizedBox.shrink()
+            : _TrafficStatsBody(
+                state: state,
+                subscription: selected,
+                report: report,
+                snapshots: state.selectedSnapshots,
+                onEditSubscription: () =>
+                    unawaited(_openEdit(context, selected)),
+                onOpenSettings: () => unawaited(_openSettings(context)),
+              ),
       ),
     );
   }
@@ -154,7 +168,6 @@ class _TrafficStatsBody extends StatelessWidget {
     required this.subscription,
     required this.report,
     required this.snapshots,
-    required this.onSelectSubscription,
     required this.onEditSubscription,
     required this.onOpenSettings,
   });
@@ -163,9 +176,25 @@ class _TrafficStatsBody extends StatelessWidget {
   final TrackedSubscription subscription;
   final TrafficReport report;
   final List<HeaderSnapshot> snapshots;
-  final ValueChanged<String> onSelectSubscription;
   final VoidCallback onEditSubscription;
   final VoidCallback onOpenSettings;
+
+  Map<String, SnapshotDelta> _buildDeltaLookup() {
+    final map = <String, SnapshotDelta>{};
+    for (final delta in report.deltas) {
+      map[snapshotDeltaLookupKey(delta.currentSnapshot)] = delta;
+    }
+    return map;
+  }
+
+  String? _findBaselineKey() {
+    final usable = snapshots.where((s) => s.isUsableForTraffic).toList()
+      ..sort((a, b) => a.recordedAtMs.compareTo(b.recordedAtMs));
+    if (usable.isEmpty) {
+      return null;
+    }
+    return snapshotDeltaLookupKey(usable.first);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,50 +202,47 @@ class _TrafficStatsBody extends StatelessWidget {
     final spacing = cardSpacingOf(context, ViewMode.mobile);
     final timeConfig = report.timeConfig;
     final unitSystem = report.unitSystem;
-    final today = report.todaySummary;
+    final deltaByKey = _buildDeltaLookup();
+    final baselineKey = _findBaselineKey();
     final recentSnapshots = snapshots.reversed.take(5).toList(growable: false);
 
     final sections = <Widget>[
-      if (state.subscriptions.length > 1)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+      if (state.lastError != null)
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-          child: Row(
-            spacing: 8,
-            children: [
-              for (final sub in state.subscriptions)
-                Chip(
-                  label: sub.name,
-                  selected: sub.id == subscription.id,
-                  onPressed: () => onSelectSubscription(sub.id),
-                ),
-            ],
-          ),
+          child: ErrorBanner(message: state.lastError),
         ),
       Padding(
         padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-        child: _OverviewHeroCard(
+        child: _SubscriptionOverviewCard(
           subscription: subscription,
           report: report,
-          today: today,
           timeConfig: timeConfig,
           unitSystem: unitSystem,
           onEdit: onEditSubscription,
           onTapTimezone: onOpenSettings,
         ),
       ),
-      if (today != null)
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-          child: HourlyBarChart(
-            summary: today,
-            timeConfig: timeConfig,
-            unitSystem: unitSystem,
-          ),
-        ),
       Padding(
         padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-        child: TrendChartCard(report: report, unitSystem: unitSystem),
+        child: _LatestDeltaCard(
+          latestDelta: report.latestDelta,
+          timeConfig: timeConfig,
+          unitSystem: unitSystem,
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        child: _TodaySummaryCard(
+          report: report,
+          today: report.todaySummary,
+          timeConfig: timeConfig,
+          unitSystem: unitSystem,
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        child: PeriodSummaryCard(report: report, unitSystem: unitSystem),
       ),
       if (recentSnapshots.isNotEmpty)
         generateSection(
@@ -226,6 +252,9 @@ class _TrafficStatsBody extends StatelessWidget {
               SnapshotRowTile(
                 position: ItemPosition.get(i, recentSnapshots.length + 1),
                 snapshot: recentSnapshots[i],
+                delta: deltaByKey[snapshotDeltaLookupKey(recentSnapshots[i])],
+                isBaseline:
+                    snapshotDeltaLookupKey(recentSnapshots[i]) == baselineKey,
                 timeConfig: timeConfig,
                 unitSystem: unitSystem,
               ),
@@ -243,6 +272,8 @@ class _TrafficStatsBody extends StatelessWidget {
                     SnapshotHistoryView(
                       subscriptionName: subscription.name,
                       snapshots: snapshots,
+                      deltaBySnapshotKey: deltaByKey,
+                      baselineSnapshotKey: baselineKey,
                       timeConfig: timeConfig,
                       unitSystem: unitSystem,
                     ),
@@ -256,7 +287,7 @@ class _TrafficStatsBody extends StatelessWidget {
 
     return PrismListView(
       padding: EdgeInsets.only(
-        top: context.sectionsTopPadding,
+        top: context.contentTopPadding,
         bottom: 24 + context.bottomInset,
       ),
       gap: spacing,
@@ -266,11 +297,10 @@ class _TrafficStatsBody extends StatelessWidget {
   }
 }
 
-class _OverviewHeroCard extends StatelessWidget {
-  const _OverviewHeroCard({
+class _SubscriptionOverviewCard extends StatelessWidget {
+  const _SubscriptionOverviewCard({
     required this.subscription,
     required this.report,
-    required this.today,
     required this.timeConfig,
     required this.unitSystem,
     required this.onEdit,
@@ -279,7 +309,6 @@ class _OverviewHeroCard extends StatelessWidget {
 
   final TrackedSubscription subscription;
   final TrafficReport report;
-  final DailyTrafficSummary? today;
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
   final VoidCallback onEdit;
@@ -350,11 +379,6 @@ class _OverviewHeroCard extends StatelessWidget {
       ),
     };
 
-    final todayTotal = today?.totalBytes ?? 0;
-    final todayUp = today?.uploadBytes ?? 0;
-    final todayDown = today?.downloadBytes ?? 0;
-    final avgBytesPerHour = today?.averageBytesPerHour ?? 0.0;
-
     final totalUp = latestValid?.uploadBytes;
     final totalDown = latestValid?.downloadBytes;
     final totalUsed = (totalUp != null || totalDown != null)
@@ -384,26 +408,11 @@ class _OverviewHeroCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      subscription.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.headline.of(
-                        context,
-                        emphasized: true,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${subscription.source == TrackedSubscriptionSource.linkedProfile ? appLocalizations.trafficStatsSourceLinked : appLocalizations.trafficStatsSourceStandalone} · ${subscription.maskedUrl}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ],
+                child: Text(
+                  subscription.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.headline.of(context, emphasized: true),
                 ),
               ),
               IconButton(
@@ -413,7 +422,7 @@ class _OverviewHeroCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -473,107 +482,7 @@ class _OverviewHeroCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      appLocalizations.trafficStatsTodayTotal,
-                      style: DashboardText.cardTitle(context),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      TrafficFormatter.formatBytes(
-                        todayTotal,
-                        unitSystem: unitSystem,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.figure(
-                        context,
-                        AppTextStyle.largeTitle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      appLocalizations.trafficStatsAvgPerHour,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      TrafficFormatter.formatGbPerHour(
-                        avgBytesPerHour,
-                        unitSystem: unitSystem,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.figure(
-                        context,
-                        AppTextStyle.title3,
-                        color: scheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: 12),
-          Row(
-            spacing: 10,
-            children: [
-              Expanded(
-                child: _DirectionBlock(
-                  glyph: AppGlyphs.arrowUp,
-                  glyphColor: scheme.onSurfaceVariant,
-                  label: appLocalizations.upload,
-                  todayValue: TrafficFormatter.formatBytes(
-                    todayUp,
-                    unitSystem: unitSystem,
-                  ),
-                  cumulativeValue: totalUp == null
-                      ? '—'
-                      : TrafficFormatter.formatBytes(
-                          totalUp,
-                          unitSystem: unitSystem,
-                        ),
-                  colors: colors,
-                ),
-              ),
-              Expanded(
-                child: _DirectionBlock(
-                  glyph: AppGlyphs.arrowDown,
-                  glyphColor: scheme.primary,
-                  label: appLocalizations.download,
-                  todayValue: TrafficFormatter.formatBytes(
-                    todayDown,
-                    unitSystem: unitSystem,
-                  ),
-                  cumulativeValue: totalDown == null
-                      ? '—'
-                      : TrafficFormatter.formatBytes(
-                          totalDown,
-                          unitSystem: unitSystem,
-                        ),
-                  colors: colors,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: ShapeDecoration(
@@ -653,21 +562,289 @@ class _OverviewHeroCard extends StatelessWidget {
   }
 }
 
-class _DirectionBlock extends StatelessWidget {
-  const _DirectionBlock({
+class _LatestDeltaCard extends StatelessWidget {
+  const _LatestDeltaCard({
+    required this.latestDelta,
+    required this.timeConfig,
+    required this.unitSystem,
+  });
+
+  final SnapshotDelta? latestDelta;
+  final StatsTimeConfig timeConfig;
+  final TrafficUnitSystem unitSystem;
+
+  String _formatClock(int utcMs) {
+    final dt = DateTime.fromMillisecondsSinceEpoch(
+      utcMs + timeConfig.tzOffsetMinutes * StatsTimeConfig.msPerMinute,
+      isUtc: true,
+    );
+    final hour = dt.hour.toString().padLeft(2, '0');
+    final minute = dt.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final colors = DashboardColors.of(context);
+    final scheme = context.colorScheme;
+    final delta = latestDelta;
+
+    return DashboardCard(
+      semanticLabel: appLocalizations.trafficStatsLatestDiff,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DashboardCardHeader(
+            glyph: AppGlyphs.clock,
+            title: appLocalizations.trafficStatsLatestDiff,
+            trailing: <Widget>[
+              if (delta != null)
+                TonalChip(
+                  label: formatElapsedLabel(appLocalizations, delta.durationMs),
+                  color: colors.tone,
+                  foregroundColor: scheme.primary,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (delta == null)
+            Text(
+              appLocalizations.trafficStatsInitialBaseline,
+              style: DashboardText.label(context),
+            )
+          else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(
+                    delta.totalDeltaBytes == null
+                        ? '—'
+                        : TrafficFormatter.formatSignedBytes(
+                            delta.totalDeltaBytes!,
+                            unitSystem: unitSystem,
+                          ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DashboardText.figure(
+                      context,
+                      AppTextStyle.largeTitle,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '${_formatClock(delta.previousSnapshot.recordedAtMs)} → '
+                        '${_formatClock(delta.currentSnapshot.recordedAtMs)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DashboardText.label(context).toTabular,
+                      ),
+                      if (delta.hasAnyReset) ...[
+                        const SizedBox(height: 4),
+                        TonalChip(
+                          label: appLocalizations.trafficStatsCounterReset,
+                          color: colors.warnContainer,
+                          foregroundColor: colors.onWarnContainer,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: _DirectionBox(
+                    glyph: AppGlyphs.arrowUp,
+                    glyphColor: scheme.onSurfaceVariant,
+                    label: appLocalizations.upload,
+                    primaryValue: delta.uploadDeltaBytes == null
+                        ? '—'
+                        : TrafficFormatter.formatSignedBytes(
+                            delta.uploadDeltaBytes!,
+                            unitSystem: unitSystem,
+                          ),
+                    colors: colors,
+                  ),
+                ),
+                Expanded(
+                  child: _DirectionBox(
+                    glyph: AppGlyphs.arrowDown,
+                    glyphColor: scheme.primary,
+                    label: appLocalizations.download,
+                    primaryValue: delta.downloadDeltaBytes == null
+                        ? '—'
+                        : TrafficFormatter.formatSignedBytes(
+                            delta.downloadDeltaBytes!,
+                            unitSystem: unitSystem,
+                          ),
+                    colors: colors,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TodaySummaryCard extends StatelessWidget {
+  const _TodaySummaryCard({
+    required this.report,
+    required this.today,
+    required this.timeConfig,
+    required this.unitSystem,
+  });
+
+  final TrafficReport report;
+  final DailyTrafficSummary? today;
+  final StatsTimeConfig timeConfig;
+  final TrafficUnitSystem unitSystem;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final colors = DashboardColors.of(context);
+    final scheme = context.colorScheme;
+    final latestValid = report.health.latestValidSnapshot;
+
+    final todayTotal = today?.totalBytes ?? 0;
+    final todayUp = today?.uploadBytes ?? 0;
+    final todayDown = today?.downloadBytes ?? 0;
+    final avgBytesPerHour = today?.averageBytesPerHour ?? 0.0;
+    final totalUp = latestValid?.uploadBytes;
+    final totalDown = latestValid?.downloadBytes;
+
+    return DashboardCard(
+      semanticLabel: appLocalizations.trafficStatsTodayTotal,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DashboardCardHeader(
+            glyph: AppGlyphs.bolt,
+            title: appLocalizations.trafficStatsTodayTotal,
+            trailing: <Widget>[
+              TonalChip(
+                label:
+                    '${report.todayDayKey} (${timeConfig.formatUtcOffset()})',
+                color: colors.tone,
+                foregroundColor: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  TrafficFormatter.formatBytes(
+                    todayTotal,
+                    unitSystem: unitSystem,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DashboardText.figure(context, AppTextStyle.largeTitle),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      appLocalizations.trafficStatsAvgPerHour,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.label(context),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      TrafficFormatter.formatGbPerHour(
+                        avgBytesPerHour,
+                        unitSystem: unitSystem,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.figure(
+                        context,
+                        AppTextStyle.title3,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: _DirectionBox(
+                  glyph: AppGlyphs.arrowUp,
+                  glyphColor: scheme.onSurfaceVariant,
+                  label: appLocalizations.upload,
+                  primaryValue: TrafficFormatter.formatBytes(
+                    todayUp,
+                    unitSystem: unitSystem,
+                  ),
+                  secondaryValue: totalUp == null
+                      ? 'Σ —'
+                      : 'Σ ${TrafficFormatter.formatBytes(totalUp, unitSystem: unitSystem)}',
+                  colors: colors,
+                ),
+              ),
+              Expanded(
+                child: _DirectionBox(
+                  glyph: AppGlyphs.arrowDown,
+                  glyphColor: scheme.primary,
+                  label: appLocalizations.download,
+                  primaryValue: TrafficFormatter.formatBytes(
+                    todayDown,
+                    unitSystem: unitSystem,
+                  ),
+                  secondaryValue: totalDown == null
+                      ? 'Σ —'
+                      : 'Σ ${TrafficFormatter.formatBytes(totalDown, unitSystem: unitSystem)}',
+                  colors: colors,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DirectionBox extends StatelessWidget {
+  const _DirectionBox({
     required this.glyph,
     required this.glyphColor,
     required this.label,
-    required this.todayValue,
-    required this.cumulativeValue,
+    required this.primaryValue,
     required this.colors,
+    this.secondaryValue,
   });
 
   final Glyph glyph;
   final Color glyphColor;
   final String label;
-  final String todayValue;
-  final String cumulativeValue;
+  final String primaryValue;
+  final String? secondaryValue;
   final DashboardColors colors;
 
   @override
@@ -690,18 +867,20 @@ class _DirectionBlock extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            todayValue,
+            primaryValue,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: DashboardText.figure(context, AppTextStyle.title3),
           ),
-          const SizedBox(height: 2),
-          Text(
-            'Σ $cumulativeValue',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context),
-          ),
+          if (secondaryValue != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              secondaryValue!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DashboardText.label(context),
+            ),
+          ],
         ],
       ),
     );

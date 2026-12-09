@@ -287,6 +287,51 @@ class TrafficFormatter {
     return '$prefix${_trimFixed(rounded, decimals)} ${_units[unitIndex]}';
   }
 
+  static String formatAsGb(
+    int bytes, {
+    TrafficUnitSystem unitSystem = TrafficUnitSystem.binary1024,
+    int decimals = 2,
+  }) {
+    if (bytes == 0) {
+      return '0 GB';
+    }
+    final isNegative = bytes < 0;
+    final gb = bytes.abs() / unitSystem.bytesPerGb;
+    final factor = math.pow(10, decimals);
+    final rounded = (gb * factor).round() / factor;
+    final prefix = isNegative ? '-' : '';
+    return '$prefix${_trimFixed(rounded, decimals)} GB';
+  }
+
+  static String formatSignedBytes(
+    int bytes, {
+    TrafficUnitSystem unitSystem = TrafficUnitSystem.binary1024,
+    int decimals = 2,
+  }) {
+    if (bytes == 0) {
+      return '+0 B';
+    }
+    final formatted = formatBytes(
+      bytes.abs(),
+      unitSystem: unitSystem,
+      decimals: decimals,
+    );
+    return bytes > 0 ? '+$formatted' : '-$formatted';
+  }
+
+  static ({int hours, int minutes, bool lessThanOneMinute})
+  elapsedDurationParts(int durationMs) {
+    if (durationMs < StatsTimeConfig.msPerMinute) {
+      return (hours: 0, minutes: 0, lessThanOneMinute: true);
+    }
+    final totalMinutes = durationMs ~/ StatsTimeConfig.msPerMinute;
+    return (
+      hours: totalMinutes ~/ 60,
+      minutes: totalMinutes % 60,
+      lessThanOneMinute: false,
+    );
+  }
+
   static String formatGbPerHour(
     double bytesPerHour, {
     TrafficUnitSystem unitSystem = TrafficUnitSystem.binary1024,

@@ -229,6 +229,8 @@ class SubscriptionStatsPoller {
       final request = await client.getUrl(target.uri).timeout(requestTimeout);
       request.headers.set(HttpHeaders.userAgentHeader, userAgent);
       request.headers.set(HttpHeaders.acceptHeader, '*/*');
+      request.headers.set(HttpHeaders.cacheControlHeader, 'no-cache, no-store');
+      request.headers.set('Pragma', 'no-cache');
       request.headers.set(HttpHeaders.connectionHeader, 'close');
       for (final entry in target.headers.entries) {
         request.headers.set(entry.key, entry.value);

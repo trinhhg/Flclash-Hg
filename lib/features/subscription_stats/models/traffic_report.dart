@@ -152,6 +152,9 @@ class TrafficReport {
     required this.dailySummaries,
     required this.weeklySummaries,
     required this.monthlySummaries,
+    this.averageBytesPerDay = 0.0,
+    this.averageBytesPerWeek = 0.0,
+    this.averageBytesPerMonth = 0.0,
   });
 
   final String subscriptionId;
@@ -164,6 +167,11 @@ class TrafficReport {
   final List<DailyTrafficSummary> dailySummaries;
   final List<PeriodTrafficSummary> weeklySummaries;
   final List<PeriodTrafficSummary> monthlySummaries;
+  final double averageBytesPerDay;
+  final double averageBytesPerWeek;
+  final double averageBytesPerMonth;
+
+  SnapshotDelta? get latestDelta => deltas.isEmpty ? null : deltas.last;
 
   DailyTrafficSummary? get todaySummary {
     for (final summary in dailySummaries) {
@@ -172,5 +180,25 @@ class TrafficReport {
       }
     }
     return null;
+  }
+
+  PeriodTrafficSummary? get currentWeekSummary {
+    final key = timeConfig.isoWeekKeyForDay(todayDayKey);
+    for (final summary in weeklySummaries) {
+      if (summary.periodKey == key) {
+        return summary;
+      }
+    }
+    return weeklySummaries.isEmpty ? null : weeklySummaries.first;
+  }
+
+  PeriodTrafficSummary? get currentMonthSummary {
+    final key = timeConfig.monthKeyForDay(todayDayKey);
+    for (final summary in monthlySummaries) {
+      if (summary.periodKey == key) {
+        return summary;
+      }
+    }
+    return monthlySummaries.isEmpty ? null : monthlySummaries.first;
   }
 }

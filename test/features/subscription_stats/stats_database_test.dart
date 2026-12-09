@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -198,6 +199,7 @@ void main() {
     test(
       'recovers automatically when database file on disk is corrupt',
       () async {
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
         final tempDir = await Directory.systemTemp.createTemp(
           'flclash_stats_corrupt_',
         );
@@ -219,6 +221,35 @@ void main() {
         await fileDb.upsertSubscription(sub);
         final loaded = await fileDb.getAllSubscriptions();
         expect(loaded, <TrackedSubscription>[sub]);
+      },
+    );
+
+    test(
+      'preserves valid database across reopen without wiping data',
+      () async {
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        final tempDir = await Directory.systemTemp.createTemp(
+          'flclash_stats_persist_',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        final dbFile = File(p.join(tempDir.path, 'subscription_stats.sqlite'));
+        final db1 = StatsDatabase.onFile(dbFile);
+        final sub = makeSub(id: 'persist-1');
+        await db1.upsertSubscription(sub);
+        await db1.insertSnapshot(
+          makeSnapshot(subscriptionId: 'persist-1', recordedAtMs: 20000),
+        );
+        await db1.close();
+
+        final db2 = StatsDatabase.onFile(dbFile);
+        addTearDown(db2.close);
+        expect(await db2.getAllSubscriptions(), <TrackedSubscription>[sub]);
+        expect((await db2.getSnapshots('persist-1')).length, 1);
       },
     );
   });

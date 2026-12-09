@@ -82,9 +82,10 @@ object StatsHeaderParser {
         val total = values["total"]
         val expire = values["expire"]
         val hasAnyValid = upload != null || download != null || total != null || expire != null
+        val hasTrafficCounters = upload != null && download != null
 
         val status = when {
-            missingFields.isEmpty() && invalidFields.isEmpty() -> "ok"
+            invalidFields.isEmpty() && hasTrafficCounters -> "ok"
             hasAnyValid -> "partial_header"
             else -> "invalid_header"
         }

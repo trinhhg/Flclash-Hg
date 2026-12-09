@@ -153,6 +153,22 @@ class TrafficCalculator {
       keyForDay: timeConfig.monthKeyForDay,
     );
 
+    final activeDays = dailySummaries
+        .where((d) => d.sampleCount > 0 || d.totalBytes > 0)
+        .toList(growable: false);
+    final avgPerDay = activeDays.isEmpty
+        ? 0.0
+        : activeDays.fold<int>(0, (sum, d) => sum + d.totalBytes) /
+              activeDays.length;
+    final avgPerWeek = weeklySummaries.isEmpty
+        ? 0.0
+        : weeklySummaries.fold<int>(0, (sum, w) => sum + w.totalBytes) /
+              weeklySummaries.length;
+    final avgPerMonth = monthlySummaries.isEmpty
+        ? 0.0
+        : monthlySummaries.fold<int>(0, (sum, m) => sum + m.totalBytes) /
+              monthlySummaries.length;
+
     return TrafficReport(
       subscriptionId: subscriptionId,
       timeConfig: timeConfig,
@@ -166,6 +182,9 @@ class TrafficCalculator {
       monthlySummaries: List<PeriodTrafficSummary>.unmodifiable(
         monthlySummaries,
       ),
+      averageBytesPerDay: avgPerDay,
+      averageBytesPerWeek: avgPerWeek,
+      averageBytesPerMonth: avgPerMonth,
     );
   }
 

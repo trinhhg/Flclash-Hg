@@ -1423,9 +1423,9 @@
   },
   "httpConditionTip": "Conditions on one field match any of them, on different fields all.",
   "vi": "Vietnamese",
-  "trafficStats": "Traffic Stats",
+  "trafficStats": "Stats",
   "trafficStatsEmptyTitle": "No tracked subscriptions",
-  "trafficStatsEmptyDesc": "Link an existing URL profile or add an origin subscription URL to track hourly consumption.",
+  "trafficStatsEmptyDesc": "Add a URL profile in the Profiles tab, then tap Link profile to start tracking usage here.",
   "trafficStatsAddUrl": "Add origin URL",
   "trafficStatsLinkProfile": "Link profile",
   "trafficStatsNoUrlProfiles": "All URL profiles are already tracked or none exist yet.",
@@ -1532,5 +1532,73 @@
   "trafficStatsPasteBackupHint": "Paste exported JSON backup here",
   "trafficStatsBackupSection": "Backup & Restore",
   "trafficStatsAllHoursZero": "No recorded usage for this day yet.",
-  "trafficStatsWorkManagerNotice": "Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically."
+  "trafficStatsWorkManagerNotice": "Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically.",
+  "trafficStatsSelectSub": "Select subscription",
+  "trafficStatsLatestDiff": "Since last update",
+  "trafficStatsInitialBaseline": "Baseline recorded. Sync again or wait for the next cycle to measure growth.",
+  "trafficStatsElapsedUnderMinute": "Under 1 min",
+  "trafficStatsElapsedMinutes": "{minutes} min",
+  "@trafficStatsElapsedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsElapsedHours": "{hours}h",
+  "@trafficStatsElapsedHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsElapsedHoursMinutes": "{hours}h {minutes}m",
+  "@trafficStatsElapsedHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsSyncSuccessDelta": "Synced ({delta})",
+  "@trafficStatsSyncSuccessDelta": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsSyncSuccessNoChange": "Synced (no new usage)",
+  "trafficStatsSyncFailedBanner": "Sync failed: {reason}",
+  "@trafficStatsSyncFailedBanner": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsWeeklyAvg": "Weekly avg",
+  "trafficStatsMonthlyAvg": "Monthly avg",
+  "trafficStatsThisWeek": "This week: {value}",
+  "@trafficStatsThisWeek": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsThisMonth": "This month: {value}",
+  "@trafficStatsThisMonth": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsPeriodSummary": "Period summary",
+  "trafficStatsFirstSample": "Baseline"
 }

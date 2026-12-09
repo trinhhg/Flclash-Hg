@@ -283,6 +283,65 @@ void main() {
       expect(report.weeklySummaries.length, 2);
       expect(report.monthlySummaries.single.periodKey, '2026-12');
       expect(report.monthlySummaries.single.totalBytes, 600);
+      expect(report.averageBytesPerWeek, closeTo(300.0, 0.01));
+      expect(report.averageBytesPerMonth, closeTo(600.0, 0.01));
     });
+
+    test(
+      'computes exact GB deltas across TB-scale counters and elapsed duration',
+      () {
+        const tib = 1024 * gib;
+        final t0 = DateTime.utc(2026, 12, 9, 10, 0).millisecondsSinceEpoch;
+        final t1 = t0 + 75 * StatsTimeConfig.msPerMinute;
+        const upDelta = 256 * 1024 * 1024;
+        final downDelta = (1.5 * gib).round();
+
+        final report = calculator.buildReport(
+          subscriptionId: 'sub-tb',
+          timeConfig: utc8,
+          nowUtcMs: t1,
+          snapshots: <HeaderSnapshot>[
+            makeSnapshot(
+              id: 1,
+              utcMs: t0,
+              upload: 1 * tib,
+              download: 7 * tib,
+              total: 10 * tib,
+            ),
+            makeSnapshot(
+              id: 2,
+              utcMs: t1,
+              upload: 1 * tib + upDelta,
+              download: 7 * tib + downDelta,
+              total: 10 * tib,
+            ),
+          ],
+        );
+
+        final latest = report.latestDelta!;
+        expect(latest.durationMs, 75 * StatsTimeConfig.msPerMinute);
+        expect(latest.uploadDeltaBytes, upDelta);
+        expect(latest.downloadDeltaBytes, downDelta);
+        expect(latest.totalDeltaBytes, upDelta + downDelta);
+        expect(TrafficFormatter.formatAsGb(upDelta + downDelta), '1.75 GB');
+        expect(
+          TrafficFormatter.formatSignedBytes(upDelta + downDelta),
+          '+1.75 GB',
+        );
+
+        final underMin = TrafficFormatter.elapsedDurationParts(30 * 1000);
+        expect(underMin.lessThanOneMinute, isTrue);
+
+        final minsOnly = TrafficFormatter.elapsedDurationParts(
+          21 * StatsTimeConfig.msPerMinute,
+        );
+        expect(minsOnly, (hours: 0, minutes: 21, lessThanOneMinute: false));
+
+        final hoursMins = TrafficFormatter.elapsedDurationParts(
+          75 * StatsTimeConfig.msPerMinute,
+        );
+        expect(hoursMins, (hours: 1, minutes: 15, lessThanOneMinute: false));
+      },
+    );
   });
 }

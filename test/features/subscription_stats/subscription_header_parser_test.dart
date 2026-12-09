@@ -52,7 +52,24 @@ void main() {
       },
     );
 
-    test('returns partialHeader and leaves missing fields null', () {
+    test(
+      'returns ok when upload and download are valid even without expire',
+      () {
+        final parsed = SubscriptionHeaderParser.parse(
+          'upload=1024; download=2048; total=10995116277760',
+        );
+        expect(parsed.status, SnapshotStatus.ok);
+        expect(parsed.uploadBytes, 1024);
+        expect(parsed.downloadBytes, 2048);
+        expect(parsed.totalBytes, 10995116277760);
+        expect(parsed.expireEpochSec, isNull);
+        expect(parsed.missingFields, <String>['expire']);
+        expect(parsed.invalidFields, isEmpty);
+        expect(parsed.hasAnyTrafficMetric, isTrue);
+      },
+    );
+
+    test('returns partialHeader when upload or download is missing', () {
       final parsed = SubscriptionHeaderParser.parse(
         'download=4096; total=1048576',
       );

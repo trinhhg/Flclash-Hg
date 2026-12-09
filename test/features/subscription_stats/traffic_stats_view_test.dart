@@ -1,11 +1,13 @@
 import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_app.dart';
+import '../../helpers/test_profiles.dart';
 
 void main() {
   Future<StatsDatabase> createSeededDb({
@@ -28,8 +30,9 @@ void main() {
 
     await db.upsertSubscription(
       TrackedSubscription(
-        id: 'sub-1',
-        source: TrackedSubscriptionSource.standaloneUrl,
+        id: 'profile:1001',
+        source: TrackedSubscriptionSource.linkedProfile,
+        profileId: 1001,
         name: 'Origin Liangxin',
         url: 'https://sub.example.com/api/v1/subscribe?token=secret999',
         createdAtMs: t1,
@@ -38,7 +41,7 @@ void main() {
     );
     await db.insertSnapshot(
       HeaderSnapshot(
-        subscriptionId: 'sub-1',
+        subscriptionId: 'profile:1001',
         requestedAtMs: t1 - 100,
         recordedAtMs: t1,
         statDayKey: timeConfig.dayKeyFor(t1),
@@ -54,7 +57,7 @@ void main() {
     );
     await db.insertSnapshot(
       HeaderSnapshot(
-        subscriptionId: 'sub-1',
+        subscriptionId: 'profile:1001',
         requestedAtMs: t2 - 100,
         recordedAtMs: t2,
         statDayKey: timeConfig.dayKeyFor(t2),
@@ -71,7 +74,7 @@ void main() {
     if (includeError) {
       await db.insertSnapshot(
         HeaderSnapshot(
-          subscriptionId: 'sub-1',
+          subscriptionId: 'profile:1001',
           requestedAtMs: nowMs - 50,
           recordedAtMs: nowMs,
           statDayKey: timeConfig.dayKeyFor(nowMs),
@@ -87,32 +90,36 @@ void main() {
   }
 
   group('TrafficStatsView', () {
-    testWidgets('renders empty state cleanly in Vietnamese and light theme', (
-      tester,
-    ) async {
-      final db = StatsDatabase.memory();
-      addTearDown(db.close);
+    testWidgets(
+      'renders empty state cleanly in Vietnamese with link-profile action only',
+      (tester) async {
+        final db = StatsDatabase.memory();
+        addTearDown(db.close);
 
-      await tester.pumpWidget(
-        TestApp(
-          locale: const Locale('vi'),
-          themeMode: ThemeMode.light,
-          overrides: [statsDatabaseProvider.overrideWithValue(db)],
-          child: const TrafficStatsView(),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          TestApp(
+            locale: const Locale('vi'),
+            themeMode: ThemeMode.light,
+            overrides: [
+              statsDatabaseProvider.overrideWithValue(db),
+              profilesProvider.overrideWith(TestProfiles.new),
+            ],
+            child: const TrafficStatsView(),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      final l10n = lookupAppLocalizations(const Locale('vi'));
-      expect(find.text(l10n.trafficStats), findsOneWidget);
-      expect(find.text(l10n.trafficStatsEmptyTitle), findsOneWidget);
-      expect(find.text(l10n.trafficStatsAddUrl), findsOneWidget);
-      expect(find.text(l10n.trafficStatsLinkProfile), findsOneWidget);
-    });
+        expect(tester.takeException(), isNull);
+        final l10n = lookupAppLocalizations(const Locale('vi'));
+        expect(find.text(l10n.trafficStats), findsOneWidget);
+        expect(find.text(l10n.trafficStatsEmptyTitle), findsOneWidget);
+        expect(find.text(l10n.trafficStatsLinkProfile), findsOneWidget);
+        expect(find.text(l10n.trafficStatsAddUrl), findsNothing);
+      },
+    );
 
     testWidgets(
-      'renders seeded usage, charts, and active UTC+8 badge in dark theme',
+      'renders delta block, daily block, weekly/monthly avg and hides URL',
       (tester) async {
         final db = await createSeededDb(tzOffsetMinutes: 480);
         addTearDown(db.close);
@@ -121,7 +128,10 @@ void main() {
           TestApp(
             locale: const Locale('en'),
             themeMode: ThemeMode.dark,
-            overrides: [statsDatabaseProvider.overrideWithValue(db)],
+            overrides: [
+              statsDatabaseProvider.overrideWithValue(db),
+              profilesProvider.overrideWith(TestProfiles.new),
+            ],
             child: const TrafficStatsView(),
           ),
         );
@@ -129,16 +139,24 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('Origin Liangxin'), findsOneWidget);
+        expect(find.textContaining('sub.example.com'), findsNothing);
+        expect(find.textContaining('secret999'), findsNothing);
+        expect(find.text('Since last update'), findsOneWidget);
+        expect(find.text('+4 GB'), findsWidgets);
         expect(find.text('4 GB'), findsWidgets);
         expect(find.textContaining('UTC+8'), findsWidgets);
+        expect(find.byTooltip('Sync now'), findsOneWidget);
+        expect(find.byTooltip('Select subscription'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Daily'),
+          find.text('Weekly avg'),
           250,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
 
+        expect(find.text('Weekly avg'), findsOneWidget);
+        expect(find.text('Monthly avg'), findsOneWidget);
         expect(find.text('Daily'), findsOneWidget);
         expect(find.text('Weekly'), findsOneWidget);
         expect(find.text('Monthly'), findsOneWidget);
@@ -158,7 +176,10 @@ void main() {
       await tester.pumpWidget(
         TestApp(
           locale: const Locale('en'),
-          overrides: [statsDatabaseProvider.overrideWithValue(db)],
+          overrides: [
+            statsDatabaseProvider.overrideWithValue(db),
+            profilesProvider.overrideWith(TestProfiles.new),
+          ],
           child: const TrafficStatsView(),
         ),
       );
@@ -168,8 +189,6 @@ void main() {
       expect(find.textContaining('UTC+7'), findsWidgets);
       expect(find.textContaining('HTTP 502'), findsOneWidget);
       expect(find.textContaining('secret999'), findsNothing);
-      expect(find.byTooltip('Sync now'), findsOneWidget);
-      expect(find.byTooltip('Tracking settings'), findsOneWidget);
     });
   });
 }

@@ -15,9 +15,9 @@ import '../parser/subscription_header_parser.dart';
 import '../providers/stats_providers.dart';
 
 class SubscriptionEditorSheet extends ConsumerStatefulWidget {
-  const SubscriptionEditorSheet({super.key, this.existing});
+  const SubscriptionEditorSheet({super.key, required this.existing});
 
-  final TrackedSubscription? existing;
+  final TrackedSubscription existing;
 
   @override
   ConsumerState<SubscriptionEditorSheet> createState() =>
@@ -26,8 +26,6 @@ class SubscriptionEditorSheet extends ConsumerStatefulWidget {
 
 class _SubscriptionEditorSheetState
     extends ConsumerState<SubscriptionEditorSheet> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _urlController;
   late final TextEditingController _uaController;
   late final TextEditingController _intervalController;
 
@@ -37,34 +35,21 @@ class _SubscriptionEditorSheetState
   String? _errorMessage;
   bool _saving = false;
 
-  bool get _isEditing => widget.existing != null;
-
-  bool get _isLinkedProfile =>
-      widget.existing?.source == TrackedSubscriptionSource.linkedProfile;
-
   @override
   void initState() {
     super.initState();
     final existing = widget.existing;
-    final defaultInterval = ref
-        .read(subscriptionStatsProvider)
-        .settings
-        .defaultIntervalMinutes;
-    _nameController = TextEditingController(text: existing?.name ?? '');
-    _urlController = TextEditingController(text: existing?.url ?? '');
-    _uaController = TextEditingController(text: existing?.userAgent ?? '');
+    _uaController = TextEditingController(text: existing.userAgent ?? '');
     _intervalController = TextEditingController(
-      text: '${existing?.intervalMinutes ?? defaultInterval}',
+      text: '${existing.intervalMinutes}',
     );
-    _enabled = existing?.enabled ?? true;
-    _useLocalProxy = existing?.useLocalProxy ?? false;
-    _tzOffsetOverride = existing?.tzOffsetMinutesOverride;
+    _enabled = existing.enabled;
+    _useLocalProxy = existing.useLocalProxy;
+    _tzOffsetOverride = existing.tzOffsetMinutesOverride;
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _urlController.dispose();
     _uaController.dispose();
     _intervalController.dispose();
     super.dispose();
@@ -79,24 +64,8 @@ class _SubscriptionEditorSheetState
 
   Future<void> _save() async {
     final appLocalizations = context.appLocalizations;
-    final name = _nameController.text.trim();
-    final url = _urlController.text.trim();
     final interval = int.tryParse(_intervalController.text.trim());
 
-    if (name.isEmpty) {
-      setState(() {
-        _errorMessage = appLocalizations.emptyTip(
-          appLocalizations.trafficStatsSubName,
-        );
-      });
-      return;
-    }
-    if (!url.isUrl) {
-      setState(() {
-        _errorMessage = appLocalizations.trafficStatsInvalidUrl;
-      });
-      return;
-    }
     if (interval == null || interval < 15) {
       setState(() {
         _errorMessage = appLocalizations.trafficStatsInvalidInterval;
@@ -111,32 +80,18 @@ class _SubscriptionEditorSheetState
 
     try {
       final controller = ref.read(subscriptionStatsProvider.notifier);
-      final existing = widget.existing;
-      if (existing != null) {
-        final uaText = _uaController.text.trim();
-        await controller.updateSubscription(
-          existing.copyWith(
-            name: name,
-            url: url,
-            userAgent: uaText.isEmpty ? null : uaText,
-            clearUserAgent: uaText.isEmpty,
-            useLocalProxy: _useLocalProxy,
-            enabled: _enabled,
-            intervalMinutes: interval,
-            tzOffsetMinutesOverride: _tzOffsetOverride,
-            clearTzOffsetOverride: _tzOffsetOverride == null,
-          ),
-        );
-      } else {
-        await controller.addStandaloneSubscription(
-          name: name,
-          url: url,
-          userAgent: _uaController.text.trim(),
+      final uaText = _uaController.text.trim();
+      await controller.updateSubscription(
+        widget.existing.copyWith(
+          userAgent: uaText.isEmpty ? null : uaText,
+          clearUserAgent: uaText.isEmpty,
           useLocalProxy: _useLocalProxy,
+          enabled: _enabled,
           intervalMinutes: interval,
           tzOffsetMinutesOverride: _tzOffsetOverride,
-        );
-      }
+          clearTzOffsetOverride: _tzOffsetOverride == null,
+        ),
+      );
       if (mounted) {
         Navigator.of(context).pop(true);
       }
@@ -145,7 +100,7 @@ class _SubscriptionEditorSheetState
         setState(() {
           _errorMessage = SubscriptionHeaderParser.sanitizeErrorMessage(
             e.toString(),
-            secretUrl: url,
+            secretUrl: widget.existing.url,
           );
           _saving = false;
         });
@@ -155,9 +110,6 @@ class _SubscriptionEditorSheetState
 
   Future<void> _delete() async {
     final existing = widget.existing;
-    if (existing == null) {
-      return;
-    }
     final appLocalizations = context.appLocalizations;
     final confirmed = await dialogs.showMessage(
       title: appLocalizations.delete,
@@ -185,51 +137,18 @@ class _SubscriptionEditorSheetState
     final currentInterval = int.tryParse(_intervalController.text.trim());
 
     return FormPage(
-      title: _isEditing
-          ? appLocalizations.trafficStatsEditSubscription
-          : appLocalizations.trafficStatsAddUrl,
+      title: widget.existing.name,
       error: _errorMessage,
       saving: _saving,
       onSave: _save,
       actions: [
-        if (_isEditing)
-          IconButtonData(
-            glyph: AppGlyphs.delete,
-            tooltip: appLocalizations.delete,
-            onPressed: _saving ? null : _delete,
-          ),
+        IconButtonData(
+          glyph: AppGlyphs.delete,
+          tooltip: appLocalizations.delete,
+          onPressed: _saving ? null : _delete,
+        ),
       ],
       children: [
-        generateSection(
-          items: [
-            FormRow(
-              title: appLocalizations.trafficStatsSubName,
-              trailing: FormRowTextField(
-                controller: _nameController,
-                hintText: appLocalizations.name,
-              ),
-            ),
-            if (!_isLinkedProfile)
-              FormRow(
-                title: appLocalizations.trafficStatsSubUrl,
-                trailing: FormRowTextField(
-                  controller: _urlController,
-                  hintText: 'https://...',
-                  keyboardType: TextInputType.url,
-                  autocorrect: false,
-                ),
-              ),
-            FormRow(
-              title: appLocalizations.trafficStatsCustomUa,
-              trailing: FormRowTextField(
-                controller: _uaController,
-                hintText: appLocalizations.defaultText,
-                autocorrect: false,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
         generateSection(
           title: appLocalizations.trafficStatsInterval,
           items: [
@@ -266,12 +185,11 @@ class _SubscriptionEditorSheetState
         const SizedBox(height: 16),
         generateSection(
           items: [
-            if (_isEditing)
-              ListItem.toggle(
-                title: Text(appLocalizations.trafficStatsTracking),
-                value: _enabled,
-                onChanged: (value) => setState(() => _enabled = value),
-              ),
+            ListItem.toggle(
+              title: Text(appLocalizations.trafficStatsTracking),
+              value: _enabled,
+              onChanged: (value) => setState(() => _enabled = value),
+            ),
             ListItem.toggle(
               title: Text(appLocalizations.trafficStatsUseLocalProxy),
               value: _useLocalProxy,
@@ -283,6 +201,14 @@ class _SubscriptionEditorSheetState
               value: _tzOffsetOverride,
               textBuilder: (value) => _formatTzOption(context, value),
               onChanged: (value) => setState(() => _tzOffsetOverride = value),
+            ),
+            FormRow(
+              title: appLocalizations.trafficStatsCustomUa,
+              trailing: FormRowTextField(
+                controller: _uaController,
+                hintText: appLocalizations.defaultText,
+                autocorrect: false,
+              ),
             ),
           ],
         ),
@@ -316,7 +242,7 @@ Future<void> showLinkProfileDialog(BuildContext context, WidgetRef ref) async {
 
   final picked = await showNestedSheet<Profile>(
     context,
-    builder: (sheetContext) => _ProfilePickerSheet(candidates: candidates),
+    builder: (_) => _ProfilePickerSheet(candidates: candidates),
   );
   if (picked != null) {
     try {
@@ -332,6 +258,23 @@ Future<void> showLinkProfileDialog(BuildContext context, WidgetRef ref) async {
         ),
       );
     }
+  }
+}
+
+Future<void> showSubscriptionPickerSheet(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final state = ref.read(subscriptionStatsProvider);
+  if (state.subscriptions.isEmpty) {
+    return;
+  }
+  final pickedId = await showNestedSheet<String>(
+    context,
+    builder: (_) => _SubscriptionPickerSheet(state: state),
+  );
+  if (pickedId != null) {
+    ref.read(subscriptionStatsProvider.notifier).selectSubscription(pickedId);
   }
 }
 
@@ -357,21 +300,72 @@ class _ProfilePickerSheet extends StatelessWidget {
             position: ItemPosition.get(index, candidates.length),
             child: DecorationListItem(
               leading: const GlyphIcon(AppGlyphs.link),
-              title: Text(profile.realLabel),
-              subtitle: Text(
-                TrackedSubscription(
-                  id: 'preview:${profile.id}',
-                  source: TrackedSubscriptionSource.linkedProfile,
-                  profileId: profile.id,
-                  name: profile.realLabel,
-                  url: profile.url,
-                  createdAtMs: 0,
-                  updatedAtMs: 0,
-                ).maskedUrl,
+              title: Text(
+                profile.realLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               onPressed: () => Navigator.of(context).pop(profile),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SubscriptionPickerSheet extends StatelessWidget {
+  const _SubscriptionPickerSheet({required this.state});
+
+  final SubscriptionStatsState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final subscriptions = state.subscriptions;
+    final selectedId = state.selectedSubscription?.id;
+    final unitSystem = state.settings.unitSystem;
+
+    return BaseScaffold(
+      title: appLocalizations.trafficStatsSelectSub,
+      body: PrismListView(
+        itemCount: subscriptions.length,
+        padding: context.listInsets.page(
+          top: context.sectionsTopPadding,
+          bottom: 20 + context.bottomInset,
+        ),
+        itemBuilder: (context, index) {
+          final sub = subscriptions[index];
+          final report = state.reportsBySubId[sub.id];
+          final todayBytes = report?.todaySummary?.totalBytes ?? 0;
+          final isSelected = sub.id == selectedId;
+          return ItemPositionProvider(
+            position: ItemPosition.get(index, subscriptions.length),
+            child: DecorationListItem(
+              leading: GlyphIcon(
+                AppGlyphs.dataUsage,
+                color: isSelected
+                    ? context.colorScheme.primary
+                    : context.colorScheme.onSurfaceVariant,
+              ),
+              title: Text(
+                sub.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                '${appLocalizations.trafficStatsTodayTotal}: '
+                '${TrafficFormatter.formatBytes(todayBytes, unitSystem: unitSystem)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: isSelected
+                  ? GlyphIcon(
+                      AppGlyphs.check,
+                      color: context.colorScheme.primary,
+                    )
+                  : null,
+              onPressed: () => Navigator.of(context).pop(sub.id),
             ),
           );
         },

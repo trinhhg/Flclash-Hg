@@ -67,6 +67,8 @@ object StatsHttpFetcher {
                     useCaches = false
                     setRequestProperty("User-Agent", userAgent)
                     setRequestProperty("Accept", "*/*")
+                    setRequestProperty("Cache-Control", "no-cache, no-store")
+                    setRequestProperty("Pragma", "no-cache")
                     setRequestProperty("Connection", "close")
                     if (authHeader != null) {
                         setRequestProperty("Authorization", authHeader)

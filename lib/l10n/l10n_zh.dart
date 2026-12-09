@@ -4041,13 +4041,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vi => '越南语';
 
   @override
-  String get trafficStats => '流量统计';
+  String get trafficStats => '统计';
 
   @override
   String get trafficStatsEmptyTitle => '暂无监控订阅';
 
   @override
-  String get trafficStatsEmptyDesc => '关联现有 URL 配置或添加源订阅链接以按小时追踪用量。';
+  String get trafficStatsEmptyDesc => '请在配置页添加 URL 配置，然后点击关联配置以在此处追踪用量。';
 
   @override
   String get trafficStatsAddUrl => '添加源订阅 URL';
@@ -4256,4 +4256,66 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get trafficStatsWorkManagerNotice =>
       '受 Android Doze 或省电策略影响，后台执行时间可能略有浮动，漏掉的周期会在恢复后自动补采。';
+
+  @override
+  String get trafficStatsSelectSub => '选择订阅';
+
+  @override
+  String get trafficStatsLatestDiff => '对比上次更新';
+
+  @override
+  String get trafficStatsInitialBaseline => '已记录初始基准，请再次同步或等待下次周期以查看增量。';
+
+  @override
+  String get trafficStatsElapsedUnderMinute => '不足 1 分钟';
+
+  @override
+  String trafficStatsElapsedMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String trafficStatsElapsedHours(int hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String trafficStatsElapsedHoursMinutes(int hours, int minutes) {
+    return '$hours 小时 $minutes 分钟';
+  }
+
+  @override
+  String trafficStatsSyncSuccessDelta(String delta) {
+    return '已同步 ($delta)';
+  }
+
+  @override
+  String get trafficStatsSyncSuccessNoChange => '已同步（用量无新增）';
+
+  @override
+  String trafficStatsSyncFailedBanner(String reason) {
+    return '同步失败：$reason';
+  }
+
+  @override
+  String get trafficStatsWeeklyAvg => '周均';
+
+  @override
+  String get trafficStatsMonthlyAvg => '月均';
+
+  @override
+  String trafficStatsThisWeek(String value) {
+    return '本周：$value';
+  }
+
+  @override
+  String trafficStatsThisMonth(String value) {
+    return '本月：$value';
+  }
+
+  @override
+  String get trafficStatsPeriodSummary => '周期统计';
+
+  @override
+  String get trafficStatsFirstSample => '基准';
 }
