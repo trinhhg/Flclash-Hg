@@ -1,0 +1,127 @@
+import 'stats_time_config.dart';
+
+class StatsGlobalSettings {
+  const StatsGlobalSettings({
+    this.autoSyncEnabled = true,
+    this.defaultIntervalMinutes = 60,
+    this.tzOffsetMinutes = StatsTimeConfig.defaultTzOffsetMinutes,
+    this.dayStartMinute = StatsTimeConfig.defaultDayStartMinute,
+    this.unitSystem = TrafficUnitSystem.binary1024,
+    this.defaultRetentionDays = 180,
+  });
+
+  factory StatsGlobalSettings.fromJson(Map<String, Object?> json) {
+    final rawInterval = json['defaultIntervalMinutes'];
+    final rawTz = json['tzOffsetMinutes'];
+    final rawDayStart = json['dayStartMinute'];
+    final rawRetention = json['defaultRetentionDays'];
+    final rawAutoSync = json['autoSyncEnabled'];
+    final rawUnit = json['unitSystem'];
+
+    final interval = rawInterval is int && rawInterval >= minIntervalMinutes
+        ? rawInterval
+        : 60;
+    final retention = rawRetention is int && rawRetention >= 1
+        ? rawRetention
+        : 180;
+    final tz = rawTz is int &&
+            rawTz >= StatsTimeConfig.minTzOffsetMinutes &&
+            rawTz <= StatsTimeConfig.maxTzOffsetMinutes
+        ? rawTz
+        : StatsTimeConfig.defaultTzOffsetMinutes;
+    final dayStart = rawDayStart is int &&
+            rawDayStart >= StatsTimeConfig.minDayStartMinute &&
+            rawDayStart <= StatsTimeConfig.maxDayStartMinute
+        ? rawDayStart
+        : StatsTimeConfig.defaultDayStartMinute;
+
+    return StatsGlobalSettings(
+      autoSyncEnabled: rawAutoSync is bool ? rawAutoSync : true,
+      defaultIntervalMinutes: interval,
+      tzOffsetMinutes: tz,
+      dayStartMinute: dayStart,
+      unitSystem: TrafficUnitSystem.fromStorageValue(
+        rawUnit is String ? rawUnit : null,
+      ),
+      defaultRetentionDays: retention,
+    );
+  }
+
+  static const int minIntervalMinutes = 15;
+
+  final bool autoSyncEnabled;
+  final int defaultIntervalMinutes;
+  final int tzOffsetMinutes;
+  final int dayStartMinute;
+  final TrafficUnitSystem unitSystem;
+  final int defaultRetentionDays;
+
+  StatsTimeConfig get timeConfig {
+    return StatsTimeConfig.validated(
+      tzOffsetMinutes: tzOffsetMinutes,
+      dayStartMinute: dayStartMinute,
+    );
+  }
+
+  StatsGlobalSettings copyWith({
+    bool? autoSyncEnabled,
+    int? defaultIntervalMinutes,
+    int? tzOffsetMinutes,
+    int? dayStartMinute,
+    TrafficUnitSystem? unitSystem,
+    int? defaultRetentionDays,
+  }) {
+    final nextInterval =
+        defaultIntervalMinutes ?? this.defaultIntervalMinutes;
+    final nextRetention = defaultRetentionDays ?? this.defaultRetentionDays;
+    final nextTime = StatsTimeConfig.validated(
+      tzOffsetMinutes: tzOffsetMinutes ?? this.tzOffsetMinutes,
+      dayStartMinute: dayStartMinute ?? this.dayStartMinute,
+    );
+    return StatsGlobalSettings(
+      autoSyncEnabled: autoSyncEnabled ?? this.autoSyncEnabled,
+      defaultIntervalMinutes: nextInterval < minIntervalMinutes
+          ? minIntervalMinutes
+          : nextInterval,
+      tzOffsetMinutes: nextTime.tzOffsetMinutes,
+      dayStartMinute: nextTime.dayStartMinute,
+      unitSystem: unitSystem ?? this.unitSystem,
+      defaultRetentionDays: nextRetention < 1 ? 1 : nextRetention,
+    );
+  }
+
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      'autoSyncEnabled': autoSyncEnabled,
+      'defaultIntervalMinutes': defaultIntervalMinutes,
+      'tzOffsetMinutes': tzOffsetMinutes,
+      'dayStartMinute': dayStartMinute,
+      'unitSystem': unitSystem.storageValue,
+      'defaultRetentionDays': defaultRetentionDays,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is StatsGlobalSettings &&
+        other.autoSyncEnabled == autoSyncEnabled &&
+        other.defaultIntervalMinutes == defaultIntervalMinutes &&
+        other.tzOffsetMinutes == tzOffsetMinutes &&
+        other.dayStartMinute == dayStartMinute &&
+        other.unitSystem == unitSystem &&
+        other.defaultRetentionDays == defaultRetentionDays;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        autoSyncEnabled,
+        defaultIntervalMinutes,
+        tzOffsetMinutes,
+        dayStartMinute,
+        unitSystem,
+        defaultRetentionDays,
+      );
+}
