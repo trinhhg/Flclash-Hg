@@ -4340,14 +4340,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get vi => 'Vietnamese';
 
   @override
-  String get trafficStats => 'Traffic Stats';
+  String get trafficStats => 'Stats';
 
   @override
   String get trafficStatsEmptyTitle => 'No tracked subscriptions';
 
   @override
   String get trafficStatsEmptyDesc =>
-      'Link an existing URL profile or add an origin subscription URL to track hourly consumption.';
+      'Add a URL profile in the Profiles tab, then tap Link profile to start tracking usage here.';
 
   @override
   String get trafficStatsAddUrl => 'Add origin URL';
@@ -4563,4 +4563,67 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get trafficStatsWorkManagerNotice =>
       'Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically.';
+
+  @override
+  String get trafficStatsSelectSub => 'Select subscription';
+
+  @override
+  String get trafficStatsLatestDiff => 'Since last update';
+
+  @override
+  String get trafficStatsInitialBaseline =>
+      'Baseline recorded. Sync again or wait for the next cycle to measure growth.';
+
+  @override
+  String get trafficStatsElapsedUnderMinute => 'Under 1 min';
+
+  @override
+  String trafficStatsElapsedMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String trafficStatsElapsedHours(int hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String trafficStatsElapsedHoursMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String trafficStatsSyncSuccessDelta(String delta) {
+    return 'Synced ($delta)';
+  }
+
+  @override
+  String get trafficStatsSyncSuccessNoChange => 'Synced (no new usage)';
+
+  @override
+  String trafficStatsSyncFailedBanner(String reason) {
+    return 'Sync failed: $reason';
+  }
+
+  @override
+  String get trafficStatsWeeklyAvg => 'Weekly avg';
+
+  @override
+  String get trafficStatsMonthlyAvg => 'Monthly avg';
+
+  @override
+  String trafficStatsThisWeek(String value) {
+    return 'This week: $value';
+  }
+
+  @override
+  String trafficStatsThisMonth(String value) {
+    return 'This month: $value';
+  }
+
+  @override
+  String get trafficStatsPeriodSummary => 'Period summary';
+
+  @override
+  String get trafficStatsFirstSample => 'Baseline';
 }

@@ -4293,14 +4293,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vi => 'Tiếng Việt';
 
   @override
-  String get trafficStats => 'Lưu lượng';
+  String get trafficStats => 'Thống kê';
 
   @override
   String get trafficStatsEmptyTitle => 'Chưa có nguồn theo dõi';
 
   @override
   String get trafficStatsEmptyDesc =>
-      'Liên kết một cấu hình URL sẵn có hoặc thêm trực tiếp subscription URL gốc để theo dõi dung lượng theo giờ.';
+      'Thêm cấu hình URL ở tab Cấu hình, sau đó nhấn Liên kết cấu hình để theo dõi lưu lượng tại đây.';
 
   @override
   String get trafficStatsAddUrl => 'Thêm URL gốc';
@@ -4517,4 +4517,68 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get trafficStatsWorkManagerNotice =>
       'Do cơ chế tiết kiệm pin Doze của Android, lịch chạy nền có thể chênh vài phút; các chu kỳ bị lỡ sẽ được tự động bù khi có mạng.';
+
+  @override
+  String get trafficStatsSelectSub => 'Chọn cấu hình';
+
+  @override
+  String get trafficStatsLatestDiff => 'So với lần cập nhật trước';
+
+  @override
+  String get trafficStatsInitialBaseline =>
+      'Đã ghi nhận mốc ban đầu. Nhấn cập nhật lại hoặc chờ chu kỳ tiếp theo để xem mức tăng.';
+
+  @override
+  String get trafficStatsElapsedUnderMinute => 'Dưới 1 phút';
+
+  @override
+  String trafficStatsElapsedMinutes(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String trafficStatsElapsedHours(int hours) {
+    return '$hours tiếng';
+  }
+
+  @override
+  String trafficStatsElapsedHoursMinutes(int hours, int minutes) {
+    return '$hours tiếng $minutes phút';
+  }
+
+  @override
+  String trafficStatsSyncSuccessDelta(String delta) {
+    return 'Đã đồng bộ ($delta)';
+  }
+
+  @override
+  String get trafficStatsSyncSuccessNoChange =>
+      'Đã đồng bộ (chưa tăng lưu lượng)';
+
+  @override
+  String trafficStatsSyncFailedBanner(String reason) {
+    return 'Đồng bộ lỗi: $reason';
+  }
+
+  @override
+  String get trafficStatsWeeklyAvg => 'TB tuần';
+
+  @override
+  String get trafficStatsMonthlyAvg => 'TB tháng';
+
+  @override
+  String trafficStatsThisWeek(String value) {
+    return 'Tuần này: $value';
+  }
+
+  @override
+  String trafficStatsThisMonth(String value) {
+    return 'Tháng này: $value';
+  }
+
+  @override
+  String get trafficStatsPeriodSummary => 'Thống kê định kỳ';
+
+  @override
+  String get trafficStatsFirstSample => 'Mốc đầu';
 }

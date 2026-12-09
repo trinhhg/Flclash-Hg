@@ -38,6 +38,17 @@ class StatsHeaderParserTest {
     }
 
     @Test
+    fun `treats omitted expire as ok when traffic counters are valid`() {
+        val noExpire = StatsHeaderParser.parse("upload=1024; download=2048; total=10995116277760")
+        assertEquals("ok", noExpire.status)
+        assertEquals(1024L, noExpire.uploadBytes)
+        assertEquals(2048L, noExpire.downloadBytes)
+        assertEquals(10995116277760L, noExpire.totalBytes)
+        assertNull(noExpire.expireEpochSec)
+        assertEquals(listOf("expire"), noExpire.missingFields)
+    }
+
+    @Test
     fun `handles partial header and malformed fields`() {
         val partial = StatsHeaderParser.parse("Download = 2048.9 ; total = 1.5e9")
         assertEquals("partial_header", partial.status)

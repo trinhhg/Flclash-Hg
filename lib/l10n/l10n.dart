@@ -7541,7 +7541,7 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStats.
   ///
   /// In en, this message translates to:
-  /// **'Traffic Stats'**
+  /// **'Stats'**
   String get trafficStats;
 
   /// No description provided for @trafficStatsEmptyTitle.
@@ -7553,7 +7553,7 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsEmptyDesc.
   ///
   /// In en, this message translates to:
-  /// **'Link an existing URL profile or add an origin subscription URL to track hourly consumption.'**
+  /// **'Add a URL profile in the Profiles tab, then tap Link profile to start tracking usage here.'**
   String get trafficStatsEmptyDesc;
 
   /// No description provided for @trafficStatsAddUrl.
@@ -7945,6 +7945,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically.'**
   String get trafficStatsWorkManagerNotice;
+
+  /// No description provided for @trafficStatsSelectSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Select subscription'**
+  String get trafficStatsSelectSub;
+
+  /// No description provided for @trafficStatsLatestDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Since last update'**
+  String get trafficStatsLatestDiff;
+
+  /// No description provided for @trafficStatsInitialBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline recorded. Sync again or wait for the next cycle to measure growth.'**
+  String get trafficStatsInitialBaseline;
+
+  /// No description provided for @trafficStatsElapsedUnderMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 1 min'**
+  String get trafficStatsElapsedUnderMinute;
+
+  /// No description provided for @trafficStatsElapsedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String trafficStatsElapsedMinutes(int minutes);
+
+  /// No description provided for @trafficStatsElapsedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h'**
+  String trafficStatsElapsedHours(int hours);
+
+  /// No description provided for @trafficStatsElapsedHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String trafficStatsElapsedHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @trafficStatsSyncSuccessDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced ({delta})'**
+  String trafficStatsSyncSuccessDelta(String delta);
+
+  /// No description provided for @trafficStatsSyncSuccessNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced (no new usage)'**
+  String get trafficStatsSyncSuccessNoChange;
+
+  /// No description provided for @trafficStatsSyncFailedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed: {reason}'**
+  String trafficStatsSyncFailedBanner(String reason);
+
+  /// No description provided for @trafficStatsWeeklyAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly avg'**
+  String get trafficStatsWeeklyAvg;
+
+  /// No description provided for @trafficStatsMonthlyAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly avg'**
+  String get trafficStatsMonthlyAvg;
+
+  /// No description provided for @trafficStatsThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week: {value}'**
+  String trafficStatsThisWeek(String value);
+
+  /// No description provided for @trafficStatsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month: {value}'**
+  String trafficStatsThisMonth(String value);
+
+  /// No description provided for @trafficStatsPeriodSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Period summary'**
+  String get trafficStatsPeriodSummary;
+
+  /// No description provided for @trafficStatsFirstSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline'**
+  String get trafficStatsFirstSample;
 }
 
 class _AppLocalizationsDelegate

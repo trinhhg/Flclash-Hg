@@ -90,9 +90,10 @@ class SubscriptionHeaderParser {
     final expire = values['expire'];
     final hasAnyValid =
         upload != null || download != null || total != null || expire != null;
+    final hasTrafficCounters = upload != null && download != null;
 
     final SnapshotStatus status;
-    if (missingFields.isEmpty && invalidFields.isEmpty) {
+    if (invalidFields.isEmpty && hasTrafficCounters) {
       status = SnapshotStatus.ok;
     } else if (hasAnyValid) {
       status = SnapshotStatus.partialHeader;

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:fl_clash/models/profile.dart';
 import 'package:fl_clash/plugins/battery.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -314,9 +315,51 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     } catch (_) {}
   }
 
+  List<Profile> _readAppProfilesSafely() {
+    try {
+      return ref.read(profilesProvider);
+    } catch (_) {
+      return const <Profile>[];
+    }
+  }
+
+  Future<void> _syncLinkedProfilesWithAppProfiles() async {
+    final appProfiles = _readAppProfilesSafely();
+    if (appProfiles.isEmpty) {
+      return;
+    }
+    final profilesById = <int, Profile>{
+      for (final profile in appProfiles) profile.id: profile,
+    };
+    final tracked = await _db.getAllSubscriptions();
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    for (final sub in tracked) {
+      final profileId = sub.profileId;
+      if (profileId == null) {
+        continue;
+      }
+      final profile = profilesById[profileId];
+      if (profile == null) {
+        continue;
+      }
+      final nextName = profile.realLabel.trim().isNotEmpty
+          ? profile.realLabel.trim()
+          : sub.name;
+      final nextUrl = profile.url.trim().isNotEmpty
+          ? profile.url.trim()
+          : sub.url;
+      if (nextName != sub.name || nextUrl != sub.url) {
+        await _db.upsertSubscription(
+          sub.copyWith(name: nextName, url: nextUrl, updatedAtMs: nowMs),
+        );
+      }
+    }
+  }
+
   Future<void> reload() async {
     try {
       await _drainPendingSnapshots();
+      await _syncLinkedProfilesWithAppProfiles();
       final settings = await _db.getGlobalSettings();
       final subscriptions = await _db.getAllSubscriptions();
       final snapshotsBySubId = <String, List<HeaderSnapshot>>{};
@@ -494,6 +537,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     state = state.copyWith(isSyncing: true, clearError: true);
     HeaderSnapshot? latest;
     try {
+      await _syncLinkedProfilesWithAppProfiles();
       if (subscriptionId != null) {
         final target = await _db.getSubscription(subscriptionId);
         if (target != null) {

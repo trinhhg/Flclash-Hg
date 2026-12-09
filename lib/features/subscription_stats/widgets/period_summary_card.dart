@@ -12,8 +12,8 @@ import '../models/traffic_report.dart';
 
 enum _ReportPeriod { daily, weekly, monthly }
 
-class TrendChartCard extends StatefulWidget {
-  const TrendChartCard({
+class PeriodSummaryCard extends StatefulWidget {
+  const PeriodSummaryCard({
     super.key,
     required this.report,
     required this.unitSystem,
@@ -23,25 +23,16 @@ class TrendChartCard extends StatefulWidget {
   final TrafficUnitSystem unitSystem;
 
   @override
-  State<TrendChartCard> createState() => _TrendChartCardState();
+  State<PeriodSummaryCard> createState() => _PeriodSummaryCardState();
 }
 
-class _TrendChartCardState extends State<TrendChartCard> {
+class _PeriodSummaryCardState extends State<PeriodSummaryCard> {
   _ReportPeriod _period = _ReportPeriod.daily;
-  int _chartRevision = 0;
-
-  @override
-  void didUpdateWidget(TrendChartCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.report != widget.report) {
-      _chartRevision += 1;
-    }
-  }
 
   List<_PeriodRowData> _rowsFor(_ReportPeriod period) {
     return switch (period) {
       _ReportPeriod.daily => [
-        for (final day in widget.report.dailySummaries.take(30))
+        for (final day in widget.report.dailySummaries.take(14))
           _PeriodRowData(
             label: day.dayKey,
             uploadBytes: day.uploadBytes,
@@ -83,22 +74,59 @@ class _TrendChartCardState extends State<TrendChartCard> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final colors = DashboardColors.of(context);
-    final colorScheme = context.colorScheme;
     final rows = _rowsFor(_period);
-    final ascendingValues = rows.reversed
-        .map((r) => r.totalBytes.toDouble())
-        .toList(growable: false);
-    final capacity = math.max(7, ascendingValues.length);
-    final minScale = widget.unitSystem.bytesPerMb.toDouble();
+    final weekAvgBytes = widget.report.averageBytesPerWeek.round();
+    final monthAvgBytes = widget.report.averageBytesPerMonth.round();
+    final currentWeekBytes = widget.report.currentWeekSummary?.totalBytes ?? 0;
+    final currentMonthBytes =
+        widget.report.currentMonthSummary?.totalBytes ?? 0;
 
     return DashboardCard(
-      semanticLabel: appLocalizations.trafficStatsTrend,
+      semanticLabel: appLocalizations.trafficStatsPeriodSummary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.dataUsage,
-            title: appLocalizations.trafficStatsTrend,
+            title: appLocalizations.trafficStatsPeriodSummary,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: _AverageKpiTile(
+                  label: appLocalizations.trafficStatsWeeklyAvg,
+                  value: TrafficFormatter.formatAsGb(
+                    weekAvgBytes,
+                    unitSystem: widget.unitSystem,
+                  ),
+                  subtitle: appLocalizations.trafficStatsThisWeek(
+                    TrafficFormatter.formatBytes(
+                      currentWeekBytes,
+                      unitSystem: widget.unitSystem,
+                    ),
+                  ),
+                  colors: colors,
+                ),
+              ),
+              Expanded(
+                child: _AverageKpiTile(
+                  label: appLocalizations.trafficStatsMonthlyAvg,
+                  value: TrafficFormatter.formatAsGb(
+                    monthAvgBytes,
+                    unitSystem: widget.unitSystem,
+                  ),
+                  subtitle: appLocalizations.trafficStatsThisMonth(
+                    TrafficFormatter.formatBytes(
+                      currentMonthBytes,
+                      unitSystem: widget.unitSystem,
+                    ),
+                  ),
+                  colors: colors,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           SegmentedControl<_ReportPeriod>(
@@ -113,32 +141,13 @@ class _TrendChartCardState extends State<TrendChartCard> {
             onChanged: (next) {
               setState(() {
                 _period = next;
-                _chartRevision += 1;
               });
             },
-          ),
-          const SizedBox(height: 14),
-          Container(
-            height: 92,
-            width: double.infinity,
-            clipBehavior: Clip.antiAlias,
-            decoration: ShapeDecoration(
-              color: colors.tone,
-              shape: AppShape.all(AppCorner.lg),
-            ),
-            child: LineChart(
-              values: ascendingValues,
-              revision: _chartRevision,
-              capacity: capacity,
-              minScale: minScale,
-              baselineRatio: 0.92,
-              color: colorScheme.primary,
-            ),
           ),
           const SizedBox(height: 12),
           for (var i = 0; i < math.min(rows.length, 10); i++) ...[
             if (i > 0) const SizedBox(height: 8),
-            _PeriodRowTile(
+            _PeriodSummaryRow(
               row: rows[i],
               unitSystem: widget.unitSystem,
               colors: colors,
@@ -150,8 +159,62 @@ class _TrendChartCardState extends State<TrendChartCard> {
   }
 }
 
-class _PeriodRowTile extends StatelessWidget {
-  const _PeriodRowTile({
+class _AverageKpiTile extends StatelessWidget {
+  const _AverageKpiTile({
+    required this.label,
+    required this.value,
+    required this.subtitle,
+    required this.colors,
+  });
+
+  final String label;
+  final String value;
+  final String subtitle;
+  final DashboardColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: ShapeDecoration(
+        color: colors.tone,
+        shape: AppShape.all(AppCorner.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.cardTitle(context),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.figure(
+              context,
+              AppTextStyle.title3,
+              color: context.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.label(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PeriodSummaryRow extends StatelessWidget {
+  const _PeriodSummaryRow({
     required this.row,
     required this.unitSystem,
     required this.colors,
@@ -203,9 +266,8 @@ class _PeriodRowTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '↑ ${TrafficFormatter.formatBytes(row.uploadBytes, unitSystem: unitSystem)}  '
-                  '↓ ${TrafficFormatter.formatBytes(row.downloadBytes, unitSystem: unitSystem)}  ·  '
-                  '${TrafficFormatter.formatGbPerHour(row.avgBytesPerHour, unitSystem: unitSystem)}',
+                  '↑ ${TrafficFormatter.formatBytes(row.uploadBytes, unitSystem: unitSystem)}  ·  '
+                  '↓ ${TrafficFormatter.formatBytes(row.downloadBytes, unitSystem: unitSystem)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: DashboardText.label(context),
@@ -213,13 +275,26 @@ class _PeriodRowTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            TrafficFormatter.formatBytes(
-              row.totalBytes,
-              unitSystem: unitSystem,
-            ),
-            style: DashboardText.figure(context, AppTextStyle.headline),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                TrafficFormatter.formatBytes(
+                  row.totalBytes,
+                  unitSystem: unitSystem,
+                ),
+                style: DashboardText.figure(context, AppTextStyle.headline),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                TrafficFormatter.formatGbPerHour(
+                  row.avgBytesPerHour,
+                  unitSystem: unitSystem,
+                ),
+                style: DashboardText.label(context),
+              ),
+            ],
           ),
         ],
       ),

@@ -68,10 +68,13 @@ class StatsDatabase extends GeneratedDatabase {
       );
       await probe.close();
       probe = null;
-    } catch (_) {
+    } catch (error) {
       try {
         await probe?.close();
       } catch (_) {}
+      if (!_isCorruptionError(error)) {
+        return;
+      }
       for (final suffix in const <String>['', '-wal', '-shm']) {
         final candidate = File('${file.path}$suffix');
         try {
@@ -81,6 +84,19 @@ class StatsDatabase extends GeneratedDatabase {
         } catch (_) {}
       }
     }
+  }
+
+  static bool _isCorruptionError(Object error) {
+    if (error is FormatException) {
+      return true;
+    }
+    final text = error.toString().toLowerCase();
+    return text.contains('database disk image is malformed') ||
+        text.contains('file is not a database') ||
+        text.contains('(code 11)') ||
+        text.contains('(code 26)') ||
+        text.contains('sqliteexception(11)') ||
+        text.contains('sqliteexception(26)');
   }
 
   static QueryExecutor _openFile(File file) {
