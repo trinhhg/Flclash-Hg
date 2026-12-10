@@ -212,11 +212,17 @@ class _AverageKpiTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                subtitle,
+                maxLines: 1,
+                style: DashboardText.label(context),
+              ),
+            ),
           ),
         ],
       ),

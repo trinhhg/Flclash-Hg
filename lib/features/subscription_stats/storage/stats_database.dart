@@ -140,6 +140,7 @@ class StatsDatabase extends GeneratedDatabase {
           'user_agent TEXT NULL, '
           'use_local_proxy INTEGER NOT NULL DEFAULT 0, '
           'enabled INTEGER NOT NULL DEFAULT 1, '
+          'notify_on_auto_sync INTEGER NOT NULL DEFAULT 0, '
           'interval_minutes INTEGER NOT NULL DEFAULT 60, '
           'tz_offset_minutes_override INTEGER NULL, '
           'day_start_minute_override INTEGER NULL, '
@@ -204,6 +205,18 @@ class StatsDatabase extends GeneratedDatabase {
       'CREATE INDEX IF NOT EXISTS idx_sync_logs_time '
       'ON sync_logs(timestamp_ms DESC, id DESC)',
     );
+    final cols = await customSelect(
+      'PRAGMA table_info(tracked_subscriptions)',
+    ).get();
+    final hasNotifyCol = cols.any(
+      (row) => row.read<String>('name') == 'notify_on_auto_sync',
+    );
+    if (!hasNotifyCol) {
+      await customStatement(
+        'ALTER TABLE tracked_subscriptions '
+        'ADD COLUMN notify_on_auto_sync INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   Future<StatsGlobalSettings> getGlobalSettings() async {
@@ -237,6 +250,9 @@ class StatsDatabase extends GeneratedDatabase {
     final retention =
         int.tryParse(map['default_retention_days'] ?? '') ??
         defaults.defaultRetentionDays;
+    final logRetentionHours =
+        int.tryParse(map['sync_log_retention_hours'] ?? '') ??
+        defaults.syncLogRetentionHours;
 
     return defaults.copyWith(
       autoSyncEnabled: autoSync,
@@ -246,6 +262,7 @@ class StatsDatabase extends GeneratedDatabase {
       unitSystem: unit,
       displayMode: displayMode,
       defaultRetentionDays: retention,
+      syncLogRetentionHours: logRetentionHours,
     );
   }
 
@@ -262,6 +279,7 @@ class StatsDatabase extends GeneratedDatabase {
       'unit_system': settings.unitSystem.storageValue,
       'display_mode': settings.displayMode.storageValue,
       'default_retention_days': '${settings.defaultRetentionDays}',
+      'sync_log_retention_hours': '${settings.syncLogRetentionHours}',
     };
     for (final entry in entries.entries) {
       await customStatement(
@@ -276,9 +294,10 @@ class StatsDatabase extends GeneratedDatabase {
     await customStatement(
       'INSERT INTO tracked_subscriptions ('
       'id, source, profile_id, name, url, user_agent, use_local_proxy, '
-      'enabled, interval_minutes, tz_offset_minutes_override, '
-      'day_start_minute_override, retention_days, created_at_ms, updated_at_ms'
-      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+      'enabled, notify_on_auto_sync, interval_minutes, '
+      'tz_offset_minutes_override, day_start_minute_override, '
+      'retention_days, created_at_ms, updated_at_ms'
+      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
       'ON CONFLICT(id) DO UPDATE SET '
       'source = excluded.source, '
       'profile_id = excluded.profile_id, '
@@ -287,6 +306,7 @@ class StatsDatabase extends GeneratedDatabase {
       'user_agent = excluded.user_agent, '
       'use_local_proxy = excluded.use_local_proxy, '
       'enabled = excluded.enabled, '
+      'notify_on_auto_sync = excluded.notify_on_auto_sync, '
       'interval_minutes = excluded.interval_minutes, '
       'tz_offset_minutes_override = excluded.tz_offset_minutes_override, '
       'day_start_minute_override = excluded.day_start_minute_override, '
@@ -301,6 +321,7 @@ class StatsDatabase extends GeneratedDatabase {
         subscription.userAgent,
         subscription.useLocalProxy ? 1 : 0,
         subscription.enabled ? 1 : 0,
+        subscription.notifyOnAutoSync ? 1 : 0,
         subscription.intervalMinutes,
         subscription.tzOffsetMinutesOverride,
         subscription.dayStartMinuteOverride,
@@ -543,6 +564,22 @@ class StatsDatabase extends GeneratedDatabase {
         await _pruneSyncLogsInternal();
       });
     } catch (_) {}
+  }
+
+  Future<int> pruneSyncLogs({int? nowMs, int? retentionHours}) async {
+    final currentMs = nowMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    final effectiveHours =
+        retentionHours ?? (await getGlobalSettings()).syncLogRetentionHours;
+    final cutoffMs =
+        currentMs -
+        (effectiveHours < 1 ? 1 : effectiveHours) * StatsTimeConfig.msPerHour;
+    await customStatement(
+      'DELETE FROM sync_logs WHERE timestamp_ms < ?',
+      <Object?>[cutoffMs],
+    );
+    await _pruneSyncLogsInternal();
+    final row = await customSelect('SELECT changes() AS count').getSingle();
+    return row.read<int>('count');
   }
 
   Future<void> _pruneSyncLogsInternal() async {
@@ -809,6 +846,7 @@ class StatsDatabase extends GeneratedDatabase {
       userAgent: row.readNullable<String>('user_agent'),
       useLocalProxy: row.read<int>('use_local_proxy') == 1,
       enabled: row.read<int>('enabled') == 1,
+      notifyOnAutoSync: row.read<int>('notify_on_auto_sync') == 1,
       intervalMinutes: row.read<int>('interval_minutes'),
       tzOffsetMinutesOverride: row.readNullable<int>(
         'tz_offset_minutes_override',

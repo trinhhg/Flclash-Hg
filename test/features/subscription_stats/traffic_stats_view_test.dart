@@ -290,7 +290,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Trạng thái đồng bộ'), findsOneWidget);
-        expect(find.text('Worker chạy gần nhất'), findsOneWidget);
+        expect(find.text('Worker gần nhất'), findsOneWidget);
         expect(find.text('HTTP thành công'), findsOneWidget);
         expect(find.textContaining('Dự kiến chạy tiếp theo'), findsOneWidget);
 
@@ -314,12 +314,13 @@ void main() {
         expect(find.text('Lỗi'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Xóa nhật ký'),
+          find.byTooltip('Xóa nhật ký'),
           -150,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Xóa nhật ký'));
+        expect(find.byTooltip('Sao chép nhật ký'), findsOneWidget);
+        await tester.tap(find.byTooltip('Xóa nhật ký'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Xác nhận'));
         await tester.pumpAndSettle();

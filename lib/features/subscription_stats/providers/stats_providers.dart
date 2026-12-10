@@ -340,6 +340,10 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         await _db.pruneOldSnapshots(nowMs: nowMs);
         await _db.setLastPruneAtMs(nowMs);
       }
+      await _db.pruneSyncLogs(
+        nowMs: nowMs,
+        retentionHours: state.settings.syncLogRetentionHours,
+      );
     } catch (_) {}
     if (_disposed) {
       return;
@@ -557,6 +561,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       await _drainNativeSyncLogs();
       await _syncLinkedProfilesWithAppProfiles();
       final settings = await _db.getGlobalSettings();
+      await _db.pruneSyncLogs(retentionHours: settings.syncLogRetentionHours);
       final subscriptions = await _db.getAllSubscriptions();
       final snapshotsBySubId = <String, List<HeaderSnapshot>>{};
       final reportsBySubId = <String, TrafficReport>{};
@@ -570,6 +575,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
           snapshots: snapshots,
           timeConfig: sub.resolveTimeConfig(settings),
           unitSystem: settings.unitSystem,
+          rolloverGraceMinutes: math.max(60, sub.intervalMinutes),
           nowUtcMs: nowMs,
         );
       }
@@ -670,33 +676,57 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     int? intervalMinutes,
     bool useLocalProxy = false,
   }) async {
-    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
-    final id = 'profile:${profile.id}';
-    final sub = TrackedSubscription(
-      id: id,
-      source: TrackedSubscriptionSource.linkedProfile,
-      profileId: profile.id,
-      name: profile.realLabel,
-      url: profile.url.trim(),
+    final linked = await linkProfiles(
+      <Profile>[profile],
+      intervalMinutes: intervalMinutes,
       useLocalProxy: useLocalProxy,
-      enabled: true,
-      intervalMinutes: math.max(
-        15,
-        intervalMinutes ?? state.settings.defaultIntervalMinutes,
-      ),
-      retentionDays: state.settings.defaultRetentionDays,
-      createdAtMs: nowMs,
-      updatedAtMs: nowMs,
     );
-    await _db.upsertSubscription(sub);
-    if (_disposed) {
-      return sub;
+    return linked.first;
+  }
+
+  Future<List<TrackedSubscription>> linkProfiles(
+    List<Profile> profiles, {
+    int? intervalMinutes,
+    bool useLocalProxy = false,
+  }) async {
+    if (profiles.isEmpty) {
+      return const <TrackedSubscription>[];
     }
-    state = state.copyWith(selectedSubscriptionId: id);
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final added = <TrackedSubscription>[];
+    for (final profile in profiles) {
+      final id = 'profile:${profile.id}';
+      final sub = TrackedSubscription(
+        id: id,
+        source: TrackedSubscriptionSource.linkedProfile,
+        profileId: profile.id,
+        name: profile.realLabel,
+        url: profile.url.trim(),
+        useLocalProxy: useLocalProxy,
+        enabled: true,
+        intervalMinutes: math.max(
+          15,
+          intervalMinutes ?? state.settings.defaultIntervalMinutes,
+        ),
+        retentionDays: state.settings.defaultRetentionDays,
+        createdAtMs: nowMs,
+        updatedAtMs: nowMs,
+      );
+      await _db.upsertSubscription(sub);
+      added.add(sub);
+    }
+    if (_disposed) {
+      return added;
+    }
+    state = state.copyWith(selectedSubscriptionId: added.first.id);
     await reload();
-    await _syncScheduler(reason: 'profile_linked');
-    await syncNow(subscriptionId: id);
-    return sub;
+    await _syncScheduler(
+      reason: added.length > 1 ? 'profiles_linked' : 'profile_linked',
+    );
+    for (final sub in added) {
+      await syncNow(subscriptionId: sub.id);
+    }
+    return added;
   }
 
   Future<void> updateSubscription(TrackedSubscription updated) async {
@@ -741,6 +771,11 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     if (previous.tzOffsetMinutes != nextSettings.tzOffsetMinutes ||
         previous.dayStartMinute != nextSettings.dayStartMinute) {
       await _db.recomputeAllStatKeys(nextSettings);
+    }
+    if (previous.syncLogRetentionHours != nextSettings.syncLogRetentionHours) {
+      await _db.pruneSyncLogs(
+        retentionHours: nextSettings.syncLogRetentionHours,
+      );
     }
     final reason = previous.autoSyncEnabled != nextSettings.autoSyncEnabled
         ? 'auto_sync_toggled'
@@ -875,6 +910,11 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     await batteryOptimization?.requestIgnore();
   }
 
+  Future<bool> requestNotificationPermission() async {
+    return await subscriptionStatsScheduler?.requestNotificationPermission() ??
+        false;
+  }
+
   Future<void> _syncScheduler({
     StatsGlobalSettings? overrideSettings,
     String reason = 'flutter_sync',
@@ -921,6 +961,9 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
           : settings.defaultIntervalMinutes,
       'tzOffsetMinutes': settings.tzOffsetMinutes,
       'dayStartMinute': settings.dayStartMinute,
+      'syncLogRetentionHours': settings.syncLogRetentionHours,
+      'unitSystem': settings.unitSystem.storageValue,
+      'displayMode': settings.displayMode.storageValue,
       'defaultUserAgent': ua,
       'localProxyPort': proxyPort,
       'subscriptions': <Map<String, Object?>>[
@@ -932,6 +975,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             'userAgent': sub.userAgent,
             'useLocalProxy': sub.useLocalProxy,
             'enabled': sub.enabled,
+            'notifyOnAutoSync': sub.notifyOnAutoSync,
             'intervalMinutes': sub.intervalMinutes,
             'tzOffsetMinutesOverride': sub.tzOffsetMinutesOverride,
             'dayStartMinuteOverride': sub.dayStartMinuteOverride,

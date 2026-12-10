@@ -1482,10 +1482,10 @@
   "trafficStatsSubUrl": "Origin subscription URL",
   "trafficStatsCustomUa": "Custom User-Agent (optional)",
   "trafficStatsUseLocalProxy": "Try local proxy first",
-  "trafficStatsExportHistory": "Copy history backup (JSON)",
-  "trafficStatsImportHistory": "Restore history backup (JSON)",
-  "trafficStatsCopiedBackup": "Copied backup JSON to clipboard",
-  "trafficStatsImportedCount": "Imported {count} snapshot(s)",
+  "trafficStatsExportHistory": "Export backup file (.json)",
+  "trafficStatsImportHistory": "Import backup file (.json)",
+  "trafficStatsCopiedBackup": "Backup file saved (includes settings, subscriptions and history).",
+  "trafficStatsImportedCount": "Restored settings and {count} snapshots.",
   "@trafficStatsImportedCount": {
     "placeholders": {
       "count": {
@@ -1614,8 +1614,8 @@
   "trafficStatsWmFailed": "Failed",
   "trafficStatsWmCancelled": "Cancelled",
   "trafficStatsWmUnknown": "Unknown",
-  "trafficStatsLastWorkerRun": "Last Worker run",
-  "trafficStatsLastHttpSuccess": "Last HTTP success",
+  "trafficStatsLastWorkerRun": "Last Worker",
+  "trafficStatsLastHttpSuccess": "Last HTTP OK",
   "trafficStatsLastAttempt": "Last attempt",
   "trafficStatsDataRefreshed": "Stats data",
   "trafficStatsNextRunLabel": "Next scheduled run",
@@ -1630,7 +1630,7 @@
   "trafficStatsLogsTitle": "Sync logs",
   "trafficStatsLogsEmpty": "No sync logs recorded yet.",
   "trafficStatsLogsFilterAll": "All",
-  "trafficStatsLogsFilterSuccess": "Success",
+  "trafficStatsLogsFilterSuccess": "OK",
   "trafficStatsLogsFilterWarning": "Warning",
   "trafficStatsLogsFilterError": "Error",
   "trafficStatsLogsCopy": "Copy logs",
@@ -1644,5 +1644,13 @@
   "trafficStatsLogTime": "Time",
   "trafficStatsLogSource": "Source",
   "trafficStatsLogDuration": "Duration",
-  "trafficStatsLogDetailsField": "Details"
+  "trafficStatsLogDetailsField": "Details",
+  "trafficStatsLogRetention": "Sync log cache retention",
+  "trafficStatsLogRetentionDesc": "Automatically clears older cached sync logs after this duration.",
+  "trafficStatsCustomLogRetention": "Custom log retention (hours)",
+  "trafficStatsHoursUnit": "{count} h",
+  "trafficStatsInvalidHours": "Must be at least 1 hour",
+  "trafficStatsNotifyAutoSync": "Auto-sync push notification",
+  "trafficStatsNotifyAutoSyncDesc": "Send a local notification when background auto-sync records new data.",
+  "trafficStatsLinkSelectedCount": "Link selected ({count})"
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -99,39 +100,44 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
 
   Future<void> _exportBackup() async {
     final appLocalizations = context.appLocalizations;
-    final jsonText = await ref
-        .read(subscriptionStatsProvider.notifier)
-        .exportBackupJson();
-    await Clipboard.setData(ClipboardData(text: jsonText));
-    if (mounted) {
-      await dialogs.showAlert(
-        title: appLocalizations.trafficStatsBackupSection,
-        message: TextSpan(text: appLocalizations.trafficStatsCopiedBackup),
-      );
+    try {
+      final jsonText = await ref
+          .read(subscriptionStatsProvider.notifier)
+          .exportBackupJson();
+      final bytes = Uint8List.fromList(utf8.encode(jsonText));
+      final now = DateTime.now();
+      final stamp =
+          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_'
+          '${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}';
+      final fileName = 'flclash_hg_stats_$stamp.json';
+      final saved = await picker.saveFile(fileName, bytes);
+      if (saved != null && mounted) {
+        await dialogs.showAlert(
+          title: appLocalizations.trafficStatsBackupSection,
+          message: TextSpan(text: appLocalizations.trafficStatsCopiedBackup),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        await dialogs.showAlert(
+          title: appLocalizations.error,
+          message: TextSpan(
+            text: SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
+          ),
+        );
+      }
     }
   }
 
   Future<void> _importBackup() async {
     final appLocalizations = context.appLocalizations;
-    final raw = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
-        title: appLocalizations.trafficStatsImportHistory,
-        value: '',
-        hintText: appLocalizations.trafficStatsPasteBackupHint,
-        validator: (value) {
-          if (value == null || value.trim().isEmpty) {
-            return appLocalizations.emptyTip(
-              appLocalizations.trafficStatsImportHistory,
-            );
-          }
-          return null;
-        },
-      ),
-    );
-    if (raw == null || raw.trim().isEmpty) {
+    final picked = await picker.pickerFile();
+    if (picked == null) {
       return;
     }
     try {
+      final bytes = await picked.readBytes();
+      final raw = utf8.decode(bytes);
       final imported = await ref
           .read(subscriptionStatsProvider.notifier)
           .importBackupJson(raw.trim());
@@ -155,6 +161,38 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
     }
   }
 
+  Future<void> _pickCustomLogRetention(StatsGlobalSettings settings) async {
+    final appLocalizations = context.appLocalizations;
+    final raw = await dialogs.showCommonDialog<String>(
+      child: InputDialog(
+        title: appLocalizations.trafficStatsCustomLogRetention,
+        value: '${settings.syncLogRetentionHours}',
+        suffixText: 'h',
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        validator: (value) {
+          final parsed = int.tryParse(value ?? '');
+          if (parsed == null || parsed < 1) {
+            return appLocalizations.trafficStatsInvalidHours;
+          }
+          return null;
+        },
+      ),
+    );
+    final hours = int.tryParse(raw ?? '');
+    if (hours != null && hours >= 1) {
+      await _updateSettings(settings.copyWith(syncLogRetentionHours: hours));
+    }
+  }
+
+  String _formatLogRetentionLabel(BuildContext context, int hours) {
+    final appLocalizations = context.appLocalizations;
+    if (hours >= 24 && hours % 24 == 0) {
+      return appLocalizations.trafficStatsDaysUnit(hours ~/ 24);
+    }
+    return appLocalizations.trafficStatsHoursUnit(hours);
+  }
+
   int? _parseDayStartMinutes(String input) {
     final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(input.trim());
     if (match == null) {
@@ -176,6 +214,7 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
     final batteryIgnored = state.batteryOptimizationIgnored;
     const intervalPresets = <int>[15, 30, 60, 120, 240];
     const retentionPresets = <int>[30, 90, 180, 365];
+    const logRetentionPresets = <int>[6, 12, 24, 72, 168, 336, 720];
 
     final sections = <Widget>[
       generateSection(
@@ -287,6 +326,28 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
             onChanged: (days) => unawaited(
               _updateSettings(settings.copyWith(defaultRetentionDays: days)),
             ),
+          ),
+          ListItem<int>.options(
+            leading: const GlyphIcon(AppGlyphs.logs),
+            title: Text(appLocalizations.trafficStatsLogRetention),
+            subtitle: Text(appLocalizations.trafficStatsLogRetentionDesc),
+            options: {
+              ...logRetentionPresets,
+              settings.syncLogRetentionHours,
+            }.toList()..sort(),
+            value: settings.syncLogRetentionHours,
+            textBuilder: (hours) => _formatLogRetentionLabel(context, hours),
+            onChanged: (hours) => unawaited(
+              _updateSettings(settings.copyWith(syncLogRetentionHours: hours)),
+            ),
+          ),
+          ListItem(
+            leading: const GlyphIcon(AppGlyphs.clock),
+            title: Text(appLocalizations.trafficStatsCustomLogRetention),
+            trailing: Text(
+              _formatLogRetentionLabel(context, settings.syncLogRetentionHours),
+            ),
+            onTap: () => unawaited(_pickCustomLogRetention(settings)),
           ),
         ],
       ),

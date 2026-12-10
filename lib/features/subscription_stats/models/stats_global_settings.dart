@@ -9,6 +9,7 @@ class StatsGlobalSettings {
     this.unitSystem = TrafficUnitSystem.binary1024,
     this.displayMode = TrafficDisplayMode.hybrid,
     this.defaultRetentionDays = 180,
+    this.syncLogRetentionHours = defaultLogRetentionHours,
   });
 
   factory StatsGlobalSettings.fromJson(Map<String, Object?> json) {
@@ -16,6 +17,7 @@ class StatsGlobalSettings {
     final rawTz = json['tzOffsetMinutes'];
     final rawDayStart = json['dayStartMinute'];
     final rawRetention = json['defaultRetentionDays'];
+    final rawLogRetentionHours = json['syncLogRetentionHours'];
     final rawAutoSync = json['autoSyncEnabled'];
     final rawUnit = json['unitSystem'];
     final rawDisplayMode = json['displayMode'];
@@ -26,6 +28,10 @@ class StatsGlobalSettings {
     final retention = rawRetention is int && rawRetention >= 1
         ? rawRetention
         : 180;
+    final logRetention =
+        rawLogRetentionHours is int && rawLogRetentionHours >= 1
+        ? rawLogRetentionHours
+        : defaultLogRetentionHours;
     final tz =
         rawTz is int &&
             rawTz >= StatsTimeConfig.minTzOffsetMinutes &&
@@ -51,10 +57,12 @@ class StatsGlobalSettings {
           ? TrafficDisplayMode.fromStorageValue(rawDisplayMode)
           : TrafficDisplayMode.hybrid,
       defaultRetentionDays: retention,
+      syncLogRetentionHours: logRetention,
     );
   }
 
   static const int minIntervalMinutes = 15;
+  static const int defaultLogRetentionHours = 168;
 
   final bool autoSyncEnabled;
   final int defaultIntervalMinutes;
@@ -63,6 +71,7 @@ class StatsGlobalSettings {
   final TrafficUnitSystem unitSystem;
   final TrafficDisplayMode displayMode;
   final int defaultRetentionDays;
+  final int syncLogRetentionHours;
 
   StatsTimeConfig get timeConfig {
     return StatsTimeConfig.validated(
@@ -79,9 +88,11 @@ class StatsGlobalSettings {
     TrafficUnitSystem? unitSystem,
     TrafficDisplayMode? displayMode,
     int? defaultRetentionDays,
+    int? syncLogRetentionHours,
   }) {
     final nextInterval = defaultIntervalMinutes ?? this.defaultIntervalMinutes;
     final nextRetention = defaultRetentionDays ?? this.defaultRetentionDays;
+    final nextLogHours = syncLogRetentionHours ?? this.syncLogRetentionHours;
     final nextTime = StatsTimeConfig.validated(
       tzOffsetMinutes: tzOffsetMinutes ?? this.tzOffsetMinutes,
       dayStartMinute: dayStartMinute ?? this.dayStartMinute,
@@ -96,6 +107,7 @@ class StatsGlobalSettings {
       unitSystem: unitSystem ?? this.unitSystem,
       displayMode: displayMode ?? this.displayMode,
       defaultRetentionDays: nextRetention < 1 ? 1 : nextRetention,
+      syncLogRetentionHours: nextLogHours < 1 ? 1 : nextLogHours,
     );
   }
 
@@ -108,6 +120,7 @@ class StatsGlobalSettings {
       'unitSystem': unitSystem.storageValue,
       'displayMode': displayMode.storageValue,
       'defaultRetentionDays': defaultRetentionDays,
+      'syncLogRetentionHours': syncLogRetentionHours,
     };
   }
 
@@ -123,7 +136,8 @@ class StatsGlobalSettings {
         other.dayStartMinute == dayStartMinute &&
         other.unitSystem == unitSystem &&
         other.displayMode == displayMode &&
-        other.defaultRetentionDays == defaultRetentionDays;
+        other.defaultRetentionDays == defaultRetentionDays &&
+        other.syncLogRetentionHours == syncLogRetentionHours;
   }
 
   @override
@@ -135,5 +149,6 @@ class StatsGlobalSettings {
     unitSystem,
     displayMode,
     defaultRetentionDays,
+    syncLogRetentionHours,
   );
 }

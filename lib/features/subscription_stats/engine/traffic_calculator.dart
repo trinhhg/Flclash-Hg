@@ -17,6 +17,7 @@ class TrafficCalculator {
     CounterResetPolicy resetPolicy = CounterResetPolicy.countCurrentAsPostReset,
     DeltaAllocationMode allocationMode =
         DeltaAllocationMode.prorateAcrossBoundaries,
+    int rolloverGraceMinutes = 60,
     int? nowUtcMs,
   }) {
     final nowMs = nowUtcMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -70,6 +71,7 @@ class TrafficCalculator {
         delta: delta,
         timeConfig: timeConfig,
         allocationMode: allocationMode,
+        rolloverGraceMinutes: rolloverGraceMinutes,
         bucketFor: bucketFor,
       );
     }
@@ -355,6 +357,7 @@ class TrafficCalculator {
     required SnapshotDelta delta,
     required StatsTimeConfig timeConfig,
     required DeltaAllocationMode allocationMode,
+    required int rolloverGraceMinutes,
     required _MutableHourlyBucket Function(String dayKey, int hourSlot)
     bucketFor,
   }) {
@@ -362,6 +365,32 @@ class TrafficCalculator {
     final currMs = delta.currentSnapshot.recordedAtMs;
     final upTotal = delta.uploadDeltaBytes ?? 0;
     final downTotal = delta.downloadDeltaBytes ?? 0;
+
+    final prevDayKey = timeConfig.dayKeyFor(prevMs);
+    final currDayKey = timeConfig.dayKeyFor(currMs);
+    final prevDayEndMs = timeConfig.dayEndUtcMs(prevDayKey);
+    final currDayStartMs = timeConfig.dayStartUtcMs(currDayKey);
+    final graceMs = rolloverGraceMinutes * StatsTimeConfig.msPerMinute;
+    final isFirstPostMidnightRollover =
+        rolloverGraceMinutes > 0 &&
+        prevDayKey != currDayKey &&
+        currDayStartMs == prevDayEndMs &&
+        currMs >= currDayStartMs &&
+        (currMs - currDayStartMs) <= graceMs;
+
+    if (isFirstPostMidnightRollover) {
+      // Attribute the first post-midnight sync delta back to the previous stat day's final slot.
+      final bucket = bucketFor(prevDayKey, 23);
+      bucket.uploadBytes += upTotal;
+      bucket.downloadBytes += downTotal;
+      if (delta.hasAnyReset) {
+        bucket.hasReset = true;
+      }
+      if (delta.isPartial) {
+        bucket.hasPartialData = true;
+      }
+      return;
+    }
 
     final prevHourStart = timeConfig.hourSlotStartUtcMs(prevMs);
     final currHourStart = timeConfig.hourSlotStartUtcMs(currMs);

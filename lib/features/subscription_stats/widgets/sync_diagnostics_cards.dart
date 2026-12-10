@@ -168,44 +168,50 @@ class SyncStatusCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            spacing: 10,
-            children: [
-              Expanded(
-                child: _StatusMetricTile(
-                  label: l10n.trafficStatsLastWorkerRun,
-                  value: workerText,
-                  colors: colors,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: _StatusMetricTile(
+                    label: l10n.trafficStatsLastWorkerRun,
+                    value: workerText,
+                    colors: colors,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _StatusMetricTile(
-                  label: l10n.trafficStatsLastHttpSuccess,
-                  value: httpText,
-                  colors: colors,
+                Expanded(
+                  child: _StatusMetricTile(
+                    label: l10n.trafficStatsLastHttpSuccess,
+                    value: httpText,
+                    colors: colors,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 8),
-          Row(
-            spacing: 10,
-            children: [
-              Expanded(
-                child: _StatusMetricTile(
-                  label: l10n.trafficStatsLastAttempt,
-                  value: attemptText,
-                  colors: colors,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: _StatusMetricTile(
+                    label: l10n.trafficStatsLastAttempt,
+                    value: attemptText,
+                    colors: colors,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _StatusMetricTile(
-                  label: l10n.trafficStatsDataRefreshed,
-                  value: dataText,
-                  colors: colors,
+                Expanded(
+                  child: _StatusMetricTile(
+                    label: l10n.trafficStatsDataRefreshed,
+                    value: dataText,
+                    colors: colors,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           Container(
@@ -341,11 +347,17 @@ class _StatusMetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.cardTitle(context),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: DashboardText.cardTitle(context),
+              ),
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -441,7 +453,6 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.appLocalizations;
-    final colors = DashboardColors.of(context);
     final scheme = context.colorScheme;
     final filtered = _filteredLogs();
     final previewCount = math.min(filtered.length, 10);
@@ -452,26 +463,45 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            spacing: 4,
             children: [
               GlyphIcon(AppGlyphs.logs, size: 18, color: scheme.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               Expanded(
-                child: Text(
-                  l10n.trafficStatsLogsTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DashboardText.cardTitle(context).copyWith(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.trafficStatsLogsTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.cardTitle(context).copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      l10n.trafficStatsLogsCount(widget.logs.length),
+                      maxLines: 1,
+                      style: DashboardText.label(context),
+                    ),
+                  ],
                 ),
               ),
-              TonalChip(
-                label: l10n.trafficStatsLogsCount(widget.logs.length),
-                color: colors.tone,
-                foregroundColor: scheme.onSurfaceVariant,
+              IconButton(
+                tooltip: l10n.trafficStatsLogsCopy,
+                onPressed: widget.logs.isEmpty
+                    ? null
+                    : () => unawaited(_copyLogs()),
+                icon: const GlyphIcon(AppGlyphs.copy),
               ),
-              const SizedBox(width: 4),
+              IconButton(
+                tooltip: l10n.trafficStatsLogsClear,
+                onPressed: widget.logs.isEmpty
+                    ? null
+                    : () => unawaited(_clearLogs()),
+                icon: const GlyphIcon(AppGlyphs.delete),
+              ),
               IconButton(
                 tooltip: _expanded ? l10n.showLess : l10n.showMore,
                 onPressed: () => setState(() => _expanded = !_expanded),
@@ -483,53 +513,17 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
           ),
           if (_expanded) ...[
             const SizedBox(height: 10),
-            Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: SegmentedControl<_LogFilter>(
-                    size: TonalButtonSize.compact,
-                    stretches: true,
-                    value: _filter,
-                    segments:
-                        <_LogFilter, String>{
-                              _LogFilter.all: l10n.trafficStatsLogsFilterAll,
-                              _LogFilter.success:
-                                  l10n.trafficStatsLogsFilterSuccess,
-                              _LogFilter.warning:
-                                  l10n.trafficStatsLogsFilterWarning,
-                              _LogFilter.error:
-                                  l10n.trafficStatsLogsFilterError,
-                            }.entries
-                            .map((e) => (e.key, e.value))
-                            .toList(growable: false),
-                    onChanged: (next) => setState(() => _filter = next),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              spacing: 8,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TonalButton(
-                  size: TonalButtonSize.compact,
-                  glyph: AppGlyphs.copy,
-                  label: l10n.trafficStatsLogsCopy,
-                  onPressed: widget.logs.isEmpty
-                      ? null
-                      : () => unawaited(_copyLogs()),
-                ),
-                TonalButton(
-                  size: TonalButtonSize.compact,
-                  glyph: AppGlyphs.delete,
-                  label: l10n.trafficStatsLogsClear,
-                  onPressed: widget.logs.isEmpty
-                      ? null
-                      : () => unawaited(_clearLogs()),
-                ),
-              ],
+            SegmentedControl<_LogFilter>(
+              size: TonalButtonSize.compact,
+              stretches: true,
+              value: _filter,
+              segments: <_LogFilter, String>{
+                _LogFilter.all: l10n.trafficStatsLogsFilterAll,
+                _LogFilter.success: l10n.trafficStatsLogsFilterSuccess,
+                _LogFilter.warning: l10n.trafficStatsLogsFilterWarning,
+                _LogFilter.error: l10n.trafficStatsLogsFilterError,
+              }.entries.map((e) => (e.key, e.value)).toList(growable: false),
+              onChanged: (next) => setState(() => _filter = next),
             ),
             const SizedBox(height: 10),
             if (filtered.isEmpty)
@@ -624,8 +618,8 @@ class _SyncLogCompactRow extends StatelessWidget {
     final subPrefix = entry.subscriptionName != null
         ? '[${entry.subscriptionName}] '
         : '';
-    final durationTag = entry.durationMs != null
-        ? ' · ${entry.durationMs}ms'
+    final durationSuffix = entry.durationMs != null
+        ? ' (${entry.durationMs}ms)'
         : '';
 
     return GestureDetector(
@@ -659,9 +653,8 @@ class _SyncLogCompactRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '$ts$durationTag',
+                          ts,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: DashboardText.label(context).toTabular,
                         ),
                       ),
@@ -674,8 +667,8 @@ class _SyncLogCompactRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '$subPrefix${entry.message}',
-                    maxLines: 2,
+                    '$subPrefix${entry.message}$durationSuffix',
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyle.footnote.of(context),
                   ),

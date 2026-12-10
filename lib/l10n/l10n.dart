@@ -7853,25 +7853,25 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsExportHistory.
   ///
   /// In en, this message translates to:
-  /// **'Copy history backup (JSON)'**
+  /// **'Export backup file (.json)'**
   String get trafficStatsExportHistory;
 
   /// No description provided for @trafficStatsImportHistory.
   ///
   /// In en, this message translates to:
-  /// **'Restore history backup (JSON)'**
+  /// **'Import backup file (.json)'**
   String get trafficStatsImportHistory;
 
   /// No description provided for @trafficStatsCopiedBackup.
   ///
   /// In en, this message translates to:
-  /// **'Copied backup JSON to clipboard'**
+  /// **'Backup file saved (includes settings, subscriptions and history).'**
   String get trafficStatsCopiedBackup;
 
   /// No description provided for @trafficStatsImportedCount.
   ///
   /// In en, this message translates to:
-  /// **'Imported {count} snapshot(s)'**
+  /// **'Restored settings and {count} snapshots.'**
   String trafficStatsImportedCount(int count);
 
   /// No description provided for @trafficStatsDeleteConfirm.
@@ -8123,13 +8123,13 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsLastWorkerRun.
   ///
   /// In en, this message translates to:
-  /// **'Last Worker run'**
+  /// **'Last Worker'**
   String get trafficStatsLastWorkerRun;
 
   /// No description provided for @trafficStatsLastHttpSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Last HTTP success'**
+  /// **'Last HTTP OK'**
   String get trafficStatsLastHttpSuccess;
 
   /// No description provided for @trafficStatsLastAttempt.
@@ -8219,7 +8219,7 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsLogsFilterSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Success'**
+  /// **'OK'**
   String get trafficStatsLogsFilterSuccess;
 
   /// No description provided for @trafficStatsLogsFilterWarning.
@@ -8305,6 +8305,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details'**
   String get trafficStatsLogDetailsField;
+
+  /// No description provided for @trafficStatsLogRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync log cache retention'**
+  String get trafficStatsLogRetention;
+
+  /// No description provided for @trafficStatsLogRetentionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically clears older cached sync logs after this duration.'**
+  String get trafficStatsLogRetentionDesc;
+
+  /// No description provided for @trafficStatsCustomLogRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom log retention (hours)'**
+  String get trafficStatsCustomLogRetention;
+
+  /// No description provided for @trafficStatsHoursUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h'**
+  String trafficStatsHoursUnit(Object count);
+
+  /// No description provided for @trafficStatsInvalidHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be at least 1 hour'**
+  String get trafficStatsInvalidHours;
+
+  /// No description provided for @trafficStatsNotifyAutoSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-sync push notification'**
+  String get trafficStatsNotifyAutoSync;
+
+  /// No description provided for @trafficStatsNotifyAutoSyncDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a local notification when background auto-sync records new data.'**
+  String get trafficStatsNotifyAutoSyncDesc;
+
+  /// No description provided for @trafficStatsLinkSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Link selected ({count})'**
+  String trafficStatsLinkSelectedCount(Object count);
 }
 
 class _AppLocalizationsDelegate

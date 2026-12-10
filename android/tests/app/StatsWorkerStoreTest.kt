@@ -144,4 +144,33 @@ class StatsWorkerStoreTest {
         assertEquals(config, store.readConfig())
         assertEquals(1, store.takePendingSnapshots().size)
     }
+
+    @Test
+    fun `separates cache logDir and prunes logs older than configured retention hours`() {
+        val cacheDir = tempFolder.newFolder("cache_logs")
+        val store = StatsWorkerStore(baseDir = tempFolder.root, logDir = cacheDir)
+        store.writeConfig(WorkerConfigPayload(syncLogRetentionHours = 24))
+
+        val oldTs = 1_000_000_000L
+        val recentTs = oldTs + 30 * 3_600_000L // +30 hours -> oldTs exceeds 24h retention
+        store.appendLog(
+            SyncLogRecord(
+                id = "old-log",
+                timestampMs = oldTs,
+                message = "Old entry",
+            ),
+        )
+        store.appendLog(
+            SyncLogRecord(
+                id = "new-log",
+                timestampMs = recentTs,
+                message = "New entry",
+            ),
+        )
+
+        val logs = store.readLogs(nowMs = recentTs)
+        assertEquals(1, logs.size)
+        assertEquals("new-log", logs.first()["id"])
+        assertTrue(File(cacheDir, "stats_sync_logs.jsonl").exists())
+    }
 }

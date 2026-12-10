@@ -4199,17 +4199,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsUseLocalProxy => '优先尝试本地代理';
 
   @override
-  String get trafficStatsExportHistory => '复制历史备份 (JSON)';
+  String get trafficStatsExportHistory => '导出备份文件 (.json)';
 
   @override
-  String get trafficStatsImportHistory => '恢复历史备份 (JSON)';
+  String get trafficStatsImportHistory => '导入备份文件 (.json)';
 
   @override
-  String get trafficStatsCopiedBackup => '已复制备份 JSON 到剪贴板';
+  String get trafficStatsCopiedBackup => '已导出备份文件（包含监控设置、订阅与历史记录）。';
 
   @override
   String trafficStatsImportedCount(int count) {
-    return '已导入 $count 条记录';
+    return '已恢复设置并导入 $count 条记录。';
   }
 
   @override
@@ -4359,7 +4359,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsWmUnknown => '未知';
 
   @override
-  String get trafficStatsLastWorkerRun => '最近 Worker 运行';
+  String get trafficStatsLastWorkerRun => '最近 Worker';
 
   @override
   String get trafficStatsLastHttpSuccess => '最近 HTTP 成功';
@@ -4457,4 +4457,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trafficStatsLogDetailsField => '详情';
+
+  @override
+  String get trafficStatsLogRetention => '同步日志缓存保留';
+
+  @override
+  String get trafficStatsLogRetentionDesc => '超过此时长的缓存日志将自动清理。';
+
+  @override
+  String get trafficStatsCustomLogRetention => '自定义日志保留时间（小时）';
+
+  @override
+  String trafficStatsHoursUnit(Object count) {
+    return '$count 小时';
+  }
+
+  @override
+  String get trafficStatsInvalidHours => '至少为 1 小时';
+
+  @override
+  String get trafficStatsNotifyAutoSync => '自动同步推送通知';
+
+  @override
+  String get trafficStatsNotifyAutoSyncDesc => '后台自动同步获取到变更时发送本地通知。';
+
+  @override
+  String trafficStatsLinkSelectedCount(Object count) {
+    return '关联已选 ($count)';
+  }
 }

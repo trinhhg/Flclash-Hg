@@ -146,6 +146,14 @@ object StatsSyncEngine {
         },
         clock: () -> Long = { System.currentTimeMillis() },
         onSnapshotSaved: (String) -> Unit = {},
+        onNotifyDelta: (
+            sub: WorkerSubConfig,
+            deltaBytes: Long,
+            prevMs: Long,
+            currMs: Long,
+            tzOffsetMinutes: Int,
+            config: WorkerConfigPayload,
+        ) -> Unit = { _, _, _, _, _, _ -> },
     ): SyncRunOutcome = syncMutex.withLock {
         val startMs = clock()
         store.updateRuntimeMeta { it.copy(lastWorkerStartAtMs = startMs) }
@@ -491,9 +499,10 @@ object StatsSyncEngine {
                 val newExpire = parsed?.expireEpochSec
                 val prevUp = prevState?.lastUploadBytes
                 val prevDown = prevState?.lastDownloadBytes
+                val prevSuccessMs = store.getEffectiveLastSuccessMs(sub)
 
                 val resetDetected = (prevUp != null && newUp != null && newUp < prevUp) ||
-                    (prevDown != null && newDown != null && newDown < prevDown)
+                    (prevDown != null && newDownload != null && newDown < prevDown)
                 if (resetDetected) {
                     store.appendLog(
                         SyncLogRecord(
@@ -583,6 +592,30 @@ object StatsSyncEngine {
                     secretUrl = sub.url,
                 )
                 onSnapshotSaved(sub.id)
+                if (!isManual &&
+                    sub.notifyOnAutoSync &&
+                    prevSuccessMs != null &&
+                    (prevUp != null || prevDown != null)
+                ) {
+                    val upDelta = if (prevUp != null && newUp != null) {
+                        if (newUp >= prevUp) newUp - prevUp else newUp
+                    } else {
+                        0L
+                    }
+                    val downDelta = if (prevDown != null && newDown != null) {
+                        if (newDown >= prevDown) newDown - prevDown else newDown
+                    } else {
+                        0L
+                    }
+                    onNotifyDelta(
+                        sub,
+                        upDelta + downDelta,
+                        prevSuccessMs,
+                        result.recordedAtMs,
+                        tzOffset,
+                        config,
+                    )
+                }
             }
 
             val endMs = clock()

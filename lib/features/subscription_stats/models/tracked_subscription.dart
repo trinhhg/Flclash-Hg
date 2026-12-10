@@ -27,6 +27,7 @@ class TrackedSubscription {
     this.userAgent,
     this.useLocalProxy = false,
     this.enabled = true,
+    this.notifyOnAutoSync = false,
     this.intervalMinutes = 60,
     this.tzOffsetMinutesOverride,
     this.dayStartMinuteOverride,
@@ -49,6 +50,7 @@ class TrackedSubscription {
       userAgent: json['userAgent'] as String?,
       useLocalProxy: (json['useLocalProxy'] as bool?) ?? false,
       enabled: (json['enabled'] as bool?) ?? true,
+      notifyOnAutoSync: (json['notifyOnAutoSync'] as bool?) ?? false,
       intervalMinutes: rawInterval is int && rawInterval >= 15
           ? rawInterval
           : 60,
@@ -70,6 +72,7 @@ class TrackedSubscription {
   final String? userAgent;
   final bool useLocalProxy;
   final bool enabled;
+  final bool notifyOnAutoSync;
   final int intervalMinutes;
   final int? tzOffsetMinutesOverride;
   final int? dayStartMinuteOverride;
@@ -109,6 +112,7 @@ class TrackedSubscription {
     bool clearUserAgent = false,
     bool? useLocalProxy,
     bool? enabled,
+    bool? notifyOnAutoSync,
     int? intervalMinutes,
     int? tzOffsetMinutesOverride,
     bool clearTzOffsetOverride = false,
@@ -129,6 +133,7 @@ class TrackedSubscription {
       userAgent: clearUserAgent ? null : (userAgent ?? this.userAgent),
       useLocalProxy: useLocalProxy ?? this.useLocalProxy,
       enabled: enabled ?? this.enabled,
+      notifyOnAutoSync: notifyOnAutoSync ?? this.notifyOnAutoSync,
       intervalMinutes: nextInterval < 15 ? 15 : nextInterval,
       tzOffsetMinutesOverride: clearTzOffsetOverride
           ? null
@@ -152,6 +157,7 @@ class TrackedSubscription {
       'userAgent': userAgent,
       'useLocalProxy': useLocalProxy,
       'enabled': enabled,
+      'notifyOnAutoSync': notifyOnAutoSync,
       'intervalMinutes': intervalMinutes,
       'tzOffsetMinutesOverride': tzOffsetMinutesOverride,
       'dayStartMinuteOverride': dayStartMinuteOverride,
@@ -175,6 +181,7 @@ class TrackedSubscription {
         other.userAgent == userAgent &&
         other.useLocalProxy == useLocalProxy &&
         other.enabled == enabled &&
+        other.notifyOnAutoSync == notifyOnAutoSync &&
         other.intervalMinutes == intervalMinutes &&
         other.tzOffsetMinutesOverride == tzOffsetMinutesOverride &&
         other.dayStartMinuteOverride == dayStartMinuteOverride &&
@@ -193,6 +200,7 @@ class TrackedSubscription {
     userAgent,
     useLocalProxy,
     enabled,
+    notifyOnAutoSync,
     intervalMinutes,
     tzOffsetMinutesOverride,
     dayStartMinuteOverride,

@@ -1,25 +1,46 @@
 package com.follow.clash.stats
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.follow.clash.common.Components
 import com.follow.clash.common.GlobalState
+import com.follow.clash.common.PendingCallback
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.PluginRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class SubscriptionStatsPlugin :
     FlutterPlugin,
     MethodChannel.MethodCallHandler,
-    EventChannel.StreamHandler {
+    EventChannel.StreamHandler,
+    ActivityAware {
 
     private lateinit var context: Context
     private lateinit var methodChannel: MethodChannel
     private lateinit var eventChannel: EventChannel
+    private var activityBinding: ActivityPluginBinding? = null
+    private val pendingPermission = PendingCallback<Boolean>()
+
+    private val permissionListener =
+        PluginRegistry.RequestPermissionsResultListener { requestCode, _, grantResults ->
+            if (requestCode != PERMISSION_REQUEST_CODE) {
+                return@RequestPermissionsResultListener false
+            }
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingPermission.resolve(granted)
+            true
+        }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -40,6 +61,53 @@ class SubscriptionStatsPlugin :
         methodChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
         activeSink = null
+        pendingPermission.resolve(false)
+    }
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        activityBinding = binding
+        binding.addRequestPermissionsResultListener(permissionListener)
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() {
+        detachFromActivity()
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+        onAttachedToActivity(binding)
+    }
+
+    override fun onDetachedFromActivity() {
+        detachFromActivity()
+        pendingPermission.resolve(false)
+    }
+
+    private fun detachFromActivity() {
+        activityBinding?.removeRequestPermissionsResultListener(permissionListener)
+        activityBinding = null
+    }
+
+    private fun requestNotificationPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            result.success(true)
+            return
+        }
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(true)
+            return
+        }
+        val activity = activityBinding?.activity
+        if (activity == null) {
+            result.success(false)
+            return
+        }
+        pendingPermission.replace({ granted -> mainHandler.post { result.success(granted) } }, false)
+        activity.requestPermissions(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            PERMISSION_REQUEST_CODE,
+        )
     }
 
     override fun onListen(arguments: Any?, sink: EventChannel.EventSink) {
@@ -180,11 +248,14 @@ class SubscriptionStatsPlugin :
                 }
             }
 
+            "requestNotificationPermission" -> requestNotificationPermission(result)
+
             else -> result.notImplemented()
         }
     }
 
     companion object {
+        private const val PERMISSION_REQUEST_CODE = 1006
         private val mainHandler = Handler(Looper.getMainLooper())
 
         @Volatile

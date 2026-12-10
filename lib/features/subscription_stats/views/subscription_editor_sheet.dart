@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
@@ -31,6 +33,7 @@ class _SubscriptionEditorSheetState
 
   late bool _enabled;
   late bool _useLocalProxy;
+  late bool _notifyOnAutoSync;
   int? _tzOffsetOverride;
   String? _errorMessage;
   bool _saving = false;
@@ -45,6 +48,7 @@ class _SubscriptionEditorSheetState
     );
     _enabled = existing.enabled;
     _useLocalProxy = existing.useLocalProxy;
+    _notifyOnAutoSync = existing.notifyOnAutoSync;
     _tzOffsetOverride = existing.tzOffsetMinutesOverride;
   }
 
@@ -87,6 +91,7 @@ class _SubscriptionEditorSheetState
           clearUserAgent: uaText.isEmpty,
           useLocalProxy: _useLocalProxy,
           enabled: _enabled,
+          notifyOnAutoSync: _notifyOnAutoSync,
           intervalMinutes: interval,
           tzOffsetMinutesOverride: _tzOffsetOverride,
           clearTzOffsetOverride: _tzOffsetOverride == null,
@@ -191,6 +196,21 @@ class _SubscriptionEditorSheetState
               onChanged: (value) => setState(() => _enabled = value),
             ),
             ListItem.toggle(
+              title: Text(appLocalizations.trafficStatsNotifyAutoSync),
+              subtitle: Text(appLocalizations.trafficStatsNotifyAutoSyncDesc),
+              value: _notifyOnAutoSync,
+              onChanged: (value) {
+                setState(() => _notifyOnAutoSync = value);
+                if (value && system.isAndroid) {
+                  unawaited(
+                    ref
+                        .read(subscriptionStatsProvider.notifier)
+                        .requestNotificationPermission(),
+                  );
+                }
+              },
+            ),
+            ListItem.toggle(
               title: Text(appLocalizations.trafficStatsUseLocalProxy),
               value: _useLocalProxy,
               onChanged: (value) => setState(() => _useLocalProxy = value),
@@ -240,21 +260,18 @@ Future<void> showLinkProfileDialog(BuildContext context, WidgetRef ref) async {
     return;
   }
 
-  final picked = await showNestedSheet<Profile>(
+  final picked = await showNestedSheet<List<Profile>>(
     context,
     builder: (_) => _ProfilePickerSheet(candidates: candidates),
   );
-  if (picked != null) {
+  if (picked != null && picked.isNotEmpty) {
     try {
-      await ref.read(subscriptionStatsProvider.notifier).linkProfile(picked);
+      await ref.read(subscriptionStatsProvider.notifier).linkProfiles(picked);
     } catch (e) {
       await dialogs.showAlert(
         title: appLocalizations.error,
         message: TextSpan(
-          text: SubscriptionHeaderParser.sanitizeErrorMessage(
-            e.toString(),
-            secretUrl: picked.url,
-          ),
+          text: SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
         ),
       );
     }
@@ -289,6 +306,7 @@ class _ProfilePickerSheet extends StatefulWidget {
 
 class _ProfilePickerSheetState extends State<_ProfilePickerSheet> {
   late final ScrollController _scrollController;
+  final Set<int> _selectedIds = <int>{};
 
   @override
   void initState() {
@@ -302,11 +320,60 @@ class _ProfilePickerSheetState extends State<_ProfilePickerSheet> {
     super.dispose();
   }
 
+  void _toggleProfile(int id) {
+    setState(() {
+      if (!_selectedIds.remove(id)) {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  void _toggleAll() {
+    setState(() {
+      if (_selectedIds.length == widget.candidates.length) {
+        _selectedIds.clear();
+      } else {
+        _selectedIds.addAll(widget.candidates.map((p) => p.id));
+      }
+    });
+  }
+
+  void _confirm() {
+    if (_selectedIds.isEmpty) {
+      return;
+    }
+    final picked = [
+      for (final profile in widget.candidates)
+        if (_selectedIds.contains(profile.id)) profile,
+    ];
+    Navigator.of(context).pop(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    return BaseScaffold(
-      title: appLocalizations.trafficStatsLinkProfile,
+    final allSelected =
+        widget.candidates.isNotEmpty &&
+        _selectedIds.length == widget.candidates.length;
+    return Scaffold(
+      title: _selectedIds.isEmpty
+          ? appLocalizations.trafficStatsLinkProfile
+          : appLocalizations.trafficStatsLinkSelectedCount(_selectedIds.length),
+      iconActions: [
+        IconButtonData(
+          glyph: allSelected ? AppGlyphs.deselect : AppGlyphs.selectAll,
+          tooltip: allSelected
+              ? appLocalizations.cancelSelectAll
+              : appLocalizations.selectAll,
+          onPressed: _toggleAll,
+        ),
+        if (_selectedIds.isNotEmpty)
+          IconButtonData(
+            glyph: AppGlyphs.check,
+            tooltip: appLocalizations.confirm,
+            onPressed: _confirm,
+          ),
+      ],
       body: Builder(
         builder: (context) => PrismListView(
           controller: _scrollController,
@@ -317,16 +384,20 @@ class _ProfilePickerSheetState extends State<_ProfilePickerSheet> {
           ),
           itemBuilder: (context, index) {
             final profile = widget.candidates[index];
+            final selected = _selectedIds.contains(profile.id);
             return ItemPositionProvider(
               position: ItemPosition.get(index, widget.candidates.length),
               child: DecorationListItem(
-                leading: const GlyphIcon(AppGlyphs.link),
+                leading: Checkbox(
+                  value: selected,
+                  onChanged: (_) => _toggleProfile(profile.id),
+                ),
                 title: Text(
                   profile.realLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                onPressed: () => Navigator.of(context).pop(profile),
+                onPressed: () => _toggleProfile(profile.id),
               ),
             );
           },

@@ -343,5 +343,71 @@ void main() {
         expect(hoursMins, (hours: 1, minutes: 15, lessThanOneMinute: false));
       },
     );
+
+    test(
+      'attributes first post-midnight sync within rollover grace to yesterday and prorates long overnight gaps',
+      () {
+        const utc7 = StatsTimeConfig(tzOffsetMinutes: 420);
+        final t1 = DateTime.utc(2026, 12, 9, 16, 3).millisecondsSinceEpoch;
+        final t2 = DateTime.utc(2026, 12, 9, 17, 4).millisecondsSinceEpoch;
+        final t3 = DateTime.utc(2026, 12, 9, 18, 5).millisecondsSinceEpoch;
+
+        HeaderSnapshot snap(int utcMs, int downBytes) {
+          return HeaderSnapshot(
+            subscriptionId: 'sub-utc7',
+            requestedAtMs: utcMs - 100,
+            recordedAtMs: utcMs,
+            statDayKey: utc7.dayKeyFor(utcMs),
+            statHourSlot: utc7.hourSlotFor(utcMs),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 0,
+            downloadBytes: downBytes,
+            totalBytes: 100 * gib,
+            expireEpochSec: 0,
+          );
+        }
+
+        final reportGrace = calculator.buildReport(
+          subscriptionId: 'sub-utc7',
+          snapshots: <HeaderSnapshot>[
+            snap(t1, 10 * gib),
+            snap(t2, 13 * gib),
+            snap(t3, 15 * gib),
+          ],
+          timeConfig: utc7,
+          rolloverGraceMinutes: 60,
+          nowUtcMs: t3,
+        );
+
+        final day1 = reportGrace.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-09',
+        );
+        final day2 = reportGrace.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-10',
+        );
+        expect(day1.totalBytes, 3 * gib);
+        expect(day2.totalBytes, 2 * gib);
+
+        final tPrev = DateTime.utc(2026, 12, 9, 15, 0).millisecondsSinceEpoch;
+        final tNext = DateTime.utc(2026, 12, 10, 1, 0).millisecondsSinceEpoch;
+        final reportGap = calculator.buildReport(
+          subscriptionId: 'sub-utc7',
+          snapshots: <HeaderSnapshot>[snap(tPrev, 0), snap(tNext, 10 * gib)],
+          timeConfig: utc7,
+          rolloverGraceMinutes: 60,
+          nowUtcMs: tNext,
+        );
+        final gapDay1 = reportGap.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-09',
+        );
+        final gapDay2 = reportGap.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-10',
+        );
+        expect(gapDay1.totalBytes, 2 * gib);
+        expect(gapDay2.totalBytes, 8 * gib);
+      },
+    );
   });
 }

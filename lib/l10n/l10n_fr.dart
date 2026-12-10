@@ -4507,17 +4507,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trafficStatsUseLocalProxy => 'Try local proxy first';
 
   @override
-  String get trafficStatsExportHistory => 'Copy history backup (JSON)';
+  String get trafficStatsExportHistory => 'Export backup file (.json)';
 
   @override
-  String get trafficStatsImportHistory => 'Restore history backup (JSON)';
+  String get trafficStatsImportHistory => 'Import backup file (.json)';
 
   @override
-  String get trafficStatsCopiedBackup => 'Copied backup JSON to clipboard';
+  String get trafficStatsCopiedBackup =>
+      'Backup file saved (includes settings, subscriptions and history).';
 
   @override
   String trafficStatsImportedCount(int count) {
-    return 'Imported $count snapshot(s)';
+    return 'Restored settings and $count snapshots.';
   }
 
   @override
@@ -4671,10 +4672,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trafficStatsWmUnknown => 'Unknown';
 
   @override
-  String get trafficStatsLastWorkerRun => 'Last Worker run';
+  String get trafficStatsLastWorkerRun => 'Last Worker';
 
   @override
-  String get trafficStatsLastHttpSuccess => 'Last HTTP success';
+  String get trafficStatsLastHttpSuccess => 'Last HTTP OK';
 
   @override
   String get trafficStatsLastAttempt => 'Last attempt';
@@ -4724,7 +4725,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trafficStatsLogsFilterAll => 'All';
 
   @override
-  String get trafficStatsLogsFilterSuccess => 'Success';
+  String get trafficStatsLogsFilterSuccess => 'OK';
 
   @override
   String get trafficStatsLogsFilterWarning => 'Warning';
@@ -4770,4 +4771,34 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trafficStatsLogDetailsField => 'Details';
+
+  @override
+  String get trafficStatsLogRetention => 'Sync log cache retention';
+
+  @override
+  String get trafficStatsLogRetentionDesc =>
+      'Automatically clears older cached sync logs after this duration.';
+
+  @override
+  String get trafficStatsCustomLogRetention => 'Custom log retention (hours)';
+
+  @override
+  String trafficStatsHoursUnit(Object count) {
+    return '$count h';
+  }
+
+  @override
+  String get trafficStatsInvalidHours => 'Must be at least 1 hour';
+
+  @override
+  String get trafficStatsNotifyAutoSync => 'Auto-sync push notification';
+
+  @override
+  String get trafficStatsNotifyAutoSyncDesc =>
+      'Send a local notification when background auto-sync records new data.';
+
+  @override
+  String trafficStatsLinkSelectedCount(Object count) {
+    return 'Link selected ($count)';
+  }
 }

@@ -363,4 +363,94 @@ class StatsSyncEngineTest {
         assertEquals(12000L, store.getEffectiveLastSuccessMs(sub(id = "sub-legacy")))
         assertFalse(st.retryPending)
     }
+
+    @Test
+    fun `formats push notification text cleanly and triggers only on background auto-sync when enabled`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val tPrev = 1_765_342_020_000L // UTC ms -> 12:47 UTC+7
+        val tCurr = tPrev + 64 * 60_000L // +1h4m -> 13:51 UTC+7
+        val subEnabled = sub(
+            id = "s-notify",
+            name = "Kitty Network",
+            lastSuccessAtMs = tPrev,
+        ).copy(notifyOnAutoSync = true)
+        val subMuted = sub(
+            id = "s-muted",
+            name = "10 TB",
+            lastSuccessAtMs = tPrev,
+        ).copy(notifyOnAutoSync = false)
+
+        store.writeConfig(
+            WorkerConfigPayload(
+                tzOffsetMinutes = 420,
+                unitSystem = "binary1024",
+                displayMode = "hybrid",
+                subscriptions = listOf(subEnabled, subMuted),
+            ),
+        )
+        store.appendPendingSnapshot(
+            PendingSnapshotRecord(
+                subscriptionId = "s-notify",
+                requestedAtMs = tPrev - 10,
+                recordedAtMs = tPrev,
+                statDayKey = "2026-12-10",
+                statHourSlot = 12,
+                status = "ok",
+                httpStatus = 200,
+                uploadBytes = 100_000_000L,
+                downloadBytes = 1_000_000_000L,
+            ),
+        )
+        store.appendPendingSnapshot(
+            PendingSnapshotRecord(
+                subscriptionId = "s-muted",
+                requestedAtMs = tPrev - 10,
+                recordedAtMs = tPrev,
+                statDayKey = "2026-12-10",
+                statHourSlot = 12,
+                status = "ok",
+                httpStatus = 200,
+                uploadBytes = 100_000_000L,
+                downloadBytes = 1_000_000_000L,
+            ),
+        )
+        store.takePendingSnapshots()
+        store.ackPendingSnapshots()
+
+        val notified = mutableListOf<String>()
+        val deltaBytes = 1_567_663_063L // ~1.46 GiB
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { tCurr },
+            fetcher = { s, _ ->
+                if (s.id == "s-notify") {
+                    okFetch(tCurr, upload = 100_000_000L + 50_000_000L, download = 1_000_000_000L + (deltaBytes - 50_000_000L))
+                } else {
+                    okFetch(tCurr, upload = 200_000_000L, download = 2_000_000_000L)
+                }
+            },
+            onNotifyDelta = { s, d, prevMs, currMs, tz, cfg ->
+                notified.add(
+                    StatsNotifier.formatSyncNotificationText(
+                        subscriptionName = s.name,
+                        deltaBytes = d,
+                        prevMs = prevMs,
+                        currMs = currMs,
+                        tzOffsetMinutes = tz,
+                        unitSystem = cfg.unitSystem,
+                        displayMode = cfg.displayMode,
+                    ),
+                )
+            },
+        )
+
+        assertEquals(1, notified.size)
+        val msg = notified.first()
+        assertTrue(msg.startsWith("Kitty Network, since last update 1.46 GB, "))
+        assertTrue(msg.contains(" -> "))
+    }
 }

@@ -116,6 +116,16 @@ class SubscriptionStatsScheduler {
     }
     await _methodChannel.invokeMethod<void>('clearSyncLogs');
   }
+
+  Future<bool> requestNotificationPermission() async {
+    if (!Platform.isAndroid) {
+      return false;
+    }
+    final granted = await _methodChannel.invokeMethod<bool>(
+      'requestNotificationPermission',
+    );
+    return granted ?? false;
+  }
 }
 
 final SubscriptionStatsScheduler? subscriptionStatsScheduler =

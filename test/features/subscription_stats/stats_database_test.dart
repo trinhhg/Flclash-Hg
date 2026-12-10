@@ -308,5 +308,86 @@ void main() {
         expect((await db2.getSnapshots('sub-logs')).length, 1);
       },
     );
+
+    test(
+      'persists syncLogRetentionHours & notifyOnAutoSync, prunes stale logs, and exports/imports settings',
+      () async {
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        final tempDir = await Directory.systemTemp.createTemp(
+          'flclash_stats_v3_',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        final dbFile = File(p.join(tempDir.path, 'subscription_stats.sqlite'));
+        final db1 = StatsDatabase.onFile(dbFile);
+        const settings = StatsGlobalSettings(
+          tzOffsetMinutes: 420,
+          syncLogRetentionHours: 48,
+        );
+        await db1.saveGlobalSettings(settings);
+        final sub = makeSub(id: 'sub-notify').copyWith(notifyOnAutoSync: true);
+        await db1.upsertSubscription(sub);
+        await db1.insertSnapshot(
+          makeSnapshot(subscriptionId: 'sub-notify', recordedAtMs: 50000),
+        );
+
+        final nowMs = DateTime.utc(2026, 12, 10, 12, 0).millisecondsSinceEpoch;
+        final staleMs = nowMs - 49 * StatsTimeConfig.msPerHour;
+        final freshMs = nowMs - 2 * StatsTimeConfig.msPerHour;
+        await db1.insertSyncLogsBatch(<SyncLogEntry>[
+          SyncLogEntry(
+            id: 'old-log',
+            timestampMs: staleMs,
+            eventType: SyncLogEventType.workerFinished,
+            level: SyncLogLevel.success,
+            source: 'worker',
+            message: 'Old log',
+          ),
+          SyncLogEntry(
+            id: 'new-log',
+            timestampMs: freshMs,
+            eventType: SyncLogEventType.workerFinished,
+            level: SyncLogLevel.success,
+            source: 'worker',
+            message: 'Recent log',
+          ),
+        ]);
+        await db1.pruneSyncLogs(nowMs: nowMs);
+
+        final remainingLogs = await db1.getSyncLogs();
+        expect(remainingLogs.map((e) => e.id).toList(), <String>['new-log']);
+        expect((await db1.getSnapshots('sub-notify')).length, 1);
+
+        final exported = await db1.exportToJson();
+        await db1.close();
+
+        final dbImport = StatsDatabase.memory();
+        addTearDown(dbImport.close);
+        final importedCount = await dbImport.importFromJson(exported);
+        expect(importedCount, 1);
+        final restoredSettings = await dbImport.getGlobalSettings();
+        expect(restoredSettings.tzOffsetMinutes, 420);
+        expect(restoredSettings.syncLogRetentionHours, 48);
+        final restoredSubs = await dbImport.getAllSubscriptions();
+        expect(restoredSubs.single.notifyOnAutoSync, isTrue);
+
+        // Verify legacy DB missing notify_on_auto_sync upgrades cleanly on reopen.
+        final legacyDb = StatsDatabase.onFile(dbFile);
+        await legacyDb.customStatement(
+          'ALTER TABLE tracked_subscriptions DROP COLUMN notify_on_auto_sync',
+        );
+        await legacyDb.close();
+
+        final upgradedDb = StatsDatabase.onFile(dbFile);
+        addTearDown(upgradedDb.close);
+        final upgradedSubs = await upgradedDb.getAllSubscriptions();
+        expect(upgradedSubs.single.id, 'sub-notify');
+        expect(upgradedSubs.single.notifyOnAutoSync, isFalse);
+      },
+    );
   });
 }

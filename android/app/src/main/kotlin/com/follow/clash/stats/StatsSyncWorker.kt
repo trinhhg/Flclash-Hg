@@ -36,6 +36,19 @@ class StatsSyncWorker(
             onSnapshotSaved = { subId ->
                 SubscriptionStatsPlugin.notifySnapshotUpdated(subId)
             },
+            onNotifyDelta = { sub, deltaBytes, prevMs, currMs, tzOffsetMinutes, config ->
+                StatsNotifier.notifyAutoSyncDelta(
+                    context = applicationContext,
+                    subscriptionId = sub.id,
+                    subscriptionName = sub.name,
+                    deltaBytes = deltaBytes,
+                    prevMs = prevMs,
+                    currMs = currMs,
+                    tzOffsetMinutes = tzOffsetMinutes,
+                    unitSystem = config.unitSystem,
+                    displayMode = config.displayMode,
+                )
+            },
         )
         when (outcome) {
             SyncRunOutcome.RETRY -> Result.retry()

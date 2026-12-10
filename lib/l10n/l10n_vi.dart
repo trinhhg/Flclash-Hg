@@ -4463,18 +4463,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsUseLocalProxy => 'Thử qua proxy cục bộ trước';
 
   @override
-  String get trafficStatsExportHistory => 'Sao chép bản sao lưu (JSON)';
+  String get trafficStatsExportHistory => 'Xuất tệp sao lưu (.json)';
 
   @override
-  String get trafficStatsImportHistory => 'Khôi phục từ bản sao lưu (JSON)';
+  String get trafficStatsImportHistory => 'Nhập tệp sao lưu (.json)';
 
   @override
   String get trafficStatsCopiedBackup =>
-      'Đã sao chép dữ liệu sao lưu JSON vào khay nhớ tạm';
+      'Đã xuất tệp sao lưu (gồm cài đặt theo dõi, cấu hình và lịch sử).';
 
   @override
   String trafficStatsImportedCount(int count) {
-    return 'Đã khôi phục $count bản ghi snapshot';
+    return 'Đã khôi phục cài đặt theo dõi và $count bản ghi lịch sử.';
   }
 
   @override
@@ -4528,7 +4528,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsSelectSub => 'Chọn cấu hình';
 
   @override
-  String get trafficStatsLatestDiff => 'So với lần cập nhật trước';
+  String get trafficStatsLatestDiff => 'So với lần trước';
 
   @override
   String get trafficStatsInitialBaseline =>
@@ -4629,7 +4629,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsWmUnknown => 'Không xác định';
 
   @override
-  String get trafficStatsLastWorkerRun => 'Worker chạy gần nhất';
+  String get trafficStatsLastWorkerRun => 'Worker gần nhất';
 
   @override
   String get trafficStatsLastHttpSuccess => 'HTTP thành công';
@@ -4638,7 +4638,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsLastAttempt => 'Lần thử gần nhất';
 
   @override
-  String get trafficStatsDataRefreshed => 'Dữ liệu thống kê';
+  String get trafficStatsDataRefreshed => 'Dữ liệu bảng';
 
   @override
   String get trafficStatsNextRunLabel => 'Dự kiến chạy tiếp theo';
@@ -4682,7 +4682,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsLogsFilterAll => 'Tất cả';
 
   @override
-  String get trafficStatsLogsFilterSuccess => 'Thành công';
+  String get trafficStatsLogsFilterSuccess => 'OK';
 
   @override
   String get trafficStatsLogsFilterWarning => 'Cảnh báo';
@@ -4728,4 +4728,35 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trafficStatsLogDetailsField => 'Chi tiết kỹ thuật';
+
+  @override
+  String get trafficStatsLogRetention => 'Lưu đệm nhật ký đồng bộ';
+
+  @override
+  String get trafficStatsLogRetentionDesc =>
+      'Tự động xóa nhật ký cũ khỏi bộ nhớ đệm sau thời gian này.';
+
+  @override
+  String get trafficStatsCustomLogRetention =>
+      'Tùy chỉnh thời gian giữ log (giờ)';
+
+  @override
+  String trafficStatsHoursUnit(Object count) {
+    return '$count giờ';
+  }
+
+  @override
+  String get trafficStatsInvalidHours => 'Phải từ 1 giờ trở lên';
+
+  @override
+  String get trafficStatsNotifyAutoSync => 'Thông báo đẩy khi tự đồng bộ';
+
+  @override
+  String get trafficStatsNotifyAutoSyncDesc =>
+      'Gửi thông báo thay đổi dung lượng so với lần trước cho cấu hình này.';
+
+  @override
+  String trafficStatsLinkSelectedCount(Object count) {
+    return 'Liên kết đã chọn ($count)';
+  }
 }

@@ -18,6 +18,7 @@ data class WorkerSubConfig(
     val dayStartMinuteOverride: Int? = null,
     val lastAttemptAtMs: Long? = null,
     val lastSuccessAtMs: Long? = null,
+    val notifyOnAutoSync: Boolean = false,
 )
 
 data class WorkerConfigPayload(
@@ -25,6 +26,9 @@ data class WorkerConfigPayload(
     val defaultIntervalMinutes: Int = 60,
     val tzOffsetMinutes: Int = StatsTimeMath.DEFAULT_TZ_OFFSET_MINUTES,
     val dayStartMinute: Int = StatsTimeMath.DEFAULT_DAY_START_MINUTE,
+    val syncLogRetentionHours: Int = 168,
+    val unitSystem: String = "binary1024",
+    val displayMode: String = "hybrid",
     val defaultUserAgent: String? = null,
     val localProxyPort: Int? = null,
     val subscriptions: List<WorkerSubConfig> = emptyList(),
@@ -122,16 +126,19 @@ data class PendingSnapshotRecord(
     )
 }
 
-class StatsWorkerStore(private val baseDir: File) {
-    constructor(context: Context) : this(context.filesDir)
+class StatsWorkerStore(
+    private val baseDir: File,
+    private val logDir: File = baseDir,
+) {
+    constructor(context: Context) : this(baseDir = context.filesDir, logDir = context.cacheDir)
 
     private val configFile = File(baseDir, CONFIG_FILE_NAME)
     private val stateFile = File(baseDir, STATE_FILE_NAME)
     private val runtimeFile = File(baseDir, RUNTIME_FILE_NAME)
     private val pendingFile = File(baseDir, PENDING_FILE_NAME)
     private val inflightFile = File(baseDir, INFLIGHT_FILE_NAME)
-    private val logFile = File(baseDir, SYNC_LOGS_FILE_NAME)
-    private val logInflightFile = File(baseDir, SYNC_LOGS_INFLIGHT_FILE_NAME)
+    private val logFile = File(logDir, SYNC_LOGS_FILE_NAME)
+    private val logInflightFile = File(logDir, SYNC_LOGS_INFLIGHT_FILE_NAME)
 
     fun writeConfig(config: WorkerConfigPayload) {
         synchronized(storeLock) {
@@ -350,7 +357,7 @@ class StatsWorkerStore(private val baseDir: File) {
     fun appendLog(record: SyncLogRecord, secretUrl: String? = null) {
         runCatching {
             synchronized(storeLock) {
-                baseDir.mkdirs()
+                logDir.mkdirs()
                 val safeMsg = StatsHeaderParser.sanitizeErrorMessage(
                     record.message,
                     secretUrl = secretUrl,
@@ -368,31 +375,35 @@ class StatsWorkerStore(private val baseDir: File) {
                     details = safeDetails,
                 )
                 logFile.appendText(gson.toJson(sanitized) + "\n", Charsets.UTF_8)
-                trimLogsIfNeededLocked()
+                trimLogsIfNeededLocked(record.timestampMs)
             }
         }
     }
 
-    fun readLogs(): List<Map<String, Any?>> = synchronized(storeLock) {
+    fun readLogs(nowMs: Long = System.currentTimeMillis()): List<Map<String, Any?>> = synchronized(storeLock) {
+        val retentionMs = readRetentionHoursLocked() * 3_600_000L
+        val cutoffMs = nowMs - retentionMs
         val all = mutableListOf<SyncLogRecord>()
         for (file in listOf(logInflightFile, logFile)) {
             if (!file.exists()) continue
             val lines = runCatching { file.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
             for (line in lines) {
                 if (line.isBlank()) continue
-                runCatching { gson.fromJson(line, SyncLogRecord::class.java) }
-                    .getOrNull()
-                    ?.let(all::add)
+                val rec = runCatching { gson.fromJson(line, SyncLogRecord::class.java) }.getOrNull() ?: continue
+                if (rec.timestampMs >= cutoffMs) {
+                    all.add(rec)
+                }
             }
         }
         return@synchronized all.sortedBy { it.timestampMs }.map { it.toChannelMap() }
     }
 
-    fun takeLogs(): List<Map<String, Any?>> = synchronized(storeLock) {
+    fun takeLogs(nowMs: Long = System.currentTimeMillis()): List<Map<String, Any?>> = synchronized(storeLock) {
         drainJsonlIntoInflight(logFile, logInflightFile)
         if (!logInflightFile.exists()) {
             return@synchronized emptyList()
         }
+        val cutoffMs = nowMs - readRetentionHoursLocked() * 3_600_000L
         val records = mutableListOf<Map<String, Any?>>()
         val lines = runCatching { logInflightFile.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
         for (line in lines) {
@@ -400,7 +411,9 @@ class StatsWorkerStore(private val baseDir: File) {
             val parsed = runCatching {
                 gson.fromJson(line, SyncLogRecord::class.java)
             }.getOrNull() ?: continue
-            records.add(parsed.toChannelMap())
+            if (parsed.timestampMs >= cutoffMs) {
+                records.add(parsed.toChannelMap())
+            }
         }
         return@synchronized records
     }
@@ -422,16 +435,34 @@ class StatsWorkerStore(private val baseDir: File) {
         }
     }
 
-    private fun trimLogsIfNeededLocked() {
+    private fun readRetentionHoursLocked(): Long {
+        val cfg = if (!configFile.exists()) {
+            null
+        } else {
+            runCatching {
+                gson.fromJson(configFile.readText(Charsets.UTF_8), WorkerConfigPayload::class.java)
+            }.getOrNull()
+        }
+        return (cfg?.syncLogRetentionHours ?: 168).coerceAtLeast(1).toLong()
+    }
+
+    private fun trimLogsIfNeededLocked(nowMs: Long = System.currentTimeMillis()) {
         if (!logFile.exists()) return
+        val cutoffMs = nowMs - readRetentionHoursLocked() * 3_600_000L
         val length = logFile.length()
         val lines = runCatching { logFile.readLines(Charsets.UTF_8) }
             .getOrDefault(emptyList())
             .filter { it.isNotBlank() }
-        if (lines.size <= MAX_LOG_ENTRIES && length <= MAX_LOG_BYTES) {
+        val filtered = lines.filter { line ->
+            val ts = runCatching {
+                gson.fromJson(line, SyncLogRecord::class.java)?.timestampMs
+            }.getOrNull()
+            ts == null || ts >= cutoffMs
+        }
+        if (filtered.size == lines.size && filtered.size <= MAX_LOG_ENTRIES && length <= MAX_LOG_BYTES) {
             return
         }
-        val keep = lines.takeLast(TRIM_TARGET_ENTRIES)
+        val keep = filtered.takeLast(TRIM_TARGET_ENTRIES)
         atomicWriteText(logFile, if (keep.isEmpty()) "" else keep.joinToString("\n") + "\n")
     }
 
