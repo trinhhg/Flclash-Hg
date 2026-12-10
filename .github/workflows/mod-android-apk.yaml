@@ -229,6 +229,6 @@ jobs:
         with:
           tag_name: "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('beta-{0}', github.run_number) }}"
           name: "${{ startsWith(github.ref, 'refs/tags/v') && format('Flclash Hg {0}', github.ref_name) || format('Flclash Hg Beta {0}', github.run_number) }}"
-          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') || contains(github.ref_name, '-') }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') || contains(github.ref_name, '-pre') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') }}
           generate_release_notes: true
           files: ./dist/*.apk

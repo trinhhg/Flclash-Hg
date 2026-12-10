@@ -1356,5 +1356,73 @@
   "trafficStatsInvalidHours": "Must be at least 1 hour",
   "trafficStatsNotifyAutoSync": "Auto-sync push notification",
   "trafficStatsNotifyAutoSyncDesc": "Send a local notification when background auto-sync records new data.",
-  "trafficStatsLinkSelectedCount": "Link selected ({count})"
+  "trafficStatsLinkSelectedCount": "Link selected ({count})",
+  "trafficStatsElapsedHours": "{hours}h",
+  "@trafficStatsElapsedHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsElapsedHoursMinutes": "{hours}h {minutes}m",
+  "@trafficStatsElapsedHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsElapsedMinutes": "{minutes} min",
+  "@trafficStatsElapsedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsElapsedUnderMinute": "Under 1 min",
+  "trafficStatsFirstSample": "Baseline",
+  "trafficStatsInitialBaseline": "Baseline recorded. Sync again or wait for the next cycle to measure growth.",
+  "trafficStatsLatestDiff": "Since last update",
+  "trafficStatsMonthlyAvg": "Monthly avg",
+  "trafficStatsPeriodSummary": "Period summary",
+  "trafficStatsSelectSub": "Select subscription",
+  "trafficStatsSyncFailedBanner": "Sync failed: {reason}",
+  "@trafficStatsSyncFailedBanner": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsSyncSuccessDelta": "Synced ({delta})",
+  "@trafficStatsSyncSuccessDelta": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsSyncSuccessNoChange": "Synced (no new usage)",
+  "trafficStatsThisMonth": "This month: {value}",
+  "@trafficStatsThisMonth": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsThisWeek": "This week: {value}",
+  "@trafficStatsThisWeek": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsWeeklyAvg": "Weekly avg"
 }

@@ -380,9 +380,8 @@ class StatsWorkerStore(
         }
     }
 
-    fun readLogs(nowMs: Long = System.currentTimeMillis()): List<Map<String, Any?>> = synchronized(storeLock) {
-        val retentionMs = readRetentionHoursLocked() * 3_600_000L
-        val cutoffMs = nowMs - retentionMs
+    fun readLogs(nowMs: Long? = null): List<Map<String, Any?>> = synchronized(storeLock) {
+        val cutoffMs = nowMs?.let { it - readRetentionHoursLocked() * 3_600_000L }
         val all = mutableListOf<SyncLogRecord>()
         for (file in listOf(logInflightFile, logFile)) {
             if (!file.exists()) continue
@@ -390,7 +389,7 @@ class StatsWorkerStore(
             for (line in lines) {
                 if (line.isBlank()) continue
                 val rec = runCatching { gson.fromJson(line, SyncLogRecord::class.java) }.getOrNull() ?: continue
-                if (rec.timestampMs >= cutoffMs) {
+                if (cutoffMs == null || rec.timestampMs >= cutoffMs) {
                     all.add(rec)
                 }
             }
@@ -398,12 +397,12 @@ class StatsWorkerStore(
         return@synchronized all.sortedBy { it.timestampMs }.map { it.toChannelMap() }
     }
 
-    fun takeLogs(nowMs: Long = System.currentTimeMillis()): List<Map<String, Any?>> = synchronized(storeLock) {
+    fun takeLogs(nowMs: Long? = null): List<Map<String, Any?>> = synchronized(storeLock) {
         drainJsonlIntoInflight(logFile, logInflightFile)
         if (!logInflightFile.exists()) {
             return@synchronized emptyList()
         }
-        val cutoffMs = nowMs - readRetentionHoursLocked() * 3_600_000L
+        val cutoffMs = nowMs?.let { it - readRetentionHoursLocked() * 3_600_000L }
         val records = mutableListOf<Map<String, Any?>>()
         val lines = runCatching { logInflightFile.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
         for (line in lines) {
@@ -411,7 +410,7 @@ class StatsWorkerStore(
             val parsed = runCatching {
                 gson.fromJson(line, SyncLogRecord::class.java)
             }.getOrNull() ?: continue
-            if (parsed.timestampMs >= cutoffMs) {
+            if (cutoffMs == null || parsed.timestampMs >= cutoffMs) {
                 records.add(parsed.toChannelMap())
             }
         }

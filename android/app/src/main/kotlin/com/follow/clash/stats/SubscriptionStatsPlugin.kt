@@ -209,7 +209,7 @@ class SubscriptionStatsPlugin :
             "takeSyncLogs" -> {
                 GlobalState.launch(Dispatchers.IO) {
                     runCatching {
-                        StatsWorkerStore(context).takeLogs()
+                        StatsWorkerStore(context).takeLogs(nowMs = System.currentTimeMillis())
                     }.onSuccess { logs ->
                         mainHandler.post { result.success(logs) }
                     }.onFailure { err ->

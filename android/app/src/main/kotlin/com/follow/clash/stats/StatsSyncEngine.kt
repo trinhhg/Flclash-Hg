@@ -493,10 +493,10 @@ object StatsSyncEngine {
                     )
                 }
 
-                val newUp = parsed?.uploadBytes
-                val newDown = parsed?.downloadBytes
-                val newTotal = parsed?.totalBytes
-                val newExpire = parsed?.expireEpochSec
+                val newUp = parsed.uploadBytes
+                val newDown = parsed.downloadBytes
+                val newTotal = parsed.totalBytes
+                val newExpire = parsed.expireEpochSec
                 val prevUp = prevState?.lastUploadBytes
                 val prevDown = prevState?.lastDownloadBytes
                 val prevSuccessMs = store.getEffectiveLastSuccessMs(sub)
@@ -561,7 +561,7 @@ object StatsSyncEngine {
                     triggerSource = triggerSource,
                     status = result.status,
                     httpStatus = result.httpStatus,
-                    rawHeader = parsed?.rawHeader,
+                    rawHeader = parsed.rawHeader,
                     uploadBytes = newUp,
                     downloadBytes = newDown,
                     totalBytes = newTotal,

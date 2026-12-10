@@ -475,10 +475,9 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
                       l10n.trafficStatsLogsTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: DashboardText.cardTitle(context).copyWith(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: DashboardText.cardTitle(
+                        context,
+                      ).copyWith(color: scheme.onSurface),
                     ),
                     Text(
                       l10n.trafficStatsLogsCount(widget.logs.length),
