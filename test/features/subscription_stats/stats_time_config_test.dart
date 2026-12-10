@@ -146,5 +146,50 @@ void main() {
         '3 GB/h',
       );
     });
+
+    test('respects auto, gbOnly, and hybrid TrafficDisplayMode', () {
+      const oneGib = 1024 * 1024 * 1024;
+      const twoPointFiveTib = 2560 * oneGib;
+      const tenTib = 10 * 1024 * oneGib;
+
+      expect(
+        TrafficFormatter.formatBytes(
+          twoPointFiveTib,
+          displayMode: TrafficDisplayMode.auto,
+        ),
+        '2.5 TB',
+      );
+      expect(
+        TrafficFormatter.formatBytes(
+          twoPointFiveTib,
+          displayMode: TrafficDisplayMode.gbOnly,
+          isQuotaTotal: true,
+        ),
+        '2560 GB',
+      );
+      expect(
+        TrafficFormatter.formatBytes(
+          twoPointFiveTib,
+          displayMode: TrafficDisplayMode.hybrid,
+          isQuotaTotal: false,
+        ),
+        '2560 GB',
+      );
+      expect(
+        TrafficFormatter.formatBytes(
+          tenTib,
+          displayMode: TrafficDisplayMode.hybrid,
+          isQuotaTotal: true,
+        ),
+        '10 TB',
+      );
+      expect(
+        TrafficFormatter.formatSignedBytes(
+          twoPointFiveTib,
+          displayMode: TrafficDisplayMode.hybrid,
+        ),
+        '+2560 GB',
+      );
+    });
   });
 }

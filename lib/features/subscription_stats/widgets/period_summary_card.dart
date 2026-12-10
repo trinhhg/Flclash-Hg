@@ -17,10 +17,12 @@ class PeriodSummaryCard extends StatefulWidget {
     super.key,
     required this.report,
     required this.unitSystem,
+    this.displayMode = TrafficDisplayMode.auto,
   });
 
   final TrafficReport report;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
 
   @override
   State<PeriodSummaryCard> createState() => _PeriodSummaryCardState();
@@ -105,6 +107,7 @@ class _PeriodSummaryCardState extends State<PeriodSummaryCard> {
                     TrafficFormatter.formatBytes(
                       currentWeekBytes,
                       unitSystem: widget.unitSystem,
+                      displayMode: widget.displayMode,
                     ),
                   ),
                   colors: colors,
@@ -121,6 +124,7 @@ class _PeriodSummaryCardState extends State<PeriodSummaryCard> {
                     TrafficFormatter.formatBytes(
                       currentMonthBytes,
                       unitSystem: widget.unitSystem,
+                      displayMode: widget.displayMode,
                     ),
                   ),
                   colors: colors,
@@ -150,6 +154,7 @@ class _PeriodSummaryCardState extends State<PeriodSummaryCard> {
             _PeriodSummaryRow(
               row: rows[i],
               unitSystem: widget.unitSystem,
+              displayMode: widget.displayMode,
               colors: colors,
             ),
           ],
@@ -190,14 +195,20 @@ class _AverageKpiTile extends StatelessWidget {
             style: DashboardText.cardTitle(context),
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.figure(
-              context,
-              AppTextStyle.title3,
-              color: context.colorScheme.primary,
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: DashboardText.figure(
+                  context,
+                  AppTextStyle.title3,
+                  color: context.colorScheme.primary,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -217,11 +228,13 @@ class _PeriodSummaryRow extends StatelessWidget {
   const _PeriodSummaryRow({
     required this.row,
     required this.unitSystem,
+    required this.displayMode,
     required this.colors,
   });
 
   final _PeriodRowData row;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
   final DashboardColors colors;
 
   @override
@@ -266,8 +279,8 @@ class _PeriodSummaryRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '↑ ${TrafficFormatter.formatBytes(row.uploadBytes, unitSystem: unitSystem)}  ·  '
-                  '↓ ${TrafficFormatter.formatBytes(row.downloadBytes, unitSystem: unitSystem)}',
+                  '↑ ${TrafficFormatter.formatBytes(row.uploadBytes, unitSystem: unitSystem, displayMode: displayMode)}  ·  '
+                  '↓ ${TrafficFormatter.formatBytes(row.downloadBytes, unitSystem: unitSystem, displayMode: displayMode)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: DashboardText.label(context),
@@ -279,12 +292,18 @@ class _PeriodSummaryRow extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                TrafficFormatter.formatBytes(
-                  row.totalBytes,
-                  unitSystem: unitSystem,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  TrafficFormatter.formatBytes(
+                    row.totalBytes,
+                    unitSystem: unitSystem,
+                    displayMode: displayMode,
+                  ),
+                  maxLines: 1,
+                  style: DashboardText.figure(context, AppTextStyle.headline),
                 ),
-                style: DashboardText.figure(context, AppTextStyle.headline),
               ),
               const SizedBox(height: 2),
               Text(

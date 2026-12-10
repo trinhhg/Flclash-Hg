@@ -4318,4 +4318,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trafficStatsFirstSample => '基准';
+
+  @override
+  String get trafficStatsDisplayMode => '显示单位模式';
+
+  @override
+  String get trafficStatsDisplayModeDesc => '选择全部以 GB 显示或仅总配额保留 TB (Hybrid)';
+
+  @override
+  String get trafficStatsDisplayModeAuto => '自动';
+
+  @override
+  String get trafficStatsDisplayModeGbOnly => '仅 GB';
+
+  @override
+  String get trafficStatsDisplayModeHybrid => 'Hybrid';
 }

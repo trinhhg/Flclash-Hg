@@ -51,43 +51,43 @@ class AppLocalizationsVi extends AppLocalizations {
   String get outboundMode => 'Chế độ định tuyến';
 
   @override
-  String get serviceStatus => 'Service status';
+  String get serviceStatus => 'Trạng thái dịch vụ';
 
   @override
-  String get serviceRestricted => 'Access restricted';
+  String get serviceRestricted => 'Bị hạn chế truy cập';
 
   @override
-  String get serviceAvailable => 'Available';
+  String get serviceAvailable => 'Khả dụng';
 
   @override
-  String get serviceUnavailable => 'Unavailable';
+  String get serviceUnavailable => 'Không khả dụng';
 
   @override
-  String get serviceFailed => 'Check failed';
+  String get serviceFailed => 'Kiểm tra thất bại';
 
   @override
-  String get serviceDisallowedIsp => 'Disallowed ISP';
+  String get serviceDisallowedIsp => 'ISP không được hỗ trợ';
 
   @override
-  String get serviceBlocked => 'Blocked';
+  String get serviceBlocked => 'Đã bị chặn';
 
   @override
-  String get serviceUnsupportedRegion => 'Region not supported';
+  String get serviceUnsupportedRegion => 'Khu vực không được hỗ trợ';
 
   @override
-  String get serviceOriginalsOnly => 'Originals only';
+  String get serviceOriginalsOnly => 'Chỉ nội dung gốc';
 
   @override
-  String get serviceComingSoon => 'Coming soon';
+  String get serviceComingSoon => 'Sắp ra mắt';
 
   @override
-  String get servicePending => 'Not checked';
+  String get servicePending => 'Chưa kiểm tra';
 
   @override
-  String get serviceManage => 'Manage services';
+  String get serviceManage => 'Quản lý dịch vụ';
 
   @override
-  String get serviceCheckAll => 'Check all';
+  String get serviceCheckAll => 'Kiểm tra tất cả';
 
   @override
   String get upload => 'Tải lên';
@@ -105,7 +105,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get expireTime => 'Thời điểm hết hạn';
 
   @override
-  String get nullProfileDesc => 'Add a profile to get started';
+  String get nullProfileDesc => 'Thêm cấu hình để bắt đầu';
 
   @override
   String get settings => 'Cài đặt';
@@ -150,59 +150,59 @@ class AppLocalizationsVi extends AppLocalizations {
   String get theme => 'Giao diện';
 
   @override
-  String get extend => 'Extend';
+  String get extend => 'Mở rộng';
 
   @override
-  String get runtimeConfig => 'Runtime config';
+  String get runtimeConfig => 'Cấu hình đang chạy';
 
   @override
-  String get allowLan => 'Allow LAN';
+  String get allowLan => 'Cho phép LAN';
 
   @override
   String get tun => 'TUN';
 
   @override
-  String get tunDesc => 'TUN works only in administrator mode.';
+  String get tunDesc => 'Chế độ TUN chỉ hoạt động với quyền quản trị viên.';
 
   @override
-  String get minimizeOnExit => 'Minimize on exit';
+  String get minimizeOnExit => 'Thu nhỏ khi thoát';
 
   @override
-  String get autoLaunch => 'Auto launch';
+  String get autoLaunch => 'Tự khởi chạy';
 
   @override
-  String get silentLaunch => 'Silent launch';
+  String get silentLaunch => 'Khởi chạy ẩn';
 
   @override
-  String get autoRun => 'Auto run';
+  String get autoRun => 'Tự động chạy';
 
   @override
-  String get autoRunDesc => 'Auto run starts the proxy when the app opens.';
+  String get autoRunDesc => 'Tự động bật proxy khi mở ứng dụng.';
 
   @override
   String get logcat => 'Logcat';
 
   @override
-  String get logcatDesc => 'Turning off Logcat hides the logs entry.';
+  String get logcatDesc => 'Tắt Logcat sẽ ẩn mục nhật ký.';
 
   @override
-  String get autoCheckUpdate => 'Auto check for updates';
+  String get autoCheckUpdate => 'Tự động kiểm tra cập nhật';
 
   @override
-  String get updateChannel => 'Update channel';
+  String get updateChannel => 'Kênh cập nhật';
 
   @override
-  String get updateChannelStable => 'Stable';
+  String get updateChannelStable => 'Ổn định';
 
   @override
-  String get updateChannelPre => 'Prerelease';
+  String get updateChannelPre => 'Thử nghiệm';
 
   @override
-  String get checkCertificate => 'Verify TLS certificates';
+  String get checkCertificate => 'Xác minh chứng chỉ TLS';
 
   @override
   String get checkCertificateDesc =>
-      'With TLS verification off, subscriptions and backups are open to man-in-the-middle attacks.';
+      'Khi tắt xác minh TLS, gói đăng ký và bản sao lưu có thể bị tấn công xen giữa (MITM).';
 
   @override
   String get accessControl => 'Kiểm soát ứng dụng';
@@ -226,13 +226,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get delete => 'Xóa';
 
   @override
-  String get seconds => 'seconds';
+  String get seconds => 'giây';
 
   @override
-  String get qrcode => 'QR code';
+  String get qrcode => 'Mã QR';
 
   @override
-  String get qrcodeDesc => 'Scan a QR code to obtain a profile';
+  String get qrcodeDesc => 'Quét mã QR để thêm cấu hình';
 
   @override
   String get url => 'URL';
@@ -247,31 +247,31 @@ class AppLocalizationsVi extends AppLocalizations {
   String get name => 'Tên';
 
   @override
-  String get profileNameNullValidationDesc => 'Please enter the profile name';
+  String get profileNameNullValidationDesc => 'Vui lòng nhập tên cấu hình';
 
   @override
   String get rename => 'Đổi tên';
 
   @override
-  String get profileUrlNullValidationDesc => 'Please enter the profile URL';
+  String get profileUrlNullValidationDesc => 'Vui lòng nhập URL cấu hình';
 
   @override
   String get profileUrlInvalidValidationDesc =>
-      'Please enter a valid profile URL';
+      'Vui lòng nhập URL cấu hình hợp lệ';
 
   @override
-  String get autoUpdate => 'Auto update';
+  String get autoUpdate => 'Tự động cập nhật';
 
   @override
-  String get autoUpdateInterval => 'Auto-update interval';
+  String get autoUpdateInterval => 'Chu kỳ tự động cập nhật';
 
   @override
   String get profileAutoUpdateIntervalNullValidationDesc =>
-      'Please enter the auto-update interval';
+      'Vui lòng nhập chu kỳ tự động cập nhật';
 
   @override
   String get profileAutoUpdateIntervalInvalidValidationDesc =>
-      'Please enter a valid interval';
+      'Vui lòng nhập chu kỳ hợp lệ';
 
   @override
   String get themeMode => 'Chế độ sáng/tối';
@@ -280,7 +280,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get themeColor => 'Màu chủ đạo';
 
   @override
-  String get preview => 'Preview';
+  String get preview => 'Xem trước';
 
   @override
   String get auto => 'Tự động';
@@ -292,357 +292,358 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dark => 'Tối';
 
   @override
-  String get importFromLink => 'Import from link';
+  String get importFromLink => 'Nhập từ liên kết';
 
   @override
-  String get sendFromPhone => 'Send from phone';
+  String get sendFromPhone => 'Gửi từ điện thoại';
 
   @override
   String get sendFromPhoneTip =>
-      'Scan the code with your phone\'s camera and paste the link on the page that opens. Both devices need to be on the same network.';
+      'Quét mã bằng camera điện thoại và dán liên kết vào trang mở ra. Hai thiết bị cần dùng chung mạng.';
 
   @override
-  String get sendFromPhoneNoNetwork =>
-      'This device is not connected to a local network';
+  String get sendFromPhoneNoNetwork => 'Thiết bị này chưa kết nối mạng nội bộ';
 
   @override
   String get sendFromPhonePermissionDenied =>
-      'Receiving a link from your phone needs the Nearby devices permission, which lets FlClash reach the local network. Turn it on in the app\'s settings.';
+      'Nhận liên kết từ điện thoại cần quyền Thiết bị ở gần để FlClash truy cập mạng nội bộ. Hãy bật quyền này trong cài đặt ứng dụng.';
 
   @override
-  String get sendFromPhonePageTitle => 'Send a link to FlClash';
+  String get sendFromPhonePageTitle => 'Gửi liên kết đến FlClash';
 
   @override
-  String get sendFromPhonePageHint => 'Subscription link or proxy share link';
+  String get sendFromPhonePageHint =>
+      'Liên kết đăng ký hoặc liên kết chia sẻ proxy';
 
   @override
-  String get send => 'Send';
+  String get send => 'Gửi';
 
   @override
   String get sendFromPhonePageSent =>
-      'Sent. Confirm the import on the other device.';
+      'Đã gửi. Hãy xác nhận nhập trên thiết bị kia.';
 
   @override
-  String get sendFromPhoneConfirmTitle => 'Import the link from your phone?';
+  String get sendFromPhoneConfirmTitle => 'Nhập liên kết từ điện thoại?';
 
   @override
   String get shareQrcodeTip =>
-      'Scan with FlClash on another device to import this profile.';
+      'Quét bằng FlClash trên thiết bị khác để nhập cấu hình này.';
 
   @override
   String get qrcodeTooLongTip =>
-      'This link is too long for a QR code. Use Copy link instead.';
+      'Liên kết quá dài cho mã QR. Hãy dùng Sao chép liên kết.';
 
   @override
   String get submit => 'Xong';
 
   @override
   String createProfileFromUrlTip(Object url) {
-    return 'Do you want to create a profile from $url?';
+    return 'Bạn có muốn tạo cấu hình từ $url không?';
   }
 
   @override
   String get create => 'Tạo';
 
   @override
-  String get pleaseUploadValidQrcode => 'Please upload a valid QR code';
+  String get pleaseUploadValidQrcode => 'Vui lòng tải lên mã QR hợp lệ';
 
   @override
-  String get blacklistMode => 'Blacklist mode';
+  String get blacklistMode => 'Chế độ danh sách đen';
 
   @override
-  String get whitelistMode => 'Whitelist mode';
+  String get whitelistMode => 'Chế độ danh sách trắng';
 
   @override
-  String get selectAll => 'Select all';
+  String get selectAll => 'Chọn tất cả';
 
   @override
-  String get cancelSelectAll => 'Deselect all';
+  String get cancelSelectAll => 'Bỏ chọn tất cả';
 
   @override
-  String get appAccessControl => 'App access control';
+  String get appAccessControl => 'Kiểm soát ứng dụng';
 
   @override
-  String get accessControlAllowDesc => 'Only selected apps go through the VPN';
+  String get accessControlAllowDesc => 'Chỉ các ứng dụng được chọn đi qua VPN';
 
   @override
   String get accessControlNotAllowDesc =>
-      'Selected apps are excluded from the VPN';
+      'Các ứng dụng được chọn sẽ đi thẳng, không qua VPN';
 
   @override
-  String get accessControlDisabledDesc => 'App access control is disabled';
+  String get accessControlDisabledDesc =>
+      'Kiểm soát truy cập ứng dụng đang tắt';
 
   @override
   String accessControlSelectedCount(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count selected',
+      other: 'Đã chọn $count',
     );
     return '$_temp0';
   }
 
   @override
-  String get port => 'Port';
+  String get port => 'Cổng';
 
   @override
-  String get logLevel => 'Log level';
+  String get logLevel => 'Mức nhật ký';
 
   @override
-  String get show => 'Show';
+  String get show => 'Hiển thị';
 
   @override
-  String get exit => 'Exit';
+  String get exit => 'Thoát';
 
   @override
-  String get systemProxy => 'System proxy';
+  String get systemProxy => 'Proxy hệ thống';
 
   @override
-  String get safeMode => 'Safe mode';
+  String get safeMode => 'Chế độ an toàn';
 
   @override
   String safeModeAppTitle(Object appName) {
-    return '$appName (Safe mode)';
+    return '$appName (Chế độ an toàn)';
   }
 
   @override
-  String get project => 'Project';
+  String get project => 'Dự án';
 
   @override
-  String get core => 'Core';
+  String get core => 'Nhân (Core)';
 
   @override
-  String get tabAnimation => 'Tab animation';
+  String get tabAnimation => 'Hiệu ứng chuyển tab';
 
   @override
   String get desc =>
-      'A multi-platform proxy client based on ClashMeta, simple and easy to use, open-source and ad-free.';
+      'Ứng dụng proxy đa nền tảng dựa trên ClashMeta, đơn giản, dễ dùng, mã nguồn mở và không quảng cáo.';
 
   @override
-  String get startVpn => 'Starting VPN…';
+  String get startVpn => 'Đang bật VPN…';
 
   @override
-  String get stopVpn => 'Stopping VPN…';
+  String get stopVpn => 'Đang tắt VPN…';
 
   @override
   String get localNetworkDeniedTip =>
-      'Local network permission denied: using the gvisor stack, LAN is unreachable.';
+      'Quyền mạng nội bộ bị từ chối: đang dùng stack gvisor, không thể truy cập LAN.';
 
   @override
-  String get compatible => 'Compatibility mode';
+  String get compatible => 'Chế độ tương thích';
 
   @override
-  String get notSelectedTip => 'The current proxy group cannot be selected';
+  String get notSelectedTip => 'Không thể chọn nhóm proxy hiện tại';
 
   @override
   String get changeProxyFailedTip =>
-      'Failed to switch proxy; the previous selection has been restored';
+      'Chuyển proxy thất bại; đã khôi phục lựa chọn trước đó';
 
   @override
   String get databaseWriteFailedTip =>
-      'Failed to save the change; it has been rolled back';
+      'Lưu thay đổi thất bại; đã hoàn tác về trạng thái trước';
 
   @override
-  String get tip => 'Tip';
+  String get tip => 'Mẹo';
 
   @override
-  String get account => 'Account';
+  String get account => 'Tài khoản';
 
   @override
-  String get backup => 'Backup';
+  String get backup => 'Sao lưu';
 
   @override
-  String get backupSuccess => 'Backup successful';
+  String get backupSuccess => 'Sao lưu thành công';
 
   @override
-  String get noInfo => 'No info';
+  String get noInfo => 'Không có thông tin';
 
   @override
-  String get pleaseBindWebDAV => 'Please bind WebDAV';
+  String get pleaseBindWebDAV => 'Vui lòng liên kết WebDAV';
 
   @override
-  String get bind => 'Bind';
+  String get bind => 'Liên kết';
 
   @override
-  String get connectivity => 'Connectivity: ';
+  String get connectivity => 'Kết nối: ';
 
   @override
-  String get webDAVConfiguration => 'WebDAV configuration';
+  String get webDAVConfiguration => 'Cấu hình WebDAV';
 
   @override
-  String get address => 'Address';
+  String get address => 'Địa chỉ';
 
   @override
-  String get addressTip => 'Please enter a valid WebDAV address';
+  String get addressTip => 'Vui lòng nhập địa chỉ WebDAV hợp lệ';
 
   @override
-  String get password => 'Password';
+  String get password => 'Mật khẩu';
 
   @override
-  String get authentication => 'Authentication';
+  String get authentication => 'Xác thực';
 
   @override
   String get authenticationSystemProxyDesc =>
-      'The system proxy is not applied while authentication is on.';
+      'Proxy hệ thống sẽ không được áp dụng khi bật xác thực.';
 
   @override
-  String get checkUpdate => 'Check for updates';
+  String get checkUpdate => 'Kiểm tra cập nhật';
 
   @override
-  String get discoverNewVersion => 'New version found';
+  String get discoverNewVersion => 'Phát hiện phiên bản mới';
 
   @override
-  String get checkUpdateError => 'The app is already up to date';
+  String get checkUpdateError => 'Ứng dụng đã ở phiên bản mới nhất';
 
   @override
-  String get goDownload => 'Download';
+  String get goDownload => 'Tải xuống';
 
   @override
-  String get unknown => 'Unknown';
+  String get unknown => 'Không rõ';
 
   @override
-  String get country => 'Region';
+  String get country => 'Khu vực';
 
   @override
-  String get search => 'Search';
+  String get search => 'Tìm kiếm';
 
   @override
-  String get allowBypass => 'Allow apps to bypass VPN';
+  String get allowBypass => 'Cho phép ứng dụng bỏ qua VPN';
 
   @override
-  String get externalController => 'External controller';
+  String get externalController => 'Bộ điều khiển ngoài';
 
   @override
   String get externalControllerDesc =>
-      'The external controller listens on port 9090.';
+      'Bộ điều khiển ngoài lắng nghe trên cổng 9090.';
 
   @override
-  String get externalControllerSecret => 'External controller secret';
+  String get externalControllerSecret => 'Mã bí mật điều khiển ngoài';
 
   @override
-  String get ipv6Desc => 'IPv6 traffic is received only while IPv6 is on.';
+  String get ipv6Desc => 'Lưu lượng IPv6 chỉ được nhận khi bật IPv6.';
 
   @override
-  String get app => 'App';
+  String get app => 'Ứng dụng';
 
   @override
-  String get general => 'General';
+  String get general => 'Cài đặt chung';
 
   @override
-  String get startupAndBackground => 'Startup and background';
+  String get startupAndBackground => 'Khởi động và chạy nền';
 
   @override
-  String get logsAndDiagnostics => 'Logs and diagnostics';
+  String get logsAndDiagnostics => 'Nhật ký và chẩn đoán';
 
   @override
   String get userAgent => 'User-Agent';
 
   @override
-  String get unifiedDelay => 'Unified delay';
+  String get unifiedDelay => 'Độ trễ thống nhất';
 
   @override
-  String get tcpConcurrent => 'TCP concurrent';
+  String get tcpConcurrent => 'Kết nối TCP đồng thời';
 
   @override
-  String get geodataLoader => 'Geo low-memory mode';
+  String get geodataLoader => 'Chế độ Geo ít bộ nhớ';
 
   @override
   String get requests => 'Kết nối';
 
   @override
-  String get recentRequests => 'Recent requests';
+  String get recentRequests => 'Yêu cầu gần đây';
 
   @override
-  String get alwaysFindProcess => 'Always find process';
+  String get alwaysFindProcess => 'Luôn tìm tiến trình';
 
   @override
-  String get init => 'Init';
+  String get init => 'Khởi tạo';
 
   @override
   String get infiniteTime => 'Không thời hạn';
 
   @override
-  String get connections => 'Connections';
+  String get connections => 'Kết nối';
 
   @override
-  String get liveConnections => 'Live connections';
+  String get liveConnections => 'Kết nối đang hoạt động';
 
   @override
-  String get speed => 'Speed';
+  String get speed => 'Tốc độ';
 
   @override
-  String get closeActiveConnections => 'Close all active connections';
+  String get closeActiveConnections => 'Đóng tất cả kết nối đang hoạt động';
 
   @override
   String closeActiveConnectionsTip(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count active connections will close.',
-      one: '1 active connection will close.',
+      other: '$count kết nối đang hoạt động sẽ bị đóng.',
+      one: '1 kết nối đang hoạt động sẽ bị đóng.',
     );
-    return '$_temp0 Apps using them reconnect on their own, though downloads and calls in progress may drop.';
+    return '$_temp0 Các ứng dụng sẽ tự kết nối lại, nhưng tải xuống hoặc cuộc gọi đang diễn ra có thể bị ngắt.';
   }
 
   @override
-  String get connectionsAll => 'All';
+  String get connectionsAll => 'Tất cả';
 
   @override
-  String get connectionsActive => 'Active';
+  String get connectionsActive => 'Đang mở';
 
   @override
-  String get connectionsFailed => 'Failed';
+  String get connectionsFailed => 'Thất bại';
 
   @override
-  String get connectionsDecrypted => 'Decrypted';
+  String get connectionsDecrypted => 'Đã giải mã';
 
   @override
-  String get connectionRuleGlobal => 'Global mode';
+  String get connectionRuleGlobal => 'Chế độ Toàn cục';
 
   @override
-  String get connectionRuleNone => 'No rule';
+  String get connectionRuleNone => 'Không khớp quy tắc';
 
   @override
-  String get failureRefused => 'Refused';
+  String get failureRefused => 'Bị từ chối';
 
   @override
-  String get failureUnreachable => 'Unreachable';
+  String get failureUnreachable => 'Không thể kết nối';
 
   @override
-  String get failureDns => 'DNS failed';
+  String get failureDns => 'Lỗi DNS';
 
   @override
-  String get dnsNoSuchDomain => 'No such domain';
+  String get dnsNoSuchDomain => 'Tên miền không tồn tại';
 
   @override
-  String get dnsServerFailure => 'The upstream failed';
+  String get dnsServerFailure => 'Máy chủ DNS đích lỗi';
 
   @override
-  String get dnsRefused => 'Refused by the upstream';
+  String get dnsRefused => 'Bị máy chủ DNS từ chối';
 
   @override
-  String get dnsTimedOut => 'Query timed out';
+  String get dnsTimedOut => 'Truy vấn quá hạn';
 
   @override
-  String get dnsBlockedByRule => 'Blocked by a rule';
+  String get dnsBlockedByRule => 'Bị chặn bởi quy tắc';
 
   @override
-  String get failureHandshake => 'Handshake failed';
+  String get failureHandshake => 'Bắt tay thất bại';
 
   @override
-  String get failureOther => 'Other error';
+  String get failureOther => 'Lỗi khác';
 
   @override
-  String get connectionClosed => 'Closed';
+  String get connectionClosed => 'Đã đóng';
 
   @override
-  String get timeline => 'Timeline';
+  String get timeline => 'Dòng thời gian';
 
   @override
-  String get connectionInfo => 'Info';
+  String get connectionInfo => 'Thông tin';
 
   @override
-  String get decryption => 'Decryption';
+  String get decryption => 'Giải mã';
 
   @override
   String connectionRuleIndex(Object number) {
@@ -650,135 +651,135 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get handshake => 'Handshake';
+  String get handshake => 'Bắt tay';
 
   @override
-  String get now => 'Now';
+  String get now => 'Hiện tại';
 
   @override
-  String get mitmCertificateRefused => 'Certificate refused';
+  String get mitmCertificateRefused => 'Chứng chỉ bị từ chối';
 
   @override
-  String get connectionEndLocal => 'Closed locally';
+  String get connectionEndLocal => 'Đóng từ phía cục bộ';
 
   @override
-  String get connectionEndRemote => 'Closed by the remote';
+  String get connectionEndRemote => 'Đóng từ máy chủ đích';
 
   @override
-  String get connectionEndFinished => 'Finished';
+  String get connectionEndFinished => 'Đã hoàn tất';
 
   @override
-  String get connectionEndReset => 'Reset';
+  String get connectionEndReset => 'Bị đặt lại';
 
   @override
-  String get connectionEndCore => 'Closed by the Core';
+  String get connectionEndCore => 'Đóng bởi Core';
 
   @override
-  String get fakeIpMapping => 'fake-ip mapping';
+  String get fakeIpMapping => 'Ánh xạ fake-ip';
 
   @override
-  String get dnsFromHosts => 'From hosts';
+  String get dnsFromHosts => 'Từ Hosts';
 
   @override
-  String get condition => 'Condition';
+  String get condition => 'Điều kiện';
 
   @override
-  String get addCondition => 'Add condition';
+  String get addCondition => 'Thêm điều kiện';
 
   @override
-  String get conditionField => 'Field';
+  String get conditionField => 'Trường';
 
   @override
-  String get conditionContains => 'Contains';
+  String get conditionContains => 'Chứa';
 
   @override
-  String get conditionEquals => 'Equals';
+  String get conditionEquals => 'Bằng';
 
   @override
   String get conditionTip =>
-      'Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.';
+      'Nhiều điều kiện trên cùng một trường khớp theo HOẶC, khác trường khớp theo VÀ. Ô tìm kiếm dùng cú pháp tương tự, ví dụ: host:github.com -app:chrome.';
 
   @override
-  String get conditionNotContains => 'Excludes';
+  String get conditionNotContains => 'Không chứa';
 
   @override
-  String get conditionNotEquals => 'Not equal';
+  String get conditionNotEquals => 'Khác';
 
   @override
-  String get editCondition => 'Edit condition';
+  String get editCondition => 'Sửa điều kiện';
 
   @override
   String conditionValuesIn(String field) {
-    return '$field in the list';
+    return '$field trong danh sách';
   }
 
   @override
   String conditionShows(String count) {
-    return 'Connections shown: $count';
+    return 'Kết nối đang hiển thị: $count';
   }
 
   @override
-  String get conditionRows => 'Any in a row, every row';
+  String get conditionRows => 'Khớp bất kỳ trong hàng, mọi hàng đều đúng';
 
   @override
-  String get clearAll => 'Clear all';
+  String get clearAll => 'Xóa tất cả';
 
   @override
-  String get conditionOr => 'or';
+  String get conditionOr => 'hoặc';
 
   @override
-  String get selectConnection => 'Select a connection';
+  String get selectConnection => 'Chọn một kết nối';
 
   @override
   String get selectConnectionHint =>
-      'Its timeline, HTTP requests and connection details appear here';
+      'Dòng thời gian, yêu cầu HTTP và chi tiết kết nối sẽ hiển thị tại đây';
 
   @override
-  String get selectDnsQuery => 'Select a query';
+  String get selectDnsQuery => 'Chọn một truy vấn';
 
   @override
   String get selectDnsQueryHint =>
-      'Its answers, upstream and related connections appear here';
+      'Kết quả trả lời, máy chủ đích và kết nối liên quan sẽ hiển thị tại đây';
 
   @override
-  String get relatedConnections => 'Related connections';
+  String get relatedConnections => 'Kết nối liên quan';
 
   @override
-  String get upstream => 'Upstream';
+  String get upstream => 'Máy chủ đích';
 
   @override
-  String get dnsQueryFields => 'Query';
+  String get dnsQueryFields => 'Truy vấn';
 
   @override
   String dnsQueryAskedBy(String initiator) {
-    return 'Asked by $initiator';
+    return 'Truy vấn từ $initiator';
   }
 
   @override
   String get dnsConditionTip =>
-      'Conditions on one field match any of them, on different fields all.';
+      'Nhiều điều kiện trên cùng một trường khớp theo HOẶC, khác trường khớp theo VÀ.';
 
   @override
   String dnsConditionValuesIn(String field) {
-    return '$field in the list';
+    return '$field trong danh sách';
   }
 
   @override
   String dnsConditionShows(String count) {
-    return 'Queries shown: $count';
+    return 'Truy vấn đang hiển thị: $count';
   }
 
   @override
-  String get connectionPath => 'Path';
+  String get connectionPath => 'Đường dẫn';
 
   @override
-  String get processPath => 'Process path';
+  String get processPath => 'Đường dẫn tiến trình';
 
   @override
-  String get proxyNode => 'Node';
+  String get proxyNode => 'Máy chủ nút';
 
   @override
-  String get closingTime => 'Closed at';
+  String get closingTime => 'Đóng lúc';
 
   @override
   String processUid(int uid) {
@@ -786,1143 +787,1147 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get onlyThisApp => 'Only this app';
+  String get onlyThisApp => 'Chỉ ứng dụng này';
 
   @override
-  String get onlyThisDomain => 'Only this domain';
+  String get onlyThisDomain => 'Chỉ tên miền này';
 
   @override
-  String get hideThisHost => 'Hide this host';
+  String get hideThisHost => 'Ẩn máy chủ này';
 
   @override
-  String get copySummary => 'Copy summary';
+  String get copySummary => 'Sao chép tóm tắt';
 
   @override
-  String get copyDomain => 'Copy domain';
+  String get copyDomain => 'Sao chép tên miền';
 
   @override
-  String get copyAnswers => 'Copy answers';
+  String get copyAnswers => 'Sao chép kết quả';
 
   @override
-  String get viewHttp => 'View HTTP';
+  String get viewHttp => 'Xem HTTP';
 
   @override
-  String get inbound => 'Inbound';
+  String get inbound => 'Đầu vào (Inbound)';
 
   @override
-  String get intranetIP => 'Intranet IP';
+  String get intranetIP => 'IP nội bộ';
 
   @override
-  String get view => 'View';
+  String get view => 'Chế độ xem';
 
   @override
-  String get cut => 'Cut';
+  String get cut => 'Cắt';
 
   @override
-  String get copy => 'Copy';
+  String get copy => 'Sao chép';
 
   @override
   String get clipboardWriteFailed =>
-      'Couldn\'t copy to the clipboard. The selection may be too large';
+      'Không thể sao chép vào bộ nhớ tạm. Vùng chọn có thể quá lớn';
 
   @override
-  String get paste => 'Paste';
+  String get paste => 'Dán';
 
   @override
-  String get testUrl => 'Test URL';
+  String get testUrl => 'URL kiểm tra';
 
   @override
-  String get delayTestTimeout => 'Delay test timeout';
+  String get delayTestTimeout => 'Thời gian chờ đo độ trễ';
 
   @override
-  String get sync => 'Sync';
+  String get sync => 'Đồng bộ';
 
   @override
-  String get exclude => 'Hide from recent tasks';
+  String get exclude => 'Ẩn khỏi đa nhiệm';
 
   @override
-  String get compact => 'Compact';
+  String get compact => 'Thu gọn';
 
   @override
-  String get tab => 'Tab';
+  String get tab => 'Thẻ (Tab)';
 
   @override
-  String get list => 'List';
+  String get list => 'Danh sách';
 
   @override
-  String get delay => 'Delay';
+  String get delay => 'Độ trễ';
 
   @override
-  String get style => 'Style';
+  String get style => 'Kiểu dáng';
 
   @override
-  String get size => 'Size';
+  String get size => 'Kích thước';
 
   @override
-  String get sort => 'Sort';
+  String get sort => 'Sắp xếp';
 
   @override
-  String get columns => 'Columns';
+  String get columns => 'Số cột';
 
   @override
-  String get proxyGroup => 'Proxy group';
+  String get proxyGroup => 'Nhóm proxy';
 
   @override
-  String get go => 'Go';
+  String get go => 'Đi tới';
 
   @override
-  String get externalLink => 'External link';
+  String get externalLink => 'Liên kết ngoài';
 
   @override
-  String get otherContributors => 'Other contributors';
+  String get otherContributors => 'Người đóng góp khác';
 
   @override
-  String get appIconDesign => 'App icon design';
+  String get appIconDesign => 'Thiết kế biểu tượng';
 
   @override
-  String get autoCloseConnections => 'Auto close connections';
+  String get autoCloseConnections => 'Tự động đóng kết nối';
 
   @override
-  String get onlyStatisticsProxy => 'Only count proxy traffic';
+  String get onlyStatisticsProxy => 'Chỉ thống kê lưu lượng proxy';
 
   @override
-  String get showNotificationStopAction => 'Stop button in notification';
+  String get showNotificationStopAction => 'Nút Dừng trên thông báo';
 
   @override
-  String get pureBlackMode => 'Pure black mode';
+  String get pureBlackMode => 'Chế độ đen thuần';
 
   @override
-  String get sidebar => 'Sidebar';
+  String get sidebar => 'Thanh bên';
 
   @override
-  String get backgroundBlur => 'Background blur';
+  String get backgroundBlur => 'Làm mờ nền';
 
   @override
-  String get liquidGlass => 'Liquid Glass';
+  String get liquidGlass => 'Hiệu ứng kính lỏng';
 
   @override
-  String get keepAliveIntervalDesc => 'TCP keep-alive interval';
+  String get keepAliveIntervalDesc => 'Chu kỳ giữ kết nối TCP';
 
   @override
-  String get entries => ' entries';
+  String get entries => ' mục';
 
   @override
-  String get local => 'Local';
+  String get local => 'Cục bộ';
 
   @override
-  String get remote => 'Remote';
+  String get remote => 'Từ xa';
 
   @override
-  String get mode => 'Mode';
+  String get mode => 'Chế độ';
 
   @override
-  String get time => 'Time';
+  String get time => 'Thời gian';
 
   @override
-  String get source => 'Source';
+  String get source => 'Nguồn';
 
   @override
-  String get action => 'Action';
+  String get action => 'Hành động';
 
   @override
-  String get intelligentSelected => 'Smart selection';
+  String get intelligentSelected => 'Chọn thông minh';
 
   @override
-  String get clipboardImport => 'Import from clipboard';
+  String get clipboardImport => 'Nhập từ bộ nhớ tạm';
 
   @override
   String get clipboardNoPackageNames =>
-      'No package names found in the clipboard';
+      'Không tìm thấy tên gói ứng dụng trong bộ nhớ tạm';
 
   @override
-  String get clipboardExport => 'Export to clipboard';
+  String get clipboardExport => 'Xuất ra bộ nhớ tạm';
 
   @override
-  String get layout => 'Layout';
+  String get layout => 'Bố cục';
 
   @override
-  String get tight => 'Tight';
+  String get tight => 'Sát nhau';
 
   @override
-  String get standard => 'Standard';
+  String get standard => 'Tiêu chuẩn';
 
   @override
-  String get ultra => 'Ultra';
+  String get ultra => 'Cực đại';
 
   @override
-  String get loose => 'Loose';
+  String get loose => 'Thoáng';
 
   @override
-  String get profilesSort => 'Sort profiles';
+  String get profilesSort => 'Sắp xếp cấu hình';
 
   @override
-  String get start => 'Start';
+  String get start => 'Bắt đầu';
 
   @override
-  String get runTime => 'Run time';
+  String get runTime => 'Thời gian chạy';
 
   @override
-  String get stop => 'Stop';
+  String get stop => 'Dừng';
 
   @override
-  String get key => 'Key';
+  String get key => 'Khóa';
 
   @override
-  String get value => 'Value';
+  String get value => 'Giá trị';
 
   @override
-  String get options => 'Options';
+  String get options => 'Tùy chọn';
 
   @override
-  String get enabled => 'Enabled';
+  String get enabled => 'Đã bật';
 
   @override
-  String get disabled => 'Disabled';
+  String get disabled => 'Đã tắt';
 
   @override
-  String get loopback => 'UWP loopback exemption';
+  String get loopback => 'Miễn trừ loopback UWP';
 
   @override
-  String get providers => 'External resources';
+  String get providers => 'Tài nguyên ngoài';
 
   @override
-  String get proxyProviders => 'Proxy providers';
+  String get proxyProviders => 'Nguồn proxy';
 
   @override
-  String get ruleProviders => 'Rule providers';
+  String get ruleProviders => 'Nguồn quy tắc';
 
   @override
-  String get providerUrlTip => 'Only remote providers are supported';
+  String get providerUrlTip => 'Chỉ hỗ trợ nguồn tải từ URL từ xa';
 
   @override
-  String get ruleSetEmptyTip => 'The rule set has no usable entries';
+  String get ruleSetEmptyTip => 'Tập quy tắc không có mục nào dùng được';
 
   @override
   String get ruleSetMixedTip =>
-      'The rule set mixes domains and IP ranges, so its type cannot be told';
+      'Tập quy tắc trộn lẫn tên miền và dải IP nên không thể nhận diện loại';
 
   @override
-  String get ruleSetInvalidTip => 'This mrs file cannot be read';
+  String get ruleSetInvalidTip => 'Không thể đọc tệp mrs này';
 
   @override
-  String get subscriptionInfo => 'Subscription info';
+  String get subscriptionInfo => 'Thông tin gói đăng ký';
 
   @override
-  String get server => 'Server';
+  String get server => 'Máy chủ';
 
   @override
-  String get ntpInterval => 'Sync interval (minutes)';
+  String get ntpInterval => 'Chu kỳ đồng bộ (phút)';
 
   @override
-  String get dialerProxy => 'Dialer proxy';
+  String get dialerProxy => 'Proxy chuyển tiếp (Dialer)';
 
   @override
-  String get writeToSystem => 'Write to system';
+  String get writeToSystem => 'Ghi vào hệ thống';
 
   @override
-  String get writeToSystemDesc => 'Write to system has no effect on Android.';
+  String get writeToSystemDesc =>
+      'Ghi vào hệ thống không có tác dụng trên Android.';
 
   @override
-  String get sniffer => 'Sniffer';
+  String get sniffer => 'Bộ phân tích gói (Sniffer)';
 
   @override
-  String get overrideDestination => 'Override destination';
+  String get overrideDestination => 'Ghi đè đích đến';
 
   @override
-  String get forceDnsMapping => 'Force DNS mapping';
+  String get forceDnsMapping => 'Ép ánh xạ DNS';
 
   @override
-  String get parsePureIp => 'Parse pure IP';
+  String get parsePureIp => 'Phân tích IP thuần';
 
   @override
-  String get forceDomain => 'Force domains';
+  String get forceDomain => 'Tên miền ép phân tích';
 
   @override
   String get forceDomainDesc =>
-      'Force domains are sniffed too; other connections that already have a domain are left alone.';
+      'Các tên miền này vẫn được sniff lại; các kết nối khác đã có tên miền sẽ được giữ nguyên.';
 
   @override
-  String get skipDomain => 'Skip domains';
+  String get skipDomain => 'Bỏ qua tên miền';
 
   @override
-  String get skipSrcAddress => 'Skip source addresses';
+  String get skipSrcAddress => 'Bỏ qua địa chỉ nguồn';
 
   @override
-  String get skipDstAddress => 'Skip destination addresses';
+  String get skipDstAddress => 'Bỏ qua địa chỉ đích';
 
   @override
-  String get sniffProtocols => 'Protocols';
+  String get sniffProtocols => 'Giao thức phân tích';
 
   @override
-  String get ports => 'Ports';
+  String get ports => 'Cổng';
 
   @override
-  String get overrideEntries => 'Override entries';
+  String get overrideEntries => 'Mục ghi đè';
 
   @override
-  String get addOverrideEntry => 'Add override entry';
+  String get addOverrideEntry => 'Thêm mục ghi đè';
 
   @override
   String get dnsOverrideDesc =>
-      'Added entries replace the DNS of URL and file profiles.';
+      'Các mục được thêm sẽ thay thế DNS của cấu hình URL và tệp.';
 
   @override
-  String get settingEntries => 'settings';
+  String get settingEntries => 'cài đặt';
 
   @override
-  String get addSettingEntry => 'Add setting';
+  String get addSettingEntry => 'Thêm cài đặt';
 
   @override
   String get profileSettingsDesc =>
-      'Applies to this profile only; anything not added uses its default.';
+      'Chỉ áp dụng cho cấu hình này; các mục không thêm sẽ dùng mặc định.';
 
   @override
-  String get healthCheck => 'Health check';
+  String get healthCheck => 'Kiểm tra kết nối';
 
   @override
-  String get discardChanges => 'Discard the changes?';
+  String get discardChanges => 'Hủy các thay đổi?';
 
   @override
-  String get quickEdit => 'Quick edit';
+  String get quickEdit => 'Sửa nhanh';
 
   @override
-  String get status => 'Status';
+  String get status => 'Trạng thái';
 
   @override
-  String get statusDesc => 'With DNS off, the system DNS is used.';
+  String get statusDesc =>
+      'Khi tắt DNS, hệ thống sẽ dùng DNS mặc định của thiết bị.';
 
   @override
-  String get respectRules => 'Respect rules';
+  String get respectRules => 'Tuân theo quy tắc';
 
   @override
   String get respectRulesDesc =>
-      'Respect rules needs a Proxy Server Nameserver.';
+      'Tuân theo quy tắc yêu cầu cấu hình Proxy Server Nameserver.';
 
   @override
-  String get dnsMode => 'DNS mode';
+  String get dnsMode => 'Chế độ DNS';
 
   @override
-  String get fakeipRange => 'Fake-IP range';
+  String get fakeipRange => 'Dải Fake-IP';
 
   @override
-  String get fakeipFilter => 'Fake-IP filter';
+  String get fakeipFilter => 'Bộ lọc Fake-IP';
 
   @override
-  String get useHosts => 'Use hosts';
+  String get useHosts => 'Dùng Hosts';
 
   @override
-  String get useSystemHosts => 'Use system hosts';
+  String get useSystemHosts => 'Dùng Hosts hệ thống';
 
   @override
-  String get fallbackFilter => 'Fallback filter';
+  String get fallbackFilter => 'Bộ lọc Fallback';
 
   @override
-  String get domain => 'Domain';
+  String get domain => 'Tên miền';
 
   @override
-  String get listenRoutingMark => 'Listen routing mark';
+  String get listenRoutingMark => 'Routing mark lắng nghe';
 
   @override
   String get listenRoutingMarkDesc =>
-      'Listen routing mark works only on Linux.';
+      'Routing mark lắng nghe chỉ hoạt động trên Linux.';
 
   @override
-  String get ipv6Timeout => 'IPv6 timeout (ms)';
+  String get ipv6Timeout => 'Thời gian chờ IPv6 (ms)';
 
   @override
-  String get cacheAlgorithm => 'Cache algorithm';
+  String get cacheAlgorithm => 'Thuật toán bộ nhớ đệm';
 
   @override
-  String get cacheMaxSize => 'Cache size';
+  String get cacheMaxSize => 'Kích thước bộ nhớ đệm';
 
   @override
-  String get fakeipRange6 => 'Fake-IP range (IPv6)';
+  String get fakeipRange6 => 'Dải Fake-IP (IPv6)';
 
   @override
-  String get fakeipFilterMode => 'Fake-IP filter mode';
+  String get fakeipFilterMode => 'Chế độ lọc Fake-IP';
 
   @override
-  String get fakeipTtl => 'Fake-IP TTL';
+  String get fakeipTtl => 'TTL Fake-IP';
 
   @override
-  String get reset => 'Reset';
+  String get reset => 'Đặt lại';
 
   @override
-  String get actionView => 'Show/Hide';
+  String get actionView => 'Hiện/Ẩn';
 
   @override
-  String get actionStart => 'Start/Stop';
+  String get actionStart => 'Bật/Tắt';
 
   @override
-  String get actionMode => 'Switch mode';
+  String get actionMode => 'Đổi chế độ';
 
   @override
-  String get actionProxy => 'System proxy';
+  String get actionProxy => 'Proxy hệ thống';
 
   @override
   String get actionTun => 'TUN';
 
   @override
-  String get actionRuleMode => 'Rule mode';
+  String get actionRuleMode => 'Chế độ Quy tắc';
 
   @override
-  String get actionGlobalMode => 'Global mode';
+  String get actionGlobalMode => 'Chế độ Toàn cục';
 
   @override
-  String get actionDirectMode => 'Direct mode';
+  String get actionDirectMode => 'Chế độ Trực tiếp';
 
   @override
-  String get actionDelayTest => 'Test all delays';
+  String get actionDelayTest => 'Đo độ trễ tất cả';
 
   @override
-  String get actionUpdateProfiles => 'Update profiles';
+  String get actionUpdateProfiles => 'Cập nhật cấu hình';
 
   @override
-  String get disclaimer => 'Disclaimer';
+  String get disclaimer => 'Tuyên bố miễn trừ trách nhiệm';
 
   @override
   String get disclaimerDesc =>
-      'Before using FlClash (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".';
+      'Trước khi sử dụng FlClash (\"Phần mềm\"), vui lòng đọc kỹ và chắc chắn bạn đã hiểu nội dung dưới đây. Nhấn \"Đồng ý\" nghĩa là bạn đã đọc và hiểu toàn bộ tuyên bố này. Nếu không muốn tiếp tục, hãy nhấn \"Thoát\".';
 
   @override
-  String get disclaimerSoftwareTitle => 'Nature of the software';
+  String get disclaimerSoftwareTitle => 'Bản chất phần mềm';
 
   @override
   String get disclaimerSoftwareContent =>
-      'The Software is an open-source network proxy client built on the Clash.Meta (mihomo) core. It only provides local tooling such as configuration management, rule-based routing, and traffic forwarding.';
+      'Phần mềm là trình khách proxy mạng mã nguồn mở xây dựng trên nhân Clash.Meta (mihomo). Phần mềm chỉ cung cấp công cụ cục bộ để quản lý cấu hình, định tuyến theo quy tắc và chuyển tiếp lưu lượng.';
 
   @override
   String get disclaimerNoServiceStatement =>
-      'The Software itself does not provide any proxy server, node, subscription, or network access service, and has no partnership, agency, or guarantee relationship with any provider of such services.';
+      'Bản thân Phần mềm không cung cấp bất kỳ máy chủ proxy, nút mạng, gói đăng ký hay dịch vụ truy cập mạng nào, và không có quan hệ hợp tác, đại lý hay bảo lãnh với bất kỳ nhà cung cấp dịch vụ nào.';
 
   @override
-  String get disclaimerUsageTitle => 'About use';
+  String get disclaimerUsageTitle => 'Về việc sử dụng';
 
   @override
   String get disclaimerUsageContent =>
-      'Any commercial activity anyone carries out with the Software, including paid distribution, bundled sales, or use as part of a commercial service, is unrelated to the Software\'s developers, who do not endorse, support, or guarantee it.\n\nYou are responsible for complying with the laws where you live, and you bear the consequences of any unlawful use of the Software.';
+      'Mọi hoạt động thương mại sử dụng Phần mềm, bao gồm phân phối có phí, bán kèm hoặc dùng trong dịch vụ thương mại, đều không liên quan đến nhóm phát triển; nhóm phát triển không chứng thực, hỗ trợ hay bảo lãnh cho các hoạt động đó.\n\nBạn tự chịu trách nhiệm tuân thủ pháp luật tại nơi cư trú và gánh chịu mọi hệ quả nếu sử dụng Phần mềm trái pháp luật.';
 
   @override
-  String get disclaimerResponsibilityTitle => 'Your responsibility';
+  String get disclaimerResponsibilityTitle => 'Trách nhiệm của bạn';
 
   @override
   String get disclaimerResponsibilityContent =>
-      'You are responsible for making sure that using the Software is lawful where you live, and you alone bear the legal responsibility for everything you do with it and its consequences.\n\nThe subscriptions, nodes, and configurations you import are your own choice. Whether their source is lawful, their content is safe, and their service is reliable is a matter between you and their providers.';
+      'Bạn có trách nhiệm bảo đảm việc sử dụng Phần mềm là hợp pháp tại nơi sinh sống và tự chịu hoàn toàn trách nhiệm pháp lý đối với hành vi sử dụng của mình.\n\nCác liên kết đăng ký, nút mạng và tệp cấu hình bạn nhập là do bạn tự lựa chọn. Tính hợp pháp, độ an toàn nội dung và chất lượng dịch vụ thuộc thỏa thuận giữa bạn và nhà cung cấp.';
 
   @override
-  String get disclaimerThirdPartyTitle => 'Third-party content';
+  String get disclaimerThirdPartyTitle => 'Nội dung bên thứ ba';
 
   @override
   String get disclaimerThirdPartyContent =>
-      'Subscription links, configuration files, rule sets, scripts, external resources, and external links are all provided by third parties. The developers cannot and do not review or guarantee their legality, accuracy, security, or availability.\n\nAny data leak, financial loss, account ban, or other loss caused by third-party content is to be settled between you and the third party; the developers bear no responsibility for it.';
+      'Liên kết đăng ký, tệp cấu hình, tập quy tắc, script, tài nguyên ngoài và liên kết ngoài đều do bên thứ ba cung cấp. Nhà phát triển không thể và không kiểm duyệt hay bảo đảm tính hợp pháp, chính xác, an toàn hoặc khả dụng của chúng.\n\nMọi rò rỉ dữ liệu, thiệt hại tài chính, khóa tài khoản hoặc tổn thất khác do nội dung bên thứ ba gây ra do bạn và bên thứ ba tự giải quyết; nhà phát triển không chịu trách nhiệm.';
 
   @override
-  String get disclaimerWarrantyTitle => 'No warranty';
+  String get disclaimerWarrantyTitle => 'Không bảo hành';
 
   @override
   String get disclaimerWarrantyContent =>
-      'The Software is provided \"as is\" and \"as available\", without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, non-infringement, uninterrupted availability, freedom from errors, or freedom from security vulnerabilities.\n\nThe developers do not guarantee that the Software will meet your needs or that it will run without interruption or error.';
+      'Phần mềm được cung cấp theo nguyên trạng (\"as is\") và theo khả năng sẵn có, không kèm bất kỳ bảo đảm nào, dù rõ ràng hay ngụ ý, bao gồm bảo đảm về tính thương mại, phù hợp mục đích cụ thể, không vi phạm, hoạt động liên tục hay không có lỗi bảo mật.\n\nNhà phát triển không bảo đảm Phần mềm sẽ đáp ứng mọi nhu cầu của bạn hoặc vận hành không gián đoạn.';
 
   @override
-  String get disclaimerLiabilityTitle => 'Limitation of liability';
+  String get disclaimerLiabilityTitle => 'Giới hạn trách nhiệm';
 
   @override
   String get disclaimerLiabilityContent =>
-      'To the maximum extent permitted by applicable law, neither the developers nor any contributor shall be liable for any direct, indirect, incidental, special, punitive, or consequential damages arising from the use of or inability to use the Software, including but not limited to data loss, device damage, network failures, business interruption, lost profits, or any resulting legal dispute, even if advised of the possibility of such damages.';
+      'Trong phạm vi tối đa được pháp luật cho phép, nhà phát triển và các cộng tác viên không chịu trách nhiệm đối với bất kỳ thiệt hại trực tiếp, gián tiếp, ngẫu nhiên, đặc biệt hoặc hệ quả nào phát sinh từ việc sử dụng hoặc không thể sử dụng Phần mềm, kể cả mất dữ liệu, hỏng thiết bị, sự cố mạng hoặc tranh chấp pháp lý.';
 
   @override
-  String get disclaimerPrivacyTitle => 'Data collection and privacy';
+  String get disclaimerPrivacyTitle => 'Thu thập dữ liệu và quyền riêng tư';
 
   @override
   String get disclaimerPrivacyContent =>
-      'The Software does not collect or upload your subscription URLs, node details, configuration content, visited websites, connection records, traffic content, or logs. This data stays on your device and the developers have no access to it.\n\nThe Software only reaches the network when you use a feature that needs it, such as fetching the subscription URL you provided when updating a profile, or contacting GitHub when checking for updates.\n\nThe Software includes no analytics or crash reporting service on any platform.';
+      'Phần mềm không thu thập hay tải lên URL đăng ký, thông tin nút mạng, nội dung cấu hình, trang web đã truy cập, lịch sử kết nối, lưu lượng mạng hoặc nhật ký của bạn. Dữ liệu chỉ nằm trên thiết bị của bạn và nhà phát triển không thể tiếp cận.\n\nPhần mềm chỉ kết nối mạng khi bạn sử dụng tính năng cần mạng, như tải URL đăng ký khi cập nhật cấu hình hoặc kiểm tra phiên bản mới trên GitHub.\n\nPhần mềm không tích hợp bất kỳ dịch vụ phân tích hay báo lỗi tự động nào.';
 
   @override
-  String get disclaimerLicenseTitle => 'Open-source license';
+  String get disclaimerLicenseTitle => 'Giấy phép mã nguồn mở';
 
   @override
   String get disclaimerLicenseContent =>
-      'The Software is open source under the GPL-3.0 license. Under that license you may run, study, modify, and distribute it; when you distribute the Software or a modified version, you must provide its source code under GPL-3.0 as well and keep the original copyright notices.\n\nThird-party components in the Software, including the Clash.Meta core, follow their own licenses. The original authors are not responsible for any problem arising from versions modified or distributed by others.';
+      'Phần mềm là mã nguồn mở theo giấy phép GPL-3.0. Theo giấy phép này bạn có quyền chạy, nghiên cứu, sửa đổi và phân phối; khi phân phối Phần mềm hoặc bản sửa đổi, bạn phải cung cấp mã nguồn theo GPL-3.0 và giữ nguyên thông báo bản quyền gốc.\n\nCác thành phần bên thứ ba trong Phần mềm, bao gồm nhân Clash.Meta, tuân theo giấy phép riêng của chúng. Tác giả gốc không chịu trách nhiệm với sự cố phát sinh từ bản do người khác sửa đổi hoặc phân phối.';
 
   @override
-  String get disclaimerChangesTitle => 'Changes to this statement';
+  String get disclaimerChangesTitle => 'Thay đổi tuyên bố này';
 
   @override
   String get disclaimerChangesContent =>
-      'This statement may be revised in later releases; each release carries the version that applies to it.';
+      'Tuyên bố này có thể được cập nhật ở các phiên bản sau; mỗi bản phát hành sẽ áp dụng phiên bản tuyên bố đi kèm.';
 
   @override
-  String get disclaimerAcceptTitle => 'Relation to the open-source license';
+  String get disclaimerAcceptTitle => 'Mối quan hệ với giấy phép nguồn mở';
 
   @override
   String get disclaimerAcceptContent =>
-      'This statement explains the nature, risks, and responsibilities of using the Software. It is not an additional term beyond GPL-3.0 and does not limit any right that license grants you, including to run, copy, modify, and distribute the Software. Where the two differ, GPL-3.0 prevails.';
+      'Tuyên bố này giải thích bản chất, rủi ro và trách nhiệm khi dùng Phần mềm. Đây không phải điều khoản bổ sung vượt ngoài GPL-3.0 và không hạn chế các quyền mà giấy phép đó trao cho bạn. Nếu có khác biệt, GPL-3.0 được ưu tiên áp dụng.';
 
   @override
-  String get disclaimerRestateTitle => 'Restate the statement';
+  String get disclaimerRestateTitle => 'Nhập lại tuyên bố xác nhận';
 
   @override
   String get disclaimerRestateTip =>
-      'To confirm you understand, enter the following statement in full in the field below:';
+      'Để xác nhận bạn đã hiểu, hãy nhập chính xác toàn bộ câu sau vào ô bên dưới:';
 
   @override
-  String get disclaimerRestateHint => 'Enter the statement above';
+  String get disclaimerRestateHint => 'Nhập câu xác nhận ở trên';
 
   @override
-  String get disclaimerRestateMismatch => 'Does not match the statement';
+  String get disclaimerRestateMismatch => 'Nội dung nhập không khớp';
 
   @override
-  String get disclaimerAcknowledgeTitle => 'Confirm the statement';
+  String get disclaimerAcknowledgeTitle => 'Xác nhận tuyên bố';
 
   @override
   String get disclaimerAcknowledgeTip =>
-      'To confirm you understand, read the following statement and check the box below:';
+      'Để xác nhận bạn đã hiểu, hãy đọc tuyên bố sau và đánh dấu vào ô bên dưới:';
 
   @override
-  String get disclaimerAcknowledgeLabel =>
-      'I have read and understand this statement';
+  String get disclaimerAcknowledgeLabel => 'Tôi đã đọc và hiểu tuyên bố này';
 
   @override
-  String get agree => 'Agree';
+  String get agree => 'Đồng ý';
 
   @override
-  String get hotkeyManagement => 'Hotkey management';
+  String get hotkeyManagement => 'Quản lý phím tắt';
 
   @override
   String get hotkeyDesc =>
-      'Global hotkeys work even while the window is hidden. Tap an action to record its key combination.';
+      'Phím tắt toàn cục hoạt động ngay cả khi cửa sổ đang ẩn. Nhấn vào hành động để ghi tổ hợp phím.';
 
   @override
-  String get hotkeyNotSet => 'Not set';
+  String get hotkeyNotSet => 'Chưa đặt';
 
   @override
-  String get pressKeyboard => 'Press a key combination';
+  String get pressKeyboard => 'Nhấn tổ hợp phím';
 
   @override
   String hotkeyNeedsModifier(Object modifiers) {
-    return 'Include at least one of $modifiers';
+    return 'Cần có ít nhất một phím trong $modifiers';
   }
 
   @override
   String hotkeyConflictWith(Object action) {
-    return 'Already used by “$action”. Saving moves it here.';
+    return 'Đã được dùng cho “$action”. Lưu sẽ chuyển phím tắt sang đây.';
   }
 
   @override
   String get hotkeyUnavailable =>
-      'Not registered, it may be taken by another app';
+      'Không đăng ký được, có thể đang bị ứng dụng khác chiếm';
 
   @override
-  String get remove => 'Remove';
+  String get remove => 'Gỡ bỏ';
 
   @override
-  String get noNetwork => 'No network';
+  String get noNetwork => 'Không có mạng';
 
   @override
-  String get exportLogs => 'Export logs';
+  String get exportLogs => 'Xuất nhật ký';
 
   @override
-  String get exportSuccess => 'Export successful';
+  String get exportSuccess => 'Xuất thành công';
 
   @override
-  String get iconStyle => 'Icon style';
+  String get iconStyle => 'Kiểu biểu tượng';
 
   @override
-  String get iconStyleFilled => 'Filled';
+  String get iconStyleFilled => 'Đặc';
 
   @override
-  String get iconStylePlain => 'Plain';
+  String get iconStylePlain => 'Đơn giản';
 
   @override
-  String get iconStyleHidden => 'Hidden';
+  String get iconStyleHidden => 'Ẩn';
 
   @override
-  String get filter => 'Filter';
+  String get filter => 'Bộ lọc';
 
   @override
-  String get hideTimeoutProxies => 'Hide timed-out proxies';
+  String get hideTimeoutProxies => 'Ẩn proxy quá thời gian';
 
   @override
-  String get stackMode => 'Stack mode';
+  String get stackMode => 'Chế độ Stack';
 
   @override
-  String get network => 'Network';
+  String get network => 'Mạng';
 
   @override
-  String get bypassDomain => 'Bypass domains';
+  String get bypassDomain => 'Tên miền bỏ qua';
 
   @override
-  String get pacMode => 'PAC mode';
+  String get pacMode => 'Chế độ PAC';
 
   @override
-  String get pacScript => 'PAC script';
+  String get pacScript => 'Tập lệnh PAC';
 
   @override
   String get bypassDomainDesc =>
-      'Bypass domains apply only while the system proxy is on.';
+      'Tên miền bỏ qua chỉ áp dụng khi bật proxy hệ thống.';
 
   @override
-  String get bypassLocalWindowsOnly => 'Windows only: host names without a dot';
+  String get bypassLocalWindowsOnly =>
+      'Chỉ Windows: tên máy chủ không có dấu chấm';
 
   @override
-  String get resetTip => 'Are you sure you want to reset?';
+  String get resetTip => 'Bạn có chắc muốn đặt lại không?';
 
   @override
-  String get icon => 'Icon';
+  String get icon => 'Biểu tượng';
 
   @override
-  String get noData => 'No data';
+  String get noData => 'Không có dữ liệu';
 
   @override
-  String get fontFamily => 'Font family';
+  String get fontFamily => 'Phông chữ';
 
   @override
-  String get installedFonts => 'Installed fonts';
+  String get installedFonts => 'Phông chữ đã cài';
 
   @override
-  String get toggle => 'Toggle';
+  String get toggle => 'Chuyển đổi';
 
   @override
-  String get system => 'System';
+  String get system => 'Hệ thống';
 
   @override
-  String get routeAddress => 'Route addresses';
+  String get routeAddress => 'Địa chỉ định tuyến';
 
   @override
-  String get interfaceNameMode => 'Outbound interface';
+  String get interfaceNameMode => 'Giao diện mạng đi ra';
 
   @override
-  String get interfaceNameModeClear => 'Clear';
+  String get interfaceNameModeClear => 'Xóa';
 
   @override
-  String get interfaceNameModeFollow => 'Follow config';
+  String get interfaceNameModeFollow => 'Theo cấu hình';
 
   @override
-  String get interfaceNameModeCustom => 'Custom';
+  String get interfaceNameModeCustom => 'Tùy chỉnh';
 
   @override
-  String get interfaceName => 'Interface name';
+  String get interfaceName => 'Tên giao diện mạng';
 
   @override
-  String get copyEnvVar => 'Copy environment variables';
+  String get copyEnvVar => 'Sao chép biến môi trường';
 
   @override
-  String get memoryInfo => 'Memory info';
+  String get memoryInfo => 'Thông tin bộ nhớ';
 
   @override
-  String get total => 'Total';
+  String get total => 'Tổng';
 
   @override
-  String get releaseMemory => 'Release memory';
+  String get releaseMemory => 'Giải phóng bộ nhớ';
 
   @override
-  String get memoryCoreHeapInuse => 'Heap in use';
+  String get memoryCoreHeapInuse => 'Heap đang dùng';
 
   @override
-  String get memoryCoreHeapIdle => 'Heap idle';
+  String get memoryCoreHeapIdle => 'Heap nhàn rỗi';
 
   @override
-  String get memoryCoreStack => 'Goroutine stacks';
+  String get memoryCoreStack => 'Ngăn xếp Goroutine';
 
   @override
-  String get memoryCoreRuntime => 'Runtime overhead';
+  String get memoryCoreRuntime => 'Chi phí Runtime';
 
   @override
-  String get memoryCoreNotRunning => 'Core is not running';
+  String get memoryCoreNotRunning => 'Core chưa chạy';
 
   @override
-  String get memoryAppResident => 'Resident memory';
+  String get memoryAppResident => 'Bộ nhớ thường trú (RSS)';
 
   @override
-  String get memoryAppShared => 'App & shared';
+  String get memoryAppShared => 'Ứng dụng & dùng chung';
 
   @override
   String get memoryEstimateDesc =>
-      'Estimated from process resident memory; it may differ from what the system reports.';
+      'Ước tính từ bộ nhớ thường trú của tiến trình; có thể khác số liệu hệ thống báo.';
 
   @override
   String get memoryEstimateSharedDesc =>
-      'The Core runs inside the app process. Its share is estimated from runtime stats, and the rest counts as app and shared memory.';
+      'Core chạy bên trong tiến trình ứng dụng. Phần của Core được ước tính từ runtime, phần còn lại tính là bộ nhớ ứng dụng và dùng chung.';
 
   @override
-  String get memoryReleased => 'Memory released';
+  String get memoryReleased => 'Đã giải phóng bộ nhớ';
 
   @override
   String memoryReleasedSize(Object size) {
-    return 'Released $size';
+    return 'Đã giải phóng $size';
   }
 
   @override
-  String get releaseMemoryFailed => 'Failed to release memory';
+  String get releaseMemoryFailed => 'Giải phóng bộ nhớ thất bại';
 
   @override
-  String get dialog => 'Dialog';
+  String get dialog => 'Hộp thoại';
 
   @override
   String get cancel => 'Hủy';
 
   @override
-  String get fileIsUpdate => 'The file has been modified. Save the changes?';
+  String get fileIsUpdate => 'Tệp đã được chỉnh sửa. Lưu thay đổi?';
 
   @override
   String get profileHasUpdate =>
-      'The profile has been modified. Turn off auto update?';
+      'Cấu hình đã được chỉnh sửa. Tắt tự động cập nhật?';
 
   @override
-  String get hasCacheChange => 'Cache the changes?';
+  String get hasCacheChange => 'Lưu vào bộ nhớ đệm?';
 
   @override
-  String get copySuccess => 'Copied successfully';
+  String get copySuccess => 'Đã sao chép';
 
   @override
-  String get copyLink => 'Copy link';
+  String get copyLink => 'Sao chép liên kết';
 
   @override
-  String get exportFile => 'Export file';
+  String get exportFile => 'Xuất tệp';
 
   @override
-  String get cacheCorrupt => 'The cache is corrupted. Clear it?';
+  String get cacheCorrupt => 'Bộ nhớ đệm bị lỗi. Xóa ngay?';
 
   @override
-  String get detectionTip => 'Relies on a third-party API; for reference only';
+  String get detectionTip => 'Dựa vào API bên thứ ba; chỉ mang tính tham khảo';
 
   @override
-  String get listen => 'Listen';
+  String get listen => 'Lắng nghe';
 
   @override
-  String get undo => 'Undo';
+  String get undo => 'Hoàn tác';
 
   @override
-  String get redo => 'Redo';
+  String get redo => 'Làm lại';
 
   @override
-  String get lineWrap => 'Word wrap';
+  String get lineWrap => 'Ngắt dòng tự động';
 
   @override
-  String get none => 'None';
+  String get none => 'Không';
 
   @override
-  String get advancedConfig => 'Advanced configuration';
+  String get advancedConfig => 'Cấu hình nâng cao';
 
   @override
-  String get addRule => 'Add rule';
+  String get addRule => 'Thêm quy tắc';
 
   @override
-  String get content => 'Content';
+  String get content => 'Nội dung';
 
   @override
-  String get ruleTarget => 'Rule target';
+  String get ruleTarget => 'Mục tiêu quy tắc';
 
   @override
-  String get exitDefault => 'Default';
+  String get exitDefault => 'Mặc định';
 
   @override
-  String get customExit => 'Custom exit';
+  String get customExit => 'Đầu ra tùy chỉnh';
 
   @override
-  String get inputExitName => 'Enter the exit name';
+  String get inputExitName => 'Nhập tên đầu ra';
 
   @override
-  String get scriptFailed => 'The script failed';
+  String get scriptFailed => 'Tập lệnh chạy thất bại';
 
   @override
-  String get sourceIp => 'Source IP';
+  String get sourceIp => 'IP nguồn';
 
   @override
-  String get noResolve => 'Don\'t resolve IP';
+  String get noResolve => 'Không phân giải IP';
 
   @override
-  String get saveChanges => 'Save the changes?';
+  String get saveChanges => 'Lưu các thay đổi?';
 
   @override
-  String get applyNow => 'Apply now';
+  String get applyNow => 'Áp dụng ngay';
 
   @override
-  String get applied => 'Applied';
+  String get applied => 'Đã áp dụng';
 
   @override
-  String get cannotSave => 'Can\'t save';
+  String get cannotSave => 'Không thể lưu';
 
   @override
-  String get navigationBarStyle => 'Bottom bar';
+  String get navigationBarStyle => 'Thanh điều hướng dưới';
 
   @override
-  String get floating => 'Floating';
+  String get floating => 'Nổi';
 
   @override
-  String get docked => 'Docked';
+  String get docked => 'Cố định';
 
   @override
-  String get slide => 'Slide';
+  String get slide => 'Trượt';
 
   @override
-  String get fade => 'Fade';
+  String get fade => 'Mờ dần';
 
   @override
-  String get pureBlack => 'Pure black';
+  String get pureBlack => 'Đen thuần';
 
   @override
-  String get customColor => 'Custom color';
+  String get customColor => 'Màu tùy chỉnh';
 
   @override
-  String get colorStyle => 'Color style';
+  String get colorStyle => 'Phong cách màu';
 
   @override
-  String get grid => 'Grid';
+  String get grid => 'Lưới';
 
   @override
-  String get spectrum => 'Spectrum';
+  String get spectrum => 'Quang phổ';
 
   @override
-  String get sliders => 'Sliders';
+  String get sliders => 'Thanh trượt';
 
   @override
-  String get hue => 'Hue';
+  String get hue => 'Tông màu';
 
   @override
-  String get saturation => 'Saturation';
+  String get saturation => 'Độ bão hòa';
 
   @override
-  String get brightness => 'Brightness';
+  String get brightness => 'Độ sáng';
 
   @override
   String get hex => 'Hex';
 
   @override
-  String get monochromeScheme => 'Monochrome';
+  String get monochromeScheme => 'Đơn sắc';
 
   @override
-  String get vividStyle => 'Vivid';
+  String get vividStyle => 'Rực rỡ';
 
   @override
-  String get tintedStyle => 'Tinted';
+  String get tintedStyle => 'Ánh màu';
 
   @override
-  String get softStyle => 'Soft';
+  String get softStyle => 'Dịu nhẹ';
 
   @override
-  String get developerMode => 'Developer mode';
+  String get developerMode => 'Chế độ nhà phát triển';
 
   @override
-  String get developerModeEnableTip => 'Developer mode is enabled.';
+  String get developerModeEnableTip => 'Đã bật chế độ nhà phát triển.';
 
   @override
-  String get messageTest => 'Message test';
+  String get messageTest => 'Thử nghiệm thông báo';
 
   @override
-  String get messageTestTip => 'This is a message.';
+  String get messageTestTip => 'Đây là thông báo thử nghiệm.';
 
   @override
-  String get crashTest => 'Crash test';
+  String get crashTest => 'Thử nghiệm sập ứng dụng';
 
   @override
-  String get crashDetected => 'Crash detected';
+  String get crashDetected => 'Phát hiện sự cố thoát đột ngột';
 
   @override
   String crashDetectedTip(Object name) {
-    return 'The app failed to finish launching twice in a row. To break the loop, the profile $name has been deselected and automatic setup was skipped. You can select it again at any time.';
+    return 'Ứng dụng khởi chạy thất bại 2 lần liên tiếp. Để tránh lặp lỗi, cấu hình $name đã được bỏ chọn và tạm bỏ qua khởi tạo tự động. Bạn có thể chọn lại bất cứ lúc nào.';
   }
 
   @override
-  String get launchInterrupted => 'Launch did not finish';
+  String get launchInterrupted => 'Khởi chạy bị gián đoạn';
 
   @override
   String get launchInterruptedTip =>
-      'The app exited unexpectedly while it was starting up last time. Automatic setup was skipped for this launch; you can start it manually to retry.';
+      'Ứng dụng đã thoát bất ngờ trong lần khởi động trước. Lần này tạm bỏ qua khởi chạy tự động; bạn có thể bật thủ công.';
 
   @override
-  String get clearData => 'Clear data';
+  String get clearData => 'Xóa dữ liệu';
 
   @override
-  String get textScale => 'Text scaling';
+  String get textScale => 'Cỡ chữ';
 
   @override
-  String get textScalePreview => 'Text in the app will look like this';
+  String get textScalePreview => 'Chữ trong ứng dụng sẽ hiển thị như thế này';
 
   @override
-  String get followSystem => 'Follow system';
+  String get followSystem => 'Theo hệ thống';
 
   @override
   String get internet => 'Internet';
 
   @override
-  String get systemApp => 'System apps';
+  String get systemApp => 'Ứng dụng hệ thống';
 
   @override
-  String get noNetworkApp => 'No-network apps';
+  String get noNetworkApp => 'Ứng dụng không cần mạng';
 
   @override
-  String get restoreStrategy => 'Restore strategy';
+  String get restoreStrategy => 'Chiến lược khôi phục';
 
   @override
-  String get restoreStrategyOverride => 'Override';
+  String get restoreStrategyOverride => 'Ghi đè toàn bộ';
 
   @override
-  String get restoreStrategyCompatible => 'Compatible';
+  String get restoreStrategyCompatible => 'Tương thích';
 
   @override
-  String get logsTest => 'Logs test';
+  String get logsTest => 'Thử nghiệm nhật ký';
 
   @override
   String emptyTip(Object label) {
-    return '$label cannot be empty';
+    return '$label không được để trống';
   }
 
   @override
   String urlTip(Object label) {
-    return '$label must be a URL';
+    return '$label phải là URL hợp lệ';
   }
 
   @override
-  String get invalidLinkTip => 'Not a subscription link or a proxy share link';
+  String get invalidLinkTip =>
+      'Không phải liên kết đăng ký hoặc liên kết chia sẻ proxy';
 
   @override
   String numberTip(Object label) {
-    return '$label must be a number';
+    return '$label phải là một số';
   }
 
   @override
   String numberRangeTip(Object label, Object min, Object max) {
-    return '$label must be between $min and $max';
+    return '$label phải nằm trong khoảng $min đến $max';
   }
 
   @override
-  String get interval => 'Interval';
+  String get interval => 'Chu kỳ';
 
   @override
   String existsTip(Object label) {
-    return '$label already exists';
+    return '$label đã tồn tại';
   }
 
   @override
   String maxLengthTip(Object label, Object max) {
-    return '$label must be at most $max characters';
+    return '$label tối đa $max ký tự';
   }
 
   @override
-  String get singleImport => 'Single import';
+  String get singleImport => 'Nhập đơn lẻ';
 
   @override
-  String get batchImport => 'Batch import';
+  String get batchImport => 'Nhập hàng loạt';
 
   @override
-  String get batchUrlInputTip => 'One URL per line';
+  String get batchUrlInputTip => 'Mỗi dòng một URL';
 
   @override
-  String get batchLinkInputTip => 'One link per line';
+  String get batchLinkInputTip => 'Mỗi dòng một liên kết';
 
   @override
   String batchPreviewTip(Object count, Object skipped) {
-    return '$count to add, $skipped skipped as existing';
+    return 'Sẽ thêm $count, bỏ qua $skipped mục đã có';
   }
 
   @override
   String lineIssueTip(Object line, Object message) {
-    return 'Line $line: $message';
+    return 'Dòng $line: $message';
   }
 
   @override
   String singleValueTip(Object label) {
-    return '$label must be a single item';
+    return '$label chỉ được chứa một giá trị';
   }
 
   @override
   String deleteTip(Object label) {
-    return 'Are you sure you want to delete this $label?';
+    return 'Bạn có chắc muốn xóa $label này không?';
   }
 
   @override
   String deleteMultipTip(Object label) {
-    return 'Are you sure you want to delete the selected $label?';
+    return 'Bạn có chắc muốn xóa các $label đã chọn không?';
   }
 
   @override
   String nullTip(Object label) {
-    return 'No $label yet';
+    return 'Chưa có $label';
   }
 
   @override
-  String get script => 'Script';
+  String get script => 'Tập lệnh (Script)';
 
   @override
-  String get color => 'Color';
+  String get color => 'Màu sắc';
 
   @override
-  String get unnamed => 'Unnamed';
+  String get unnamed => 'Chưa đặt tên';
 
   @override
-  String get pleaseEnterScriptName => 'Please enter a script name';
+  String get pleaseEnterScriptName => 'Vui lòng nhập tên tập lệnh';
 
   @override
-  String get mixedPort => 'Mixed port';
+  String get mixedPort => 'Cổng hỗn hợp (Mixed)';
 
   @override
-  String get socksPort => 'SOCKS port';
+  String get socksPort => 'Cổng SOCKS';
 
   @override
-  String get redirPort => 'Redir port';
+  String get redirPort => 'Cổng Redir';
 
   @override
-  String get tproxyPort => 'TProxy port';
+  String get tproxyPort => 'Cổng TProxy';
 
   @override
   String portTip(Object label) {
-    return '$label must be between 1024 and 49151';
+    return '$label phải từ 1024 đến 49151';
   }
 
   @override
-  String get portConflictTip => 'Please enter a different port';
+  String get portConflictTip => 'Vui lòng nhập cổng khác';
 
   @override
-  String get import => 'Import';
+  String get import => 'Nhập';
 
   @override
-  String get importFile => 'Import from file';
+  String get importFile => 'Nhập từ tệp';
 
   @override
-  String get importUrl => 'Import from URL';
+  String get importUrl => 'Nhập từ URL';
 
   @override
-  String get startFromScratch => 'Start from scratch';
+  String get startFromScratch => 'Tạo từ đầu';
 
   @override
   String details(Object label) {
-    return '$label details';
+    return 'Chi tiết $label';
   }
 
   @override
-  String get creationTime => 'Creation time';
+  String get creationTime => 'Thời gian tạo';
 
   @override
-  String get process => 'Process';
+  String get process => 'Tiến trình';
 
   @override
-  String get host => 'Host';
+  String get host => 'Máy chủ (Host)';
 
   @override
-  String get destination => 'Destination';
+  String get destination => 'Đích đến';
 
   @override
-  String get destinationGeoIP => 'Destination GeoIP';
+  String get destinationGeoIP => 'GeoIP đích';
 
   @override
-  String get destinationIPASN => 'Destination IP ASN';
+  String get destinationIPASN => 'ASN IP đích';
 
   @override
-  String get specialProxy => 'Special proxy';
+  String get specialProxy => 'Proxy đặc biệt';
 
   @override
-  String get specialRules => 'Special rules';
+  String get specialRules => 'Quy tắc đặc biệt';
 
   @override
-  String get remoteDestination => 'Remote destination';
+  String get remoteDestination => 'Đích từ xa';
 
   @override
-  String get networkType => 'Network type';
+  String get networkType => 'Loại mạng';
 
   @override
-  String get proxyChains => 'Proxy chain';
+  String get proxyChains => 'Chuỗi proxy';
 
   @override
-  String get log => 'Log';
+  String get log => 'Nhật ký';
 
   @override
-  String get connection => 'Connection';
+  String get connection => 'Kết nối';
 
   @override
-  String get request => 'Request';
+  String get request => 'Yêu cầu';
 
   @override
-  String get connected => 'Connected';
+  String get connected => 'Đã kết nối';
 
   @override
-  String get disconnected => 'Disconnected';
+  String get disconnected => 'Đã ngắt kết nối';
 
   @override
-  String get connecting => 'Connecting…';
+  String get connecting => 'Đang kết nối…';
 
   @override
-  String get restartCoreTip => 'Are you sure you want to restart the core?';
+  String get restartCoreTip => 'Bạn có chắc muốn khởi động lại Core không?';
 
   @override
   String get forceRestartCoreTip =>
-      'Are you sure you want to force restart the core?';
+      'Bạn có chắc muốn buộc khởi động lại Core không?';
 
   @override
-  String get dnsHijacking => 'DNS hijacking';
+  String get dnsHijacking => 'Chiếm quyền DNS';
 
   @override
-  String get coreStatus => 'Core status';
+  String get coreStatus => 'Trạng thái Core';
 
   @override
-  String get appendSystemDns => 'Append system DNS';
+  String get appendSystemDns => 'Nối thêm DNS hệ thống';
 
   @override
-  String get editRule => 'Edit rule';
+  String get editRule => 'Sửa quy tắc';
 
   @override
-  String get addedRules => 'Added rules';
+  String get addedRules => 'Quy tắc bổ sung';
 
   @override
   String get addedRulesAfterScript =>
-      'Inserted after the script runs, ahead of the profile\'s rules';
+      'Được chèn sau khi tập lệnh chạy, đứng trước quy tắc của cấu hình';
 
   @override
-  String get controlGlobalAddedRules => 'Control global added rules';
+  String get controlGlobalAddedRules => 'Quản lý quy tắc bổ sung toàn cục';
 
   @override
-  String get quickActions => 'Quick actions';
+  String get quickActions => 'Thao tác nhanh';
 
   @override
-  String get rulePresetBlockQuic => 'Block QUIC';
+  String get rulePresetBlockQuic => 'Chặn QUIC';
 
   @override
-  String get rulePresetBlockStun => 'Block STUN';
+  String get rulePresetBlockStun => 'Chặn STUN';
 
   @override
-  String get rulePresetBlockDot => 'Block DNS over TLS';
+  String get rulePresetBlockDot => 'Chặn DNS over TLS';
 
   @override
-  String get rulePresetBlockLoopback => 'Block proxy loopback';
+  String get rulePresetBlockLoopback => 'Chặn loopback proxy';
 
   @override
-  String get rulePresetSystemServicesDirect => 'Apple and Microsoft direct';
+  String get rulePresetSystemServicesDirect => 'Apple và Microsoft đi thẳng';
 
   @override
-  String get rulePresetBittorrentDirect => 'BitTorrent direct';
+  String get rulePresetBittorrentDirect => 'BitTorrent đi thẳng';
 
   @override
-  String get rulePresetLanDirect => 'LAN direct';
+  String get rulePresetLanDirect => 'LAN đi thẳng';
 
   @override
-  String get extendScript => 'Extend script';
+  String get extendScript => 'Mở rộng tập lệnh';
 
   @override
-  String get goToConfigureScript => 'Go to script configuration';
+  String get goToConfigureScript => 'Đi tới cấu hình tập lệnh';
 
   @override
-  String get goToConfigureAddedRules => 'Go to added rules configuration';
+  String get goToConfigureAddedRules => 'Đi tới quy tắc bổ sung';
 
   @override
-  String get editGlobalRules => 'Edit global rules';
+  String get editGlobalRules => 'Sửa quy tắc toàn cục';
 
   @override
   String get confirmForceCrashCore =>
-      'Are you sure you want to force crash the core?';
+      'Bạn có chắc muốn ép dừng Core đột ngột không?';
 
   @override
-  String get confirmClearAllData => 'Are you sure you want to clear all data?';
+  String get confirmClearAllData =>
+      'Bạn có chắc muốn xóa toàn bộ dữ liệu không?';
 
   @override
-  String get loading => 'Loading…';
+  String get loading => 'Đang tải…';
 
   @override
   String yearsAgo(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count years ago',
-      one: '1 year ago',
+      other: '$count năm trước',
+      one: '1 năm trước',
     );
     return '$_temp0';
   }
@@ -1932,8 +1937,8 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count months ago',
-      one: '1 month ago',
+      other: '$count tháng trước',
+      one: '1 tháng trước',
     );
     return '$_temp0';
   }
@@ -1943,8 +1948,8 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days ago',
-      one: '1 day ago',
+      other: '$count ngày trước',
+      one: '1 ngày trước',
     );
     return '$_temp0';
   }
@@ -1954,8 +1959,8 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours ago',
-      one: '1 hour ago',
+      other: '$count giờ trước',
+      one: '1 giờ trước',
     );
     return '$_temp0';
   }
@@ -1965,21 +1970,21 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes ago',
-      one: '1 minute ago',
+      other: '$count phút trước',
+      one: '1 phút trước',
     );
     return '$_temp0';
   }
 
   @override
-  String get justNow => 'Just now';
+  String get justNow => 'Vừa xong';
 
   @override
   String yearsAgoShort(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '${count}y ago',
+      other: '$count năm trước',
     );
     return '$_temp0';
   }
@@ -1989,7 +1994,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '${count}mo ago',
+      other: '$count tháng trước',
     );
     return '$_temp0';
   }
@@ -1999,7 +2004,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '${count}d ago',
+      other: '$count ngày trước',
     );
     return '$_temp0';
   }
@@ -2009,7 +2014,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '${count}h ago',
+      other: '$count giờ trước',
     );
     return '$_temp0';
   }
@@ -2019,506 +2024,506 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '${count}m ago',
+      other: '$count phút trước',
     );
     return '$_temp0';
   }
 
   @override
-  String get noLongerRemind => 'Don\'t remind me again';
+  String get noLongerRemind => 'Không nhắc lại nữa';
 
   @override
-  String get turnOn => 'Turn on';
+  String get turnOn => 'Bật';
 
   @override
-  String get turnOff => 'Turn off';
+  String get turnOff => 'Tắt';
 
   @override
-  String get vpnConfigChangeDetected => 'VPN settings changed. Tap to restart';
+  String get vpnConfigChangeDetected =>
+      'Cài đặt VPN đã thay đổi. Nhấn để khởi động lại';
 
   @override
-  String get restart => 'Restart';
+  String get restart => 'Khởi động lại';
 
   @override
-  String get speedStatistics => 'Speed statistics';
+  String get speedStatistics => 'Thống kê tốc độ';
 
   @override
   String get resetPageChangesTip =>
-      'This page has changes. Are you sure you want to reset?';
+      'Trang này có thay đổi chưa lưu. Bạn có chắc muốn đặt lại không?';
 
   @override
-  String get customProfile => 'Custom';
+  String get customProfile => 'Tùy chỉnh';
 
   @override
-  String get customResources => 'Custom';
+  String get customResources => 'Tùy chỉnh';
 
   @override
-  String get unknownNetworkError => 'Unknown network error';
+  String get unknownNetworkError => 'Lỗi mạng không xác định';
 
   @override
   String get backupFromNewerVersion =>
-      'This backup comes from a newer version of the app. Update the app before restoring it';
+      'Bản sao lưu được tạo từ phiên bản ứng dụng mới hơn. Hãy cập nhật ứng dụng trước khi khôi phục';
 
   @override
   String get networkTimeoutError =>
-      'The request timed out. Check your network or proxy, then try again';
+      'Yêu cầu quá thời gian chờ. Kiểm tra mạng hoặc proxy rồi thử lại';
 
   @override
   String get networkHostLookupError =>
-      'Couldn\'t resolve the server address. Check that the URL is correct and DNS is working';
+      'Không phân giải được địa chỉ máy chủ. Kiểm tra lại URL và DNS';
 
   @override
-  String get monochromeIcon => 'Monochrome icon';
+  String get monochromeIcon => 'Biểu tượng đơn sắc';
 
   @override
   String get networkConnectionError =>
-      'Couldn\'t connect to the server. Check your network connection or proxy settings';
+      'Không thể kết nối đến máy chủ. Kiểm tra mạng hoặc cài đặt proxy';
 
   @override
   String get networkTlsError =>
-      'Secure connection failed. The server\'s certificate may be invalid, or the connection is being intercepted';
+      'Kết nối bảo mật thất bại. Chứng chỉ máy chủ không hợp lệ hoặc kết nối bị chặn';
 
   @override
-  String get networkCancelledError => 'The request was cancelled';
+  String get networkCancelledError => 'Yêu cầu đã bị hủy';
 
   @override
   String networkAccessDeniedError(Object code) {
-    return 'The server denied access (HTTP $code). The link may have expired, or the credentials are wrong';
+    return 'Máy chủ từ chối truy cập (HTTP $code). Liên kết có thể đã hết hạn hoặc sai thông tin xác thực';
   }
 
   @override
   String networkNotFoundError(Object code) {
-    return 'Nothing was found at this address (HTTP $code). Check that the URL is correct';
+    return 'Không tìm thấy nội dung tại địa chỉ này (HTTP $code). Kiểm tra lại URL';
   }
 
   @override
   String get networkRateLimitedError =>
-      'Too many requests (HTTP 429). Wait a moment and try again';
+      'Gửi quá nhiều yêu cầu (HTTP 429). Vui lòng đợi một lát rồi thử lại';
 
   @override
   String networkServerError(Object code) {
-    return 'The server ran into a problem (HTTP $code). Try again later';
+    return 'Máy chủ gặp sự cố (HTTP $code). Vui lòng thử lại sau';
   }
 
   @override
   String networkBadResponseError(Object code) {
-    return 'The server rejected the request (HTTP $code)';
+    return 'Máy chủ từ chối yêu cầu (HTTP $code)';
   }
 
   @override
   String networkRequestFailed(Object detail) {
-    return 'Network request failed: $detail';
+    return 'Yêu cầu mạng thất bại: $detail';
   }
 
   @override
-  String get invalidBackupFile => 'Invalid backup file';
+  String get invalidBackupFile => 'Tệp sao lưu không hợp lệ';
 
   @override
-  String get pruneCache => 'Prune cache';
+  String get pruneCache => 'Dọn bộ nhớ đệm';
 
   @override
   String get backupAndRestore => 'Sao lưu và khôi phục';
 
   @override
-  String get restore => 'Restore';
+  String get restore => 'Khôi phục';
 
   @override
-  String get restoreSuccess => 'Restore successful';
+  String get restoreSuccess => 'Khôi phục thành công';
 
   @override
-  String get restoreOnlyConfig => 'Restore profiles only';
+  String get restoreOnlyConfig => 'Chỉ khôi phục cấu hình';
 
   @override
-  String get restoreAllData => 'Restore all data';
+  String get restoreAllData => 'Khôi phục toàn bộ dữ liệu';
 
   @override
-  String get addProfile => 'Add profile';
+  String get addProfile => 'Thêm cấu hình';
 
   @override
-  String get delayTest => 'Delay test';
+  String get delayTest => 'Đo độ trễ';
 
   @override
-  String get proxyGroupEmpty => 'Proxy group is empty';
+  String get proxyGroupEmpty => 'Nhóm proxy đang trống';
 
   @override
   String get confirmExitWindow =>
-      'Are you sure you want to exit the current window?';
+      'Bạn có chắc muốn thoát cửa sổ hiện tại không?';
 
   @override
-  String get optional => 'Optional';
+  String get optional => 'Tùy chọn';
 
   @override
-  String get maxFailedTimes => 'Max failures';
+  String get maxFailedTimes => 'Số lần lỗi tối đa';
 
   @override
-  String get testInterval => 'Test interval';
+  String get testInterval => 'Chu kỳ kiểm tra';
 
   @override
-  String get excludeFilter => 'Exclude filter';
+  String get excludeFilter => 'Bộ lọc loại trừ';
 
   @override
-  String get expectedStatus => 'Expected status';
+  String get expectedStatus => 'Mã trạng thái kỳ vọng';
 
   @override
-  String get strategy => 'Strategy';
+  String get strategy => 'Chiến lược';
 
   @override
-  String get tolerance => 'Tolerance';
+  String get tolerance => 'Dung sai (ms)';
 
   @override
-  String get inputProxyGroupName => 'Enter the proxy group name';
+  String get inputProxyGroupName => 'Nhập tên nhóm proxy';
 
   @override
   String get helperCorruptTip =>
-      'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClash to restore it.';
+      'Dịch vụ hỗ trợ không khả dụng; không thể bật chế độ TUN. Hãy cài lại FlClash để khôi phục.';
 
   @override
   String get tunAuthorizationFailed =>
-      'TUN could not be authorized, so it was turned off.';
+      'Không cấp quyền được cho TUN nên đã tự động tắt.';
 
   @override
-  String get sudoPasswordTitle => 'Enter your password for sudo';
+  String get sudoPasswordTitle => 'Nhập mật khẩu cho sudo';
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows refused to run FlClashCore.exe (error $code). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClash in that policy or turn it off, then try again.';
+    return 'Windows từ chối chạy FlClashCore.exe (lỗi $code). Chính sách kiểm soát ứng dụng như Smart App Control hoặc AppLocker đang chặn chương trình chưa ký; hãy cho phép FlClash hoặc tắt chính sách đó rồi thử lại.';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClash again. Smart App Control cannot be turned back on without reinstalling Windows.';
+      'Windows Smart App Control đã chặn FlClashCore.exe vì chưa được ký số. Mở Windows Security → App & browser control → Smart App Control settings, chọn Off rồi khởi động lại FlClash.';
 
   @override
-  String get hideFromList => 'Hide from list';
+  String get hideFromList => 'Ẩn khỏi danh sách';
 
   @override
-  String get testWhenUsed => 'Test when used';
+  String get testWhenUsed => 'Kiểm tra khi sử dụng';
 
   @override
-  String get disableUDP => 'Disable UDP';
+  String get disableUDP => 'Tắt UDP';
 
   @override
   String get confirmDeleteProxyGroup =>
-      'Are you sure you want to delete this proxy group?';
+      'Bạn có chắc muốn xóa nhóm proxy này không?';
 
   @override
-  String get ruleEmpty => 'Rule is empty';
+  String get ruleEmpty => 'Quy tắc đang trống';
 
   @override
-  String get inputRuleContent => 'Enter the rule content';
+  String get inputRuleContent => 'Nhập nội dung quy tắc';
 
   @override
-  String get ruleSet => 'Rule set';
+  String get ruleSet => 'Tập quy tắc';
 
   @override
-  String get selectRuleSet => 'Please select a rule set';
+  String get selectRuleSet => 'Vui lòng chọn một tập quy tắc';
 
   @override
-  String get splitStrategy => 'Split strategy';
+  String get splitStrategy => 'Chiến lược chia tải';
 
   @override
-  String get selectSplitStrategy => 'Please select a split strategy';
+  String get selectSplitStrategy => 'Vui lòng chọn chiến lược chia tải';
 
   @override
-  String get noResolveHostname => 'Don\'t resolve hostname';
+  String get noResolveHostname => 'Không phân giải tên miền';
 
   @override
-  String get matchSourceIp => 'Match source IP';
+  String get matchSourceIp => 'Khớp IP nguồn';
 
   @override
-  String get basicInfo => 'Basic info';
+  String get basicInfo => 'Thông tin cơ bản';
 
   @override
-  String get additionalParameters => 'Additional parameters';
+  String get additionalParameters => 'Tham số bổ sung';
 
   @override
-  String get proxyType => 'Proxy type';
+  String get proxyType => 'Loại proxy';
 
   @override
-  String get basicStrategy => 'Basic strategies';
+  String get basicStrategy => 'Chiến lược cơ bản';
 
   @override
-  String get editProxy => 'Edit proxy';
+  String get editProxy => 'Sửa proxy';
 
   @override
-  String get addNodes => 'Add nodes';
+  String get addNodes => 'Thêm nút';
 
   @override
-  String get addProxyGroup => 'Add proxy group';
+  String get addProxyGroup => 'Thêm nhóm proxy';
 
   @override
-  String get editProxyGroup => 'Edit proxy group';
+  String get editProxyGroup => 'Sửa nhóm proxy';
 
   @override
-  String get iconUrl => 'Icon URL';
+  String get iconUrl => 'URL biểu tượng';
 
   @override
-  String get iconRecords => 'Icon records';
+  String get iconRecords => 'Danh sách biểu tượng';
 
   @override
-  String get custom => 'Custom';
+  String get custom => 'Tùy chỉnh';
 
   @override
-  String get ruleActionDomainDesc => 'Match the full domain';
+  String get ruleActionDomainDesc => 'Khớp chính xác toàn bộ tên miền';
 
   @override
-  String get ruleActionDomainSuffixDesc => 'Match a domain suffix';
+  String get ruleActionDomainSuffixDesc => 'Khớp hậu tố tên miền';
 
   @override
-  String get ruleActionDomainKeywordDesc => 'Match a domain keyword';
+  String get ruleActionDomainKeywordDesc => 'Khớp từ khóa trong tên miền';
 
   @override
-  String get ruleActionDomainRegexDesc => 'Match a domain regex';
+  String get ruleActionDomainRegexDesc =>
+      'Khớp tên miền theo biểu thức chính quy';
 
   @override
   String get ruleActionDomainWildcardDesc =>
-      'Wildcard match; only * and ? are supported';
+      'Khớp ký tự đại diện; chỉ hỗ trợ * và ?';
 
   @override
-  String get ruleActionGeositeDesc => 'Match domains in Geosite';
+  String get ruleActionGeositeDesc => 'Khớp tên miền trong Geosite';
 
   @override
-  String get ruleActionIpCidrDesc => 'Match an IP address range';
+  String get ruleActionIpCidrDesc => 'Khớp dải địa chỉ IP';
 
   @override
   String get ruleActionIpCidr6Desc =>
-      'Match an IP address range; IP-CIDR6 is just an alias';
+      'Khớp dải địa chỉ IPv6; IP-CIDR6 chỉ là tên gọi khác';
 
   @override
-  String get ruleActionIpSuffixDesc => 'Match an IP suffix range';
+  String get ruleActionIpSuffixDesc => 'Khớp hậu tố dải IP';
 
   @override
-  String get ruleActionIpAsnDesc => 'Match the IP\'s ASN';
+  String get ruleActionIpAsnDesc => 'Khớp số ASN của IP';
 
   @override
-  String get ruleActionGeoipDesc => 'Match the IP\'s country code';
+  String get ruleActionGeoipDesc => 'Khớp mã quốc gia của IP';
 
   @override
-  String get ruleActionSrcGeoipDesc => 'Match the source IP\'s country code';
+  String get ruleActionSrcGeoipDesc => 'Khớp mã quốc gia của IP nguồn';
 
   @override
-  String get ruleActionSrcIpAsnDesc => 'Match the source IP\'s ASN';
+  String get ruleActionSrcIpAsnDesc => 'Khớp ASN của IP nguồn';
 
   @override
-  String get ruleActionSrcIpCidrDesc => 'Match a source IP address range';
+  String get ruleActionSrcIpCidrDesc => 'Khớp dải IP nguồn';
 
   @override
-  String get ruleActionSrcIpSuffixDesc => 'Match a source IP suffix range';
+  String get ruleActionSrcIpSuffixDesc => 'Khớp hậu tố dải IP nguồn';
 
   @override
-  String get ruleActionDstPortDesc => 'Match the destination port range';
+  String get ruleActionDstPortDesc => 'Khớp cổng hoặc dải cổng đích';
 
   @override
-  String get ruleActionSrcPortDesc => 'Match the source port range';
+  String get ruleActionSrcPortDesc => 'Khớp cổng hoặc dải cổng nguồn';
 
   @override
-  String get ruleActionInPortDesc => 'Match the inbound port';
+  String get ruleActionInPortDesc => 'Khớp cổng đầu vào';
 
   @override
-  String get ruleActionInTypeDesc => 'Match the inbound type';
+  String get ruleActionInTypeDesc => 'Khớp loại đầu vào';
 
   @override
   String get ruleActionInUserDesc =>
-      'Match the inbound username; separate multiple usernames with /';
+      'Khớp tên người dùng đầu vào; phân cách nhiều tên bằng /';
 
   @override
-  String get ruleActionInNameDesc => 'Match the inbound name';
+  String get ruleActionInNameDesc => 'Khớp tên đầu vào';
 
   @override
   String get ruleActionRematchNameDesc =>
-      'Match the rematch name; separate multiple names with /';
+      'Khớp tên rematch; phân cách nhiều tên bằng /';
 
   @override
-  String get ruleActionProcessPathDesc => 'Match by the full process path';
+  String get ruleActionProcessPathDesc =>
+      'Khớp theo đường dẫn tiến trình đầy đủ';
 
   @override
-  String get ruleActionProcessPathRegexDesc => 'Match by process path regex';
+  String get ruleActionProcessPathRegexDesc =>
+      'Khớp đường dẫn tiến trình theo regex';
 
   @override
   String get ruleActionProcessPathWildcardDesc =>
-      'Match by process path wildcard; only * and ? are supported';
+      'Khớp đường dẫn tiến trình theo wildcard; chỉ hỗ trợ * và ?';
 
   @override
   String get ruleActionProcessNameDesc =>
-      'Match by process name; matches the package name on Android';
+      'Khớp theo tên tiến trình; trên Android khớp tên gói';
 
   @override
   String get ruleActionProcessNameRegexDesc =>
-      'Match by process name regex; matches the package name on Android';
+      'Khớp tên tiến trình theo regex; trên Android khớp tên gói';
 
   @override
   String get ruleActionProcessNameWildcardDesc =>
-      'Match by process name wildcard; only * and ? are supported';
+      'Khớp tên tiến trình theo wildcard; chỉ hỗ trợ * và ?';
 
   @override
-  String get ruleActionUidDesc => 'Match the Linux user ID';
+  String get ruleActionUidDesc => 'Khớp ID người dùng Linux';
 
   @override
-  String get ruleActionNetworkDesc => 'Match TCP or UDP';
+  String get ruleActionNetworkDesc => 'Khớp TCP hoặc UDP';
 
   @override
-  String get ruleActionDscpDesc =>
-      'Match the DSCP mark (tproxy UDP inbound only)';
+  String get ruleActionDscpDesc => 'Khớp nhãn DSCP (chỉ đầu vào UDP tproxy)';
 
   @override
   String get ruleActionRuleSetDesc =>
-      'Reference a rule set; requires rule-providers';
+      'Tham chiếu tập quy tắc; cần khai báo rule-providers';
 
   @override
-  String get ruleActionAndDesc => 'Logical rule AND';
+  String get ruleActionAndDesc => 'Quy tắc logic VÀ (AND)';
 
   @override
-  String get ruleActionOrDesc => 'Logical rule OR';
+  String get ruleActionOrDesc => 'Quy tắc logic HOẶC (OR)';
 
   @override
-  String get ruleActionNotDesc => 'Logical rule NOT';
+  String get ruleActionNotDesc => 'Quy tắc logic PHỦ ĐỊNH (NOT)';
 
   @override
-  String get ruleActionSubRuleDesc =>
-      'Match into a sub-rule; mind the parentheses';
+  String get ruleActionSubRuleDesc => 'Khớp vào quy tắc con; lưu ý dấu ngoặc';
 
   @override
-  String get ruleActionMatchDesc => 'Match all requests, no conditions needed';
+  String get ruleActionMatchDesc => 'Khớp tất cả yêu cầu, không cần điều kiện';
 
   @override
-  String get contentNotEmpty => 'Content cannot be empty';
+  String get contentNotEmpty => 'Nội dung không được để trống';
 
   @override
-  String get splitStrategyNotEmpty => 'Split strategy cannot be empty';
+  String get splitStrategyNotEmpty => 'Chiến lược chia tải không được để trống';
 
   @override
   String get timeout => 'Hết thời gian chờ';
 
   @override
-  String get delayFailed => 'Failed';
+  String get delayFailed => 'Thất bại';
 
   @override
   String invalidSubRule(Object subRule) {
-    return '$subRule is an invalid SUB_RULE';
+    return '$subRule không phải SUB_RULE hợp lệ';
   }
 
   @override
   String invalidPolicy(Object target) {
-    return '$target is an invalid policy';
+    return '$target không phải chính sách hợp lệ';
   }
 
   @override
   String invalidProxyProvider(Object providerName) {
-    return '$providerName is an invalid proxy provider';
+    return '$providerName không phải nguồn proxy hợp lệ';
   }
 
   @override
   String invalidRuleSet(Object ruleSet) {
-    return '$ruleSet is an invalid rule set';
+    return '$ruleSet không phải tập quy tắc hợp lệ';
   }
 
   @override
-  String get invalidNetworkContent => 'Only tcp or udp is supported';
+  String get invalidNetworkContent => 'Chỉ hỗ trợ tcp hoặc udp';
 
   @override
   String get invalidRangeContent =>
-      'Enter numbers or ranges such as 80 or 8000-9000, separated by /';
+      'Nhập số hoặc dải số như 80 hoặc 8000-9000, phân cách bằng /';
 
   @override
-  String get invalidDscpContent => 'A DSCP mark cannot exceed 63';
+  String get invalidDscpContent => 'Nhãn DSCP không được vượt quá 63';
 
   @override
-  String get invalidCidrContent =>
-      'Enter an IP range in CIDR form such as 192.168.0.0/16';
+  String get invalidCidrContent => 'Nhập dải IP dạng CIDR như 192.168.0.0/16';
 
   @override
   String get invalidPortRangeContent =>
-      'Enter a port or a range such as 443 or 8000-9000';
+      'Nhập cổng hoặc dải cổng như 443 hoặc 8000-9000';
 
   @override
-  String get invalidHostContent => 'Enter a domain or an IP address';
+  String get invalidHostContent => 'Nhập tên miền hoặc địa chỉ IP';
 
   @override
-  String get invalidListenContent =>
-      'Enter an address and port such as 0.0.0.0:1053';
+  String get invalidListenContent => 'Nhập địa chỉ và cổng như 0.0.0.0:1053';
 
   @override
   String invalidProxy(Object proxyName) {
-    return '$proxyName is an invalid proxy';
+    return '$proxyName không phải proxy hợp lệ';
   }
 
   @override
-  String get locationPermissionRequired => 'Location permission required';
+  String get locationPermissionRequired => 'Cần quyền truy cập vị trí';
 
   @override
   String locationPermissionGuide(Object appName) {
-    return '1. Open System Settings > Privacy & Security\n2. Choose Location Services\n3. Find and check $appName in the list\n\nWhen you are done, return to the app to continue. Thank you for your cooperation.';
+    return '1. Mở Cài đặt hệ thống > Quyền riêng tư & Bảo mật\n2. Chọn Dịch vụ vị trí\n3. Tìm và đánh dấu chọn $appName trong danh sách\n\nSau khi xong, quay lại ứng dụng để tiếp tục. Cảm ơn bạn đã hợp tác.';
   }
 
   @override
-  String get prerequisites => 'Prerequisites';
+  String get prerequisites => 'Điều kiện tiên quyết';
 
   @override
-  String get ignoreBatteryOptimization => 'Ignore battery optimization';
+  String get ignoreBatteryOptimization => 'Bỏ qua tối ưu hóa pin';
 
   @override
-  String get locationPermission => 'Location permission';
+  String get locationPermission => 'Quyền vị trí';
 
   @override
   String get locationPermissionDesc =>
-      'The system requires location permission to read the Wi-Fi name. On Android choose \"Allow all the time\", otherwise the Wi-Fi name cannot be read while the app is in the background.';
+      'Hệ thống yêu cầu quyền vị trí để đọc tên Wi-Fi. Trên Android hãy chọn \"Luôn cho phép\", nếu không sẽ không đọc được tên Wi-Fi khi ứng dụng chạy nền.';
 
   @override
-  String get excludeSsids => 'Exclude SSIDs';
+  String get excludeSsids => 'SSID ngoại lệ';
 
   @override
   String get excludeSsidsDesc =>
-      'When connected to Wi-Fi with an excluded SSID, the app\'s running state switches automatically.';
+      'Khi kết nối Wi-Fi có SSID nằm trong danh sách loại trừ, trạng thái chạy của ứng dụng sẽ tự động chuyển.';
 
   @override
-  String get ssidsEmpty => 'SSIDs are empty';
+  String get ssidsEmpty => 'Danh sách SSID đang trống';
 
   @override
-  String get onDemand => 'On demand';
+  String get onDemand => 'Tự động theo điều kiện';
 
   @override
   String get locationPermissionDeniedMessage =>
-      'Location permission was denied, so the current Wi-Fi name cannot be read. Please enable location permission manually in system settings.';
+      'Quyền vị trí đã bị từ chối nên không thể đọc tên Wi-Fi hiện tại. Vui lòng bật quyền vị trí thủ công trong cài đặt hệ thống.';
 
   @override
-  String get addSsid => 'Add SSID';
+  String get addSsid => 'Thêm SSID';
 
   @override
-  String get editSsid => 'Edit SSID';
+  String get editSsid => 'Sửa SSID';
 
   @override
-  String get authorized => 'Authorized';
+  String get authorized => 'Đã cấp quyền';
 
   @override
-  String get tapToAuthorize => 'Tap to authorize';
+  String get tapToAuthorize => 'Nhấn để cấp quyền';
 
   @override
-  String get suspended => 'Suspended…';
+  String get suspended => 'Đang tạm dừng…';
 
   @override
-  String get resourceUpdateInterval => 'Auto-update interval';
+  String get resourceUpdateInterval => 'Chu kỳ tự động cập nhật';
 
   @override
   String get resourceUpdateIntervalTip =>
-      'The auto-update interval must be greater than 0';
+      'Chu kỳ tự động cập nhật phải lớn hơn 0';
 
   @override
-  String get hours => 'hours';
+  String get hours => 'giờ';
 
   @override
-  String get minutes => 'minutes';
+  String get minutes => 'phút';
 
   @override
-  String get geoResources => 'Geo';
+  String get geoResources => 'Dữ liệu Geo';
 
   @override
   String geoSkipped(Object name) {
-    return '$name is already up to date';
+    return '$name đã là bản mới nhất';
   }
 
   @override
   String geoUpdated(Object name) {
-    return '$name updated';
+    return 'Đã cập nhật $name';
   }
 
   @override
@@ -2526,8 +2531,8 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count seconds',
-      one: '1 second',
+      other: '$count giây',
+      one: '1 giây',
     );
     return '$_temp0';
   }
@@ -2537,7 +2542,7 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$label proxies',
+      other: '$label proxy',
       one: '1 proxy',
     );
     return '$_temp0';
@@ -2548,8 +2553,8 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$label rules',
-      one: '1 rule',
+      other: '$label quy tắc',
+      one: '1 quy tắc',
     );
     return '$_temp0';
   }
@@ -2559,151 +2564,153 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$label proxy groups',
-      one: '1 proxy group',
+      other: '$label nhóm proxy',
+      one: '1 nhóm proxy',
     );
     return '$_temp0';
   }
 
   @override
-  String get changelogBreaking => 'Breaking changes';
+  String get changelogBreaking => 'Thay đổi lớn';
 
   @override
-  String get changelogFeatures => 'New features';
+  String get changelogFeatures => 'Tính năng mới';
 
   @override
-  String get changelogFixes => 'Bug fixes';
+  String get changelogFixes => 'Sửa lỗi';
 
   @override
-  String get changelogPerformance => 'Performance';
+  String get changelogPerformance => 'Hiệu năng';
 
   @override
-  String get changelogReverts => 'Reverts';
+  String get changelogReverts => 'Hoàn tác';
 
   @override
-  String get close => 'Close';
+  String get close => 'Đóng';
 
   @override
-  String get back => 'Back';
+  String get back => 'Quay lại';
 
   @override
-  String get minimize => 'Minimize';
+  String get minimize => 'Thu nhỏ';
 
   @override
-  String get maximize => 'Maximize';
+  String get maximize => 'Phóng to';
 
   @override
-  String get unmaximize => 'Restore down';
+  String get unmaximize => 'Khôi phục kích thước';
 
   @override
-  String get pinWindow => 'Pin window';
+  String get pinWindow => 'Ghim cửa sổ';
 
   @override
-  String get unpinWindow => 'Unpin window';
+  String get unpinWindow => 'Bỏ ghim cửa sổ';
 
   @override
-  String get exitFullScreen => 'Exit full screen';
+  String get exitFullScreen => 'Thoát toàn màn hình';
 
   @override
-  String get torch => 'Flashlight';
+  String get torch => 'Đèn pin';
 
   @override
-  String get pickFromAlbum => 'Choose from album';
+  String get pickFromAlbum => 'Chọn từ thư viện ảnh';
 
   @override
-  String get scrollToSelected => 'Scroll to selected';
+  String get scrollToSelected => 'Cuộn tới mục đang chọn';
 
   @override
-  String get showMore => 'Expand';
+  String get showMore => 'Mở rộng';
 
   @override
-  String get showLess => 'Collapse';
+  String get showLess => 'Thu gọn';
 
   @override
-  String get previousMatch => 'Previous match';
+  String get previousMatch => 'Kết quả trước';
 
   @override
-  String get nextMatch => 'Next match';
+  String get nextMatch => 'Kết quả tiếp';
 
   @override
-  String get clearSearch => 'Clear search';
+  String get clearSearch => 'Xóa tìm kiếm';
 
   @override
-  String get noSearchResults => 'No matching results';
+  String get noSearchResults => 'Không có kết quả phù hợp';
 
   @override
-  String get noActiveConnections => 'No active connections';
+  String get noActiveConnections => 'Không có kết nối đang hoạt động';
 
   @override
-  String get noFailedConnections => 'No failed connections';
+  String get noFailedConnections => 'Không có kết nối thất bại';
 
   @override
-  String get noFailedDnsQueries => 'No failed DNS queries';
+  String get noFailedDnsQueries => 'Không có truy vấn DNS thất bại';
 
   @override
-  String get noCachedDnsQueries => 'No DNS queries answered from cache';
+  String get noCachedDnsQueries =>
+      'Chưa có truy vấn DNS nào trả lời từ bộ nhớ đệm';
 
   @override
-  String get noFailedHttpRequests => 'No failed HTTP requests';
+  String get noFailedHttpRequests => 'Không có yêu cầu HTTP thất bại';
 
   @override
-  String get noRewrittenHttpRequests => 'No rewritten HTTP requests';
+  String get noRewrittenHttpRequests => 'Không có yêu cầu HTTP nào bị viết lại';
 
   @override
-  String get showPassword => 'Show password';
+  String get showPassword => 'Hiện mật khẩu';
 
   @override
-  String get hidePassword => 'Hide password';
+  String get hidePassword => 'Ẩn mật khẩu';
 
   @override
-  String get authorize => 'Authorize';
+  String get authorize => 'Cấp quyền';
 
   @override
-  String get installedAppsPermissionRequired => 'App list permission required';
+  String get installedAppsPermissionRequired =>
+      'Cần quyền xem danh sách ứng dụng';
 
   @override
   String get installedAppsPermissionDesc =>
-      'This system hides the installed app list until the permission is granted. Authorize it to configure the per-app proxy.';
+      'Hệ thống ẩn danh sách ứng dụng đã cài cho đến khi được cấp quyền. Hãy cấp quyền để thiết lập proxy theo từng ứng dụng.';
 
   @override
   String get installedAppsPermissionDeniedMessage =>
-      'The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.';
+      'Quyền xem danh sách ứng dụng đã bị từ chối nên không thể liệt kê ứng dụng. Vui lòng cấp quyền thủ công trong cài đặt hệ thống.';
 
   @override
-  String get outboundIp => 'Outbound IP';
+  String get outboundIp => 'IP đầu ra';
 
   @override
-  String get ipAddress => 'IP address';
+  String get ipAddress => 'Địa chỉ IP';
 
   @override
-  String get ipQualityLevel => 'Level';
+  String get ipQualityLevel => 'Mức độ tin cậy';
 
   @override
-  String get ipQualityGood => 'Good';
+  String get ipQualityGood => 'Tốt';
 
   @override
-  String get ipQualityNormal => 'Normal';
+  String get ipQualityNormal => 'Bình thường';
 
   @override
-  String get ipQualityRisky => 'Risky';
+  String get ipQualityRisky => 'Có rủi ro';
 
   @override
-  String get ipType => 'Type';
+  String get ipType => 'Loại IP';
 
   @override
-  String get ipTypeResidential => 'Residential';
+  String get ipTypeResidential => 'Dân cư';
 
   @override
-  String get ipTypeMobile => 'Mobile network';
+  String get ipTypeMobile => 'Mạng di động';
 
   @override
-  String get ipTypeBusiness => 'Business';
+  String get ipTypeBusiness => 'Doanh nghiệp';
 
   @override
-  String get ipTypeHosting => 'Data center';
+  String get ipTypeHosting => 'Trung tâm dữ liệu';
 
   @override
-  String get ipFlags => 'Flags';
+  String get ipFlags => 'Cờ đánh dấu';
 
   @override
   String get ipFlagProxy => 'Proxy';
@@ -2715,397 +2722,397 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ipFlagTor => 'Tor';
 
   @override
-  String get ipFlagAbuser => 'Abuse history';
+  String get ipFlagAbuser => 'Lịch sử lạm dụng';
 
   @override
-  String get ipOrganization => 'Organization';
+  String get ipOrganization => 'Tổ chức';
 
   @override
   String get ipAsn => 'ASN';
 
   @override
-  String get ipQualitySource => 'Answered by';
+  String get ipQualitySource => 'Trả lời bởi';
 
   @override
-  String get ipQualitySources => 'Sources';
+  String get ipQualitySources => 'Các nguồn';
 
   @override
-  String get ipQualityFailed => 'Couldn\'t determine the IP type';
+  String get ipQualityFailed => 'Không xác định được loại IP';
 
   @override
-  String get ipQualityRetry => 'Check again';
+  String get ipQualityRetry => 'Kiểm tra lại';
 
   @override
-  String get ipSourceNoType => 'No type';
+  String get ipSourceNoType => 'Không có loại';
 
   @override
-  String get ipSourceRateLimited => 'Rate limited';
+  String get ipSourceRateLimited => 'Bị giới hạn tốc độ';
 
   @override
-  String get ipSourceIpMismatch => 'Different outbound IP';
+  String get ipSourceIpMismatch => 'IP đầu ra không khớp';
 
   @override
-  String get hideIp => 'Hide IP';
+  String get hideIp => 'Ẩn IP';
 
   @override
-  String get editorUnavailable => 'Editor unavailable';
+  String get editorUnavailable => 'Trình chỉnh sửa không khả dụng';
 
   @override
-  String get replace => 'Replace';
+  String get replace => 'Thay thế';
 
   @override
-  String get replaceAll => 'Replace all';
+  String get replaceAll => 'Thay thế tất cả';
 
   @override
-  String get cameraPermissionRequired => 'Camera permission required';
+  String get cameraPermissionRequired => 'Cần quyền sử dụng máy ảnh';
 
   @override
   String get cameraPermissionDesc =>
-      'Allow camera access in system settings to scan QR codes, or choose a QR code image from the album.';
+      'Cấp quyền máy ảnh trong cài đặt hệ thống để quét mã QR, hoặc chọn ảnh mã QR từ thư viện.';
 
   @override
-  String get cameraUnavailable => 'Camera unavailable';
+  String get cameraUnavailable => 'Máy ảnh không khả dụng';
 
   @override
-  String get retry => 'Retry';
+  String get retry => 'Thử lại';
 
   @override
-  String get invalidProfileQrcode =>
-      'This QR code doesn\'t contain a profile link';
+  String get invalidProfileQrcode => 'Mã QR này không chứa liên kết cấu hình';
 
   @override
   String get dnsQueries => 'Truy vấn DNS';
 
   @override
-  String get recordType => 'Record type';
+  String get recordType => 'Loại bản ghi';
 
   @override
-  String get answers => 'Answers';
+  String get answers => 'Kết quả trả lời';
 
   @override
-  String get responseCode => 'Response code';
+  String get responseCode => 'Mã phản hồi';
 
   @override
   String get error => 'Lỗi';
 
   @override
-  String get initiator => 'Initiator';
+  String get initiator => 'Bên khởi tạo';
 
   @override
-  String get cache => 'Cache';
+  String get cache => 'Bộ nhớ đệm';
 
   @override
-  String get yes => 'Yes';
+  String get yes => 'Có';
 
   @override
-  String get no => 'No';
+  String get no => 'Không';
 
   @override
-  String get nonTextProviderFile => 'This external resource is not a text file';
+  String get nonTextProviderFile =>
+      'Tài nguyên ngoài này không phải tệp văn bản';
 
   @override
-  String get addCustomProxy => 'Add proxy';
+  String get addCustomProxy => 'Thêm proxy';
 
   @override
   String get definitionNotMap =>
-      'The configuration must be a YAML mapping with a name and a type';
+      'Cấu hình phải là bản đồ YAML (mapping) có trường name và type';
 
   @override
   String get ruleTextInvalid =>
-      'The rule must start with a supported type, such as DOMAIN,example.com,DIRECT';
+      'Quy tắc phải bắt đầu bằng loại hợp lệ, ví dụ: DOMAIN,example.com,DIRECT';
 
   @override
   String get ruleListInvalid =>
-      'The rules must be a YAML list with one rule per item, such as - DOMAIN,example.com,DIRECT';
+      'Danh sách quy tắc phải là danh sách YAML, mỗi mục một quy tắc, ví dụ: - DOMAIN,example.com,DIRECT';
 
   @override
-  String get shareLinksInvalid => 'No proxy could be read from the links';
+  String get shareLinksInvalid => 'Không đọc được proxy nào từ các liên kết';
 
   @override
   String shareLinkUnreadable(Object link) {
-    return 'No proxy could be read from $link';
+    return 'Không đọc được proxy từ $link';
   }
 
   @override
   String proxiesProfileLabel(Object name, Object count) {
-    return '$name and others ($count proxies)';
+    return '$name và các nút khác ($count proxy)';
   }
 
   @override
   String get singleShareLinkOnly =>
-      'Enter one link here; edit several from the quick edit of the list';
+      'Chỉ nhập một liên kết tại đây; muốn sửa nhiều liên kết hãy dùng Sửa nhanh';
 
   @override
-  String get username => 'Username';
+  String get username => 'Tên người dùng';
 
   @override
-  String get emptyFallback => 'Empty fallback';
+  String get emptyFallback => 'Dự phòng mặc định (Empty fallback)';
 
   @override
-  String get defaultSelected => 'Default selection';
+  String get defaultSelected => 'Lựa chọn mặc định';
 
   @override
-  String get hashByInUser => 'Hash by inbound user';
+  String get hashByInUser => 'Băm theo người dùng đầu vào';
 
   @override
-  String get appProxiesEmpty => 'No local proxies';
+  String get appProxiesEmpty => 'Chưa có proxy cục bộ';
 
   @override
-  String get nodes => 'Nodes';
+  String get nodes => 'Nút mạng';
 
   @override
-  String get localProxies => 'Local proxies';
+  String get localProxies => 'Proxy cục bộ';
 
   @override
-  String get customIssueEmptyName => 'The name is empty';
+  String get customIssueEmptyName => 'Tên đang bị trống';
 
   @override
   String customIssueReservedName(Object name) {
-    return '$name is a built-in policy name and cannot be used here';
+    return '$name là tên chính sách mặc định, không thể dùng tại đây';
   }
 
   @override
   String customIssueDuplicateName(Object name) {
-    return 'The name $name is already used by another proxy or proxy group';
+    return 'Tên $name đã được dùng bởi một proxy hoặc nhóm proxy khác';
   }
 
   @override
   String customIssueCoreRejected(Object message) {
-    return 'The core cannot parse this proxy: $message';
+    return 'Core không thể phân tích proxy này: $message';
   }
 
   @override
   String customIssueMissingProxies(Object names) {
-    return 'These proxies or policies do not exist: $names';
+    return 'Các proxy hoặc chính sách sau không tồn tại: $names';
   }
 
   @override
   String customIssueMissingProviders(Object names) {
-    return 'These proxy providers do not exist: $names';
+    return 'Các nguồn proxy sau không tồn tại: $names';
   }
 
   @override
   String get customIssueNoProxySource =>
-      'No proxies or proxy providers are selected, so the core rejects this group';
+      'Chưa chọn proxy hay nguồn proxy nào nên Core từ chối nhóm này';
 
   @override
   String customIssueGroupLoop(Object path) {
-    return 'Proxy groups reference each other in a loop: $path';
+    return 'Các nhóm proxy tham chiếu vòng lặp lẫn nhau: $path';
   }
 
   @override
   String customIssueInvalidEmptyFallback(Object name) {
-    return 'The empty fallback must be a proxy, but $name does not exist or is a proxy group';
+    return 'Mục dự phòng mặc định phải là proxy, nhưng $name không tồn tại hoặc là nhóm proxy';
   }
 
   @override
   String customIssueInvalidFilter(Object name, Object message) {
-    return '$name is not a valid regex: $message';
+    return '$name không phải regex hợp lệ: $message';
   }
 
   @override
   String customIssueMissingDialer(Object name) {
-    return 'The dialer proxy $name does not exist';
+    return 'Proxy chuyển tiếp $name không tồn tại';
   }
 
   @override
   String customIssueDialerLoop(Object proxy, Object target) {
-    return '$proxy dials through $target, which leads back to $proxy, so the dial loops';
+    return '$proxy chuyển tiếp qua $target rồi quay vòng lại $proxy';
   }
 
   @override
   String dialerProxyLoopStopped(Object name) {
-    return 'Dialing through $name leads back to the proxy that uses it, so the connection was stopped';
+    return 'Chuyển tiếp qua $name dẫn vòng ngược lại proxy đang dùng nó nên kết nối đã bị dừng';
   }
 
   @override
   String customIssuesSummary(Object count) {
-    return '$count items have problems, and applying this profile may fail';
+    return '$count mục đang gặp lỗi, áp dụng cấu hình này có thể thất bại';
   }
 
   @override
   String providerInUse(Object label, Object profiles) {
-    return '$label is still used by $profiles, which will not work properly once it is deleted. Are you sure you want to delete it?';
+    return '$label vẫn đang được dùng bởi $profiles, nếu xóa sẽ làm chúng ngừng hoạt động. Bạn có chắc muốn xóa không?';
   }
 
   @override
   String proxyGroupInUse(Object label) {
-    return '$label is still named by rules, proxy groups, dialer proxies, DNS or NTP in this profile, which stop working once it is deleted. Are you sure you want to delete it?';
+    return '$label vẫn đang được tham chiếu bởi quy tắc, nhóm proxy, dialer proxy, DNS hoặc NTP trong cấu hình này. Bạn có chắc muốn xóa không?';
   }
 
   @override
   String proxiesRemovedTip(Object removed) {
-    return 'These proxies will be deleted: $removed. A line whose name changed counts as a new proxy, and custom profiles naming the deleted ones will flag them as missing. Apply anyway?';
+    return 'Các proxy sau sẽ bị xóa: $removed. Dòng nào đổi tên sẽ được coi là proxy mới, các cấu hình tùy chỉnh tham chiếu tên cũ sẽ báo thiếu. Vẫn áp dụng?';
   }
 
   @override
   String proxiesReplacedTip(Object removed, Object added) {
-    return 'These proxies will be deleted: $removed. These will be added: $added. A line whose name changed counts as a new proxy, and custom profiles naming the deleted ones will flag them as missing. Apply anyway?';
+    return 'Sẽ xóa: $removed. Sẽ thêm: $added. Dòng nào đổi tên sẽ được coi là proxy mới, các cấu hình tùy chỉnh tham chiếu tên cũ sẽ báo thiếu. Vẫn áp dụng?';
   }
 
   @override
-  String get fontSize => 'Size';
+  String get fontSize => 'Kích thước';
 
   @override
-  String get large => 'Large';
+  String get large => 'Lớn';
 
   @override
-  String get extraLarge => 'Extra large';
+  String get extraLarge => 'Rất lớn';
 
   @override
-  String get switchProfile => 'Switch profile';
+  String get switchProfile => 'Chuyển cấu hình';
 
   @override
-  String get lastUpdated => 'Last updated';
+  String get lastUpdated => 'Cập nhật lần cuối';
 
   @override
-  String get filters => 'Filters';
+  String get filters => 'Bộ lọc';
 
   @override
-  String get label => 'Label';
+  String get label => 'Nhãn';
 
   @override
   String get regex => 'Regex';
 
   @override
-  String get matchCase => 'Match case';
+  String get matchCase => 'Phân biệt hoa thường';
 
   @override
-  String get iconSets => 'Icon sets';
+  String get iconSets => 'Bộ biểu tượng';
 
   @override
-  String get invalidIconSet => 'Not a valid icon set';
+  String get invalidIconSet => 'Không phải bộ biểu tượng hợp lệ';
 
   @override
-  String get recommendedIcons => 'Suggested';
+  String get recommendedIcons => 'Đề xuất';
 
   @override
-  String get localImage => 'Local image';
+  String get localImage => 'Ảnh cục bộ';
 
   @override
   String get iconSetsEmptyTip =>
-      'No icon sets yet. Add them in Custom profile resources → Icon sets';
+      'Chưa có bộ biểu tượng nào. Thêm tại Tài nguyên cấu hình tùy chỉnh → Bộ biểu tượng';
 
   @override
-  String get outbound => 'Outbound';
+  String get outbound => 'Đầu ra (Outbound)';
 
   @override
-  String get strictRoute => 'Strict route';
+  String get strictRoute => 'Định tuyến nghiêm ngặt';
 
   @override
-  String get congestionController => 'TCP congestion control';
+  String get congestionController => 'Kiểm soát tắc nghẽn TCP';
 
   @override
   String get congestionControllerDesc =>
-      'TCP congestion control works only with the mips stack.';
+      'Kiểm soát tắc nghẽn TCP chỉ hoạt động với stack mixed/mips.';
 
   @override
-  String get routeExcludeAddress => 'Route exclude addresses';
+  String get routeExcludeAddress => 'Địa chỉ loại trừ định tuyến';
 
   @override
-  String get keepAliveIdle => 'TCP keep-alive idle';
+  String get keepAliveIdle => 'Thời gian chờ TCP keep-alive';
 
   @override
-  String get disableKeepAlive => 'Disable TCP keep-alive';
+  String get disableKeepAlive => 'Tắt TCP keep-alive';
 
   @override
   String get routingMark => 'Routing mark';
 
   @override
   String get strictRouteDesc =>
-      'With IPv6 off, strict route also blocks this device’s IPv6 connections.';
+      'Khi tắt IPv6, định tuyến nghiêm ngặt cũng chặn kết nối IPv6 của thiết bị.';
 
   @override
-  String get initFailed => 'Startup failed';
+  String get initFailed => 'Khởi động thất bại';
 
   @override
   String get initFailedTip =>
-      'FlClash ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.';
+      'FlClash gặp lỗi khi khởi động và không thể tiếp tục. Hãy sao chép chi tiết để báo lỗi. Nếu lặp lại, xóa dữ liệu thường sẽ giúp mở lại bình thường.';
 
   @override
-  String get errorDetails => 'Error details';
+  String get errorDetails => 'Chi tiết lỗi';
 
   @override
-  String get stackTrace => 'Stack trace';
+  String get stackTrace => 'Dấu vết ngăn xếp (Stack trace)';
 
   @override
   String get clearDataAndExitTip =>
-      'This deletes all profiles, settings, and local data, then closes the app. Open it again to start fresh.';
+      'Thao tác này sẽ xóa toàn bộ cấu hình, cài đặt và dữ liệu cục bộ rồi đóng ứng dụng. Mở lại để bắt đầu mới.';
 
   @override
   String clearDataFailed(Object detail) {
-    return 'Couldn\'t clear the data: $detail';
+    return 'Không thể xóa dữ liệu: $detail';
   }
 
   @override
-  String get bypassPrivateRoute => 'Bypass private addresses';
+  String get bypassPrivateRoute => 'Bỏ qua địa chỉ mạng riêng';
 
   @override
-  String get disableIcmpForwarding => 'Disable ICMP forwarding';
+  String get disableIcmpForwarding => 'Tắt chuyển tiếp ICMP';
 
   @override
   String get disableIcmpForwardingDesc =>
-      'With ICMP forwarding disabled, ping no longer shows the real latency.';
+      'Khi tắt chuyển tiếp ICMP, ping sẽ không hiển thị đúng độ trễ thực tế.';
 
   @override
-  String get excludeInterface => 'Excluded interfaces';
+  String get excludeInterface => 'Giao diện mạng loại trừ';
 
   @override
-  String get includeInterface => 'Included interfaces';
+  String get includeInterface => 'Giao diện mạng bao gồm';
 
   @override
   String get includeInterfaceDesc =>
-      'Once set, excluded interfaces no longer apply.';
+      'Khi đã đặt danh sách bao gồm, danh sách loại trừ sẽ không còn hiệu lực.';
 
   @override
-  String get includeUid => 'Included user IDs';
+  String get includeUid => 'User ID bao gồm';
 
   @override
-  String get excludeUid => 'Excluded user IDs';
+  String get excludeUid => 'User ID loại trừ';
 
   @override
-  String get excludeSrcPort => 'Excluded source ports';
+  String get excludeSrcPort => 'Cổng nguồn loại trừ';
 
   @override
-  String get excludeDstPort => 'Excluded destination ports';
+  String get excludeDstPort => 'Cổng đích loại trừ';
 
   @override
-  String get udpTimeout => 'UDP timeout';
+  String get udpTimeout => 'Thời gian chờ UDP';
 
   @override
   String get udpTimeoutDesc =>
-      'The UDP timeout is in seconds and works only with the gvisor, system and mixed stacks.';
+      'Thời gian chờ UDP tính bằng giây và chỉ dùng với stack gvisor, system và mixed.';
 
   @override
   String get dnsHijackDesc =>
-      'Without this entry, TUN hijacks every DNS query to port 53 (any:53).';
+      'Nếu bỏ trống, TUN mặc định chặn bắt mọi truy vấn DNS tới cổng 53 (any:53).';
 
   @override
   String get tunOverrideDesc =>
-      'Added entries override every profile; a custom profile’s own entries win.';
+      'Các mục thêm ở đây sẽ ghi đè mọi cấu hình; cấu hình tùy chỉnh có thiết lập riêng sẽ được ưu tiên hơn.';
 
   @override
   String get generalOverrideDesc =>
-      'Added entries replace every profile’s own setting.';
+      'Các mục thêm ở đây sẽ thay thế cài đặt tương ứng của mọi cấu hình.';
 
   @override
   String get profileTunSettingsDesc =>
-      'For this profile only; wins over the TUN overrides in network settings.';
+      'Chỉ áp dụng cho cấu hình này; ưu tiên cao hơn phần ghi đè TUN trong cài đặt mạng.';
 
   @override
   String settingsCount(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '1 setting',
+      other: '$count cài đặt',
+      one: '1 cài đặt',
     );
     return '$_temp0';
   }
 
   @override
   String sectionsInEffect(Object count) {
-    return '$count in effect';
+    return '$count mục đang có hiệu lực';
   }
 
   @override
@@ -3113,26 +3120,26 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count items',
-      one: '1 item',
+      other: '$count mục',
+      one: '1 mục',
     );
     return '$_temp0';
   }
 
   @override
-  String get additionalPrefix => 'Name prefix';
+  String get additionalPrefix => 'Tiền tố tên';
 
   @override
-  String get additionalSuffix => 'Name suffix';
+  String get additionalSuffix => 'Hậu tố tên';
 
   @override
-  String get skipCertVerify => 'Skip certificate verification';
+  String get skipCertVerify => 'Bỏ qua xác minh chứng chỉ';
 
   @override
-  String get ipVersion => 'IP version';
+  String get ipVersion => 'Phiên bản IP';
 
   @override
-  String get addFilters => 'Add filters';
+  String get addFilters => 'Thêm bộ lọc';
 
   @override
   String failedItem(Object label, Object message) {
@@ -3141,187 +3148,187 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String failedCount(Object count) {
-    return '$count items failed. Tap to view';
+    return '$count mục thất bại. Nhấn để xem';
   }
 
   @override
   String get importConfigInvalid =>
-      'This file is not a config that can be imported';
+      'Tệp này không phải cấu hình hợp lệ để nhập';
 
   @override
   String get importConfigReplaceTip =>
-      'Importing replaces the proxy groups, rules and settings this profile has now';
+      'Thao tác nhập sẽ thay thế toàn bộ nhóm proxy, quy tắc và cài đặt hiện có của cấu hình này';
 
   @override
-  String get networkName => 'Network name';
+  String get networkName => 'Tên mạng';
 
   @override
-  String get networkSecret => 'Network secret';
+  String get networkSecret => 'Khóa bí mật mạng';
 
   @override
-  String get peers => 'Peers';
+  String get peers => 'Nút ngang hàng (Peers)';
 
   @override
-  String get virtualIpv4 => 'Virtual IPv4';
+  String get virtualIpv4 => 'IPv4 ảo';
 
   @override
-  String get hostname => 'Hostname';
+  String get hostname => 'Tên máy chủ (Hostname)';
 
   @override
-  String get exitNodes => 'Exit nodes';
+  String get exitNodes => 'Nút thoát (Exit nodes)';
 
   @override
-  String get cipher => 'Cipher';
+  String get cipher => 'Thuật toán mã hóa';
 
   @override
-  String get protocol => 'Protocol';
+  String get protocol => 'Giao thức';
 
   @override
-  String get protocolParam => 'Protocol parameter';
+  String get protocolParam => 'Tham số giao thức';
 
   @override
-  String get obfs => 'Obfuscation';
+  String get obfs => 'Làm rối (Obfs)';
 
   @override
-  String get obfsParam => 'Obfuscation parameter';
+  String get obfsParam => 'Tham số làm rối';
 
   @override
-  String get obfsPassword => 'Obfuscation password';
+  String get obfsPassword => 'Mật khẩu làm rối';
 
   @override
-  String get obfsMode => 'Obfuscation mode';
+  String get obfsMode => 'Chế độ làm rối';
 
   @override
-  String get obfsHost => 'Obfuscation host';
+  String get obfsHost => 'Host làm rối';
 
   @override
   String get plugin => 'Plugin';
 
   @override
-  String get pluginMode => 'Plugin mode';
+  String get pluginMode => 'Chế độ plugin';
 
   @override
-  String get pluginHost => 'Plugin host';
+  String get pluginHost => 'Host plugin';
 
   @override
-  String get pluginPath => 'Plugin path';
+  String get pluginPath => 'Đường dẫn plugin';
 
   @override
-  String get pluginUsername => 'Plugin username';
+  String get pluginUsername => 'Tên người dùng plugin';
 
   @override
-  String get pluginPassword => 'Plugin password';
+  String get pluginPassword => 'Mật khẩu plugin';
 
   @override
-  String get pluginCipher => 'Plugin cipher';
+  String get pluginCipher => 'Mã hóa plugin';
 
   @override
-  String get privateKey => 'Private key';
+  String get privateKey => 'Khóa riêng (Private key)';
 
   @override
-  String get publicKey => 'Public key';
+  String get publicKey => 'Khóa công khai (Public key)';
 
   @override
-  String get privateKeyPassphrase => 'Private key passphrase';
+  String get privateKeyPassphrase => 'Mật khẩu khóa riêng';
 
   @override
-  String get preSharedKey => 'Pre-shared key';
+  String get preSharedKey => 'Khóa chia sẻ trước (PSK)';
 
   @override
-  String get secretKey => 'Key';
+  String get secretKey => 'Khóa bí mật';
 
   @override
-  String get transport => 'Transport';
+  String get transport => 'Giao thức truyền tải';
 
   @override
-  String get uploadBandwidth => 'Upload bandwidth';
+  String get uploadBandwidth => 'Băng thông tải lên';
 
   @override
-  String get downloadBandwidth => 'Download bandwidth';
+  String get downloadBandwidth => 'Băng thông tải xuống';
 
   @override
-  String get protocolVersion => 'Protocol version';
+  String get protocolVersion => 'Phiên bản giao thức';
 
   @override
-  String get portHopping => 'Port hopping';
+  String get portHopping => 'Nhảy cổng (Port hopping)';
 
   @override
-  String get hopInterval => 'Hop interval';
+  String get hopInterval => 'Chu kỳ nhảy cổng';
 
   @override
-  String get congestionControl => 'Congestion control';
+  String get congestionControl => 'Kiểm soát tắc nghẽn';
 
   @override
-  String get udpRelayMode => 'UDP relay mode';
+  String get udpRelayMode => 'Chế độ chuyển tiếp UDP';
 
   @override
-  String get allowedIps => 'Allowed IPs';
+  String get allowedIps => 'Dải IP cho phép';
 
   @override
-  String get remoteDnsResolve => 'Remote DNS resolution';
+  String get remoteDnsResolve => 'Phân giải DNS từ xa';
 
   @override
-  String get clientFingerprint => 'Client fingerprint';
+  String get clientFingerprint => 'Dấu vân tay máy khách';
 
   @override
-  String get requestHeaders => 'Request headers';
+  String get requestHeaders => 'Tiêu đề yêu cầu';
 
   @override
   String transportHeaders(Object transport) {
-    return '$transport Headers';
+    return 'Tiêu đề $transport';
   }
 
   @override
-  String get required => 'Required';
+  String get required => 'Bắt buộc';
 
   @override
-  String get ageSecretKey => 'Age secret key';
+  String get ageSecretKey => 'Khóa bí mật Age';
 
   @override
-  String get ageEncryptedProfile => 'Encrypted profile';
+  String get ageEncryptedProfile => 'Cấu hình đã mã hóa';
 
   @override
   String get ageSecretKeyRequiredTip =>
-      'This profile is encrypted with age and needs an age secret key to decrypt';
+      'Cấu hình này được mã hóa bằng age và cần khóa bí mật age để giải mã';
 
   @override
   String get currentOutboundDesc =>
-      'Holds the start button and can\'t be removed';
+      'Chứa nút Bật/Tắt hiện tại nên không thể xóa';
 
   @override
-  String get running => 'Running';
+  String get running => 'Đang chạy';
 
   @override
   String get root => 'Root';
 
   @override
-  String get notRunning => 'Not running';
+  String get notRunning => 'Không chạy';
 
   @override
   String trafficPeak(Object value) {
-    return 'Peak $value';
+    return 'Đỉnh $value';
   }
 
   @override
   String trafficTotal(Object value) {
-    return 'Total $value';
+    return 'Tổng $value';
   }
 
   @override
-  String get ipQualityShort => 'Quality';
+  String get ipQualityShort => 'Chất lượng';
 
   @override
-  String get ipTypeUnknown => 'Unknown type';
+  String get ipTypeUnknown => 'Chưa rõ loại';
 
   @override
-  String get tapIconToRetry => 'Tap the icon to retry';
+  String get tapIconToRetry => 'Nhấn biểu tượng để thử lại';
 
   @override
-  String get networkTakeover => 'Traffic takeover';
+  String get networkTakeover => 'Tiếp quản lưu lượng';
 
   @override
   String portValue(Object port) {
-    return 'Port $port';
+    return 'Cổng $port';
   }
 
   @override
@@ -3329,47 +3336,47 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count issues',
-      one: '1 issue',
+      other: '$count lỗi',
+      one: '1 lỗi',
     );
     return '$_temp0';
   }
 
   @override
-  String get serviceAllAvailable => 'All available';
+  String get serviceAllAvailable => 'Tất cả khả dụng';
 
   @override
-  String get serviceShownOnDashboard => 'Shown on the dashboard';
+  String get serviceShownOnDashboard => 'Hiển thị trên Tổng quan';
 
   @override
   String groupTimeoutCount(Object count) {
-    return '$count timed out';
+    return '$count quá hạn';
   }
 
   @override
-  String get groupCountUnit => 'groups';
+  String get groupCountUnit => 'nhóm';
 
   @override
   String groupCount(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count groups',
-      one: '1 group',
+      other: '$count nhóm',
+      one: '1 nhóm',
     );
     return '$_temp0';
   }
 
   @override
   String get proxyGroupsAfterStart =>
-      'Groups show up here once the core starts';
+      'Các nhóm proxy sẽ hiện tại đây sau khi Core chạy';
 
   @override
-  String get usedShort => 'used';
+  String get usedShort => 'đã dùng';
 
   @override
   String profileUpdatedAt(Object time) {
-    return 'Updated $time';
+    return 'Cập nhật $time';
   }
 
   @override
@@ -3377,10 +3384,10 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days days',
-      one: '1 day',
+      other: '$days ngày',
+      one: '1 ngày',
     );
-    return 'Expires $date, $_temp0 left';
+    return 'Hết hạn $date, còn $_temp0';
   }
 
   @override
@@ -3388,57 +3395,57 @@ class AppLocalizationsVi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days days left',
-      one: '1 day left',
+      other: 'Còn $days ngày',
+      one: 'Còn 1 ngày',
     );
     return '$_temp0';
   }
 
   @override
-  String get target => 'Target';
+  String get target => 'Đích';
 
   @override
-  String get outboundExit => 'Exit';
+  String get outboundExit => 'Đầu ra';
 
   @override
-  String get duration => 'Duration';
+  String get duration => 'Thời lượng';
 
   @override
-  String get traffic => 'Traffic';
+  String get traffic => 'Lưu lượng';
 
   @override
-  String get totalDownload => 'Downloaded';
+  String get totalDownload => 'Đã tải xuống';
 
   @override
-  String get totalUpload => 'Uploaded';
+  String get totalUpload => 'Đã tải lên';
 
   @override
-  String get initiatorShort => 'From';
+  String get initiatorShort => 'Từ';
 
   @override
-  String get result => 'Result';
+  String get result => 'Kết quả';
 
   @override
-  String get elapsed => 'Took';
+  String get elapsed => 'Thời gian';
 
   @override
-  String get connectionStats => 'Connection stats';
+  String get connectionStats => 'Thống kê kết nối';
 
   @override
   String get connectionStatsDesc =>
-      'Live connections, recent requests and DNS queries';
+      'Kết nối trực tiếp, yêu cầu gần đây và truy vấn DNS';
 
   @override
-  String get memoryInfoDesc => 'Memory the app and the core use';
+  String get memoryInfoDesc => 'Bộ nhớ ứng dụng và Core đang sử dụng';
 
   @override
-  String get editDashboard => 'Edit dashboard';
+  String get editDashboard => 'Sửa Tổng quan';
 
   @override
-  String get done => 'Done';
+  String get done => 'Xong';
 
   @override
-  String get dashboardAddableSection => 'Available to add';
+  String get dashboardAddableSection => 'Có thể thêm';
 
   @override
   String customImportDroppedSubRules(num count, Object label) {
@@ -3446,602 +3453,602 @@ class AppLocalizationsVi extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
-      one:
-          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+          'Đã bỏ qua $label quy tắc SUB-RULE vì cấu hình tùy chỉnh không hỗ trợ',
+      one: 'Đã bỏ qua 1 quy tắc SUB-RULE vì cấu hình tùy chỉnh không hỗ trợ',
     );
     return '$_temp0';
   }
 
   @override
-  String get autoInclude => 'Auto-include';
+  String get autoInclude => 'Tự động bao gồm';
 
   @override
-  String get allReferencedProxies => 'All referenced proxies';
+  String get allReferencedProxies => 'Tất cả proxy được tham chiếu';
 
   @override
-  String get allReferencedProxyProviders => 'All referenced proxy providers';
+  String get allReferencedProxyProviders =>
+      'Tất cả nguồn proxy được tham chiếu';
 
   @override
-  String get clearDnsCache => 'Clear DNS cache';
+  String get clearDnsCache => 'Xóa bộ nhớ đệm DNS';
 
   @override
-  String get dnsCacheCleared => 'DNS cache cleared';
+  String get dnsCacheCleared => 'Đã xóa bộ nhớ đệm DNS';
 
   @override
-  String get clearDnsCacheFailed => 'Failed to clear DNS cache';
+  String get clearDnsCacheFailed => 'Xóa bộ nhớ đệm DNS thất bại';
 
   @override
-  String get select => 'Select';
+  String get select => 'Chọn';
 
   @override
-  String get preferred => 'Preferred';
+  String get preferred => 'Ưu tiên';
 
   @override
-  String get addToLocalProxies => 'Add to local proxies';
+  String get addToLocalProxies => 'Thêm vào proxy cục bộ';
 
   @override
   String addedToLocalProxies(Object name) {
-    return 'Added $name to local proxies';
+    return 'Đã thêm $name vào proxy cục bộ';
   }
 
   @override
   String alreadyInLocalProxies(Object name) {
-    return '$name is already in local proxies';
+    return '$name đã có trong proxy cục bộ';
   }
 
   @override
   String get mitm => 'MITM';
 
   @override
-  String get httpsDecryption => 'HTTPS decryption';
+  String get httpsDecryption => 'Giải mã HTTPS';
 
   @override
-  String get httpCapture => 'HTTP capture';
+  String get httpCapture => 'Bắt gói HTTP';
 
   @override
   String get httpCaptureNoHosts =>
-      'Nothing is recorded until hosts are added under Hostname.';
+      'Chưa ghi nhận gì cho đến khi thêm tên miền vào mục Hostname.';
 
   @override
-  String get httpCaptureLimit => 'Maximum records';
+  String get httpCaptureLimit => 'Số bản ghi tối đa';
 
   @override
-  String get httpCaptureMemoryOnly => 'Kept in memory only';
+  String get httpCaptureMemoryOnly => 'Chỉ lưu trong RAM';
 
   @override
-  String get httpRequests => 'HTTP requests';
+  String get httpRequests => 'Yêu cầu HTTP';
 
   @override
   String httpRequestCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count HTTP requests',
-      one: '1 HTTP request',
+      other: '$count yêu cầu HTTP',
+      one: '1 yêu cầu HTTP',
     );
     return '$_temp0';
   }
 
   @override
   String latestHttpRequest(String request) {
-    return 'Latest $request';
+    return 'Gần nhất $request';
   }
 
   @override
   String get httpRequestsMissing =>
-      'Requests made before capture was on, or since cleared, are not listed.';
+      'Các yêu cầu phát sinh trước khi bật bắt gói hoặc sau khi đã xóa sẽ không hiển thị.';
 
   @override
-  String get noHttpRequests => 'No requests yet';
+  String get noHttpRequests => 'Chưa có yêu cầu nào';
 
   @override
   String get noHttpRequestsHint =>
-      'This connection is decrypted, and the HTTP requests on it will appear here';
+      'Kết nối này được giải mã, các yêu cầu HTTP bên trong sẽ hiện tại đây';
 
   @override
-  String get httpRequestCleared => 'This request is no longer kept';
+  String get httpRequestCleared => 'Yêu cầu này không còn được giữ lại';
 
   @override
-  String get httpCaptureOff => 'Capture is off';
+  String get httpCaptureOff => 'Đang tắt bắt gói';
 
   @override
-  String get inProgress => 'In progress';
+  String get inProgress => 'Đang xử lý';
 
   @override
-  String get method => 'Method';
+  String get method => 'Phương thức';
 
   @override
-  String get originalUrl => 'Original URL';
+  String get originalUrl => 'URL gốc';
 
   @override
-  String get httpTiming => 'Timing';
+  String get httpTiming => 'Thời gian';
 
   @override
-  String get httpWaiting => 'Waiting';
+  String get httpWaiting => 'Đang chờ';
 
   @override
-  String get httpReceiving => 'Receiving';
+  String get httpReceiving => 'Đang nhận';
 
   @override
-  String get requestBody => 'Request body';
+  String get requestBody => 'Thân yêu cầu (Request body)';
 
   @override
-  String get response => 'Response';
+  String get response => 'Phản hồi';
 
   @override
-  String get responseBody => 'Response body';
+  String get responseBody => 'Thân phản hồi (Response body)';
 
   @override
-  String get responseHeaders => 'Response headers';
+  String get responseHeaders => 'Tiêu đề phản hồi';
 
   @override
-  String get matchedRules => 'Matched rules';
+  String get matchedRules => 'Quy tắc khớp';
 
   @override
-  String get overview => 'Overview';
+  String get overview => 'Tổng quan';
 
   @override
-  String get viewAll => 'View all';
+  String get viewAll => 'Xem tất cả';
 
   @override
-  String get copyAsBase64 => 'Copy as Base64';
+  String get copyAsBase64 => 'Sao chép dạng Base64';
 
   @override
-  String get copyAsCurl => 'Copy as cURL';
+  String get copyAsCurl => 'Sao chép dạng cURL';
 
   @override
-  String get closeConnection => 'Close connection';
+  String get closeConnection => 'Đóng kết nối';
 
   @override
-  String get copyHost => 'Copy host';
+  String get copyHost => 'Sao chép máy chủ';
 
   @override
-  String get copyDestination => 'Copy destination';
+  String get copyDestination => 'Sao chép đích đến';
 
   @override
-  String get copyRequest => 'Copy request';
+  String get copyRequest => 'Sao chép yêu cầu';
 
   @override
-  String get copyResponse => 'Copy response';
+  String get copyResponse => 'Sao chép phản hồi';
 
   @override
-  String get copyResponseBody => 'Copy response body';
+  String get copyResponseBody => 'Sao chép thân phản hồi';
 
   @override
   String get httpBodyProtobufGuess =>
-      'Read as Protobuf without its schema: field numbers only, and the types are guesses.';
+      'Đọc dạng Protobuf không có schema: chỉ có số trường, kiểu dữ liệu được suy đoán.';
 
   @override
-  String get exportHar => 'Export HAR';
+  String get exportHar => 'Xuất HAR';
 
   @override
-  String get mitmAddRejectRule => 'Add a reject rule';
+  String get mitmAddRejectRule => 'Thêm quy tắc từ chối (REJECT)';
 
   @override
-  String get mitmAddMapLocalRule => 'Add a map local rule';
+  String get mitmAddMapLocalRule => 'Thêm quy tắc Map local';
 
   @override
-  String get httpExportPrivateTitle => 'Contains private data';
+  String get httpExportPrivateTitle => 'Chứa dữ liệu nhạy cảm';
 
   @override
   String get httpExportPrivate =>
-      'A request can carry cookies, tokens, passwords and form contents. Check what you share, and with whom.';
+      'Yêu cầu có thể chứa cookie, token, mật khẩu và dữ liệu biểu mẫu. Hãy kiểm tra kỹ trước khi chia sẻ.';
 
   @override
   String get mitmRuleCopiedForStash =>
-      'This module is a Stash override, so the rule was copied for you to add by hand.';
+      'Mô-đun này là Stash override nên quy tắc đã được sao chép để bạn dán thủ công.';
 
   @override
-  String get binaryData => 'Binary data';
+  String get binaryData => 'Dữ liệu nhị phân';
 
   @override
-  String get httpBodyNotKept => 'Not recorded while memory was short.';
+  String get httpBodyNotKept => 'Không được lưu lại do thiếu bộ nhớ.';
 
   @override
-  String get httpBodyTruncated => 'Only the start of this body was recorded.';
+  String get httpBodyTruncated => 'Chỉ lưu phần đầu của nội dung này.';
 
   @override
   String httpBodyUndecoded(Object encoding) {
-    return 'Could not decode $encoding, so this is the data as it was sent.';
+    return 'Không thể giải mã $encoding, đang hiển thị dữ liệu thô đã gửi.';
   }
 
   @override
   String get mitmEnableTip =>
-      'FlClash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.';
+      'FlClash sẽ đọc được mọi dữ liệu gửi tới các máy chủ được giải mã, bao gồm cookie và mật khẩu. Chỉ bật với máy chủ bạn muốn can thiệp.';
 
   @override
-  String get generateCertificate => 'Generate certificate';
+  String get generateCertificate => 'Tạo chứng chỉ';
 
   @override
-  String get regenerateCertificate => 'Regenerate certificate';
+  String get regenerateCertificate => 'Tạo lại chứng chỉ';
 
   @override
   String get regenerateCertificateTip =>
-      'The new certificate replaces the current one, which FlClash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.';
+      'Chứng chỉ mới sẽ thay thế chứng chỉ cũ và tự gỡ chứng chỉ cũ khỏi kho tin cậy nếu có thể. Mọi thiết bị khác đang tin cậy chứng chỉ cũ phải cài lại chứng chỉ mới.';
 
   @override
-  String get exportCertificate => 'Export certificate';
+  String get exportCertificate => 'Xuất chứng chỉ';
 
   @override
-  String get installCertificate => 'Install to system';
+  String get installCertificate => 'Cài vào hệ thống';
 
   @override
-  String get installCertificateSuccess => 'Certificate installed';
+  String get installCertificateSuccess => 'Đã cài chứng chỉ';
 
   @override
   String validUntil(Object date) {
-    return 'Valid until $date';
+    return 'Hiệu lực đến $date';
   }
 
   @override
   String get mitmCertificateExportTip =>
-      'Export it and trust it on the devices you want to decrypt.';
+      'Xuất chứng chỉ và cài tin cậy trên thiết bị cần giải mã.';
 
   @override
-  String get mitmTrustReady => 'Trusted';
+  String get mitmTrustReady => 'Đã tin cậy';
 
   @override
-  String get mitmTrustUntrusted => 'Not fully trusted';
+  String get mitmTrustUntrusted => 'Chưa tin cậy hoàn toàn';
 
   @override
-  String get mitmTrustNotInstalled => 'Not installed';
+  String get mitmTrustNotInstalled => 'Chưa cài đặt';
 
   @override
-  String get mitmTrustChecking => 'Checking…';
+  String get mitmTrustChecking => 'Đang kiểm tra…';
 
   @override
   String get mitmCertificateAndroidReadyTip =>
-      'Only apps that trust user certificates, mostly browsers, are decrypted.';
+      'Chỉ các ứng dụng tin cậy chứng chỉ người dùng (chủ yếu là trình duyệt) mới được giải mã.';
 
   @override
   String get mitmAndroidRootDesc =>
-      'Without root, only apps that trust user certificates are decrypted.';
+      'Không có root, chỉ các ứng dụng tin cậy chứng chỉ người dùng mới được giải mã.';
 
   @override
   String get mitmCertificateLinuxTip =>
-      'Flatpak browsers need the exported certificate imported by hand.';
+      'Trình duyệt Flatpak cần nhập thủ công chứng chỉ đã xuất.';
 
   @override
   String mitmCertutilMissing(Object command) {
-    return 'Chrome and Firefox keep their own certificate stores, which need certutil: $command';
+    return 'Chrome và Firefox dùng kho chứng chỉ riêng, cần công cụ certutil: $command';
   }
 
   @override
   String mitmMissingStores(Object stores) {
-    return 'Not yet in: $stores';
+    return 'Chưa có trong: $stores';
   }
 
   @override
-  String get httpRequestsReadFailed => 'Couldn\'t read the requests';
+  String get httpRequestsReadFailed => 'Không thể đọc danh sách yêu cầu';
 
   @override
-  String get requestBodyReadFailed => 'Couldn\'t read the request body';
+  String get requestBodyReadFailed => 'Không thể đọc thân yêu cầu';
 
   @override
-  String get responseBodyReadFailed => 'Couldn\'t read the response body';
+  String get responseBodyReadFailed => 'Không thể đọc thân phản hồi';
 
   @override
   String mitmGrpcOverLimit(Object size) {
-    return 'Inflates past $size MB; shown compressed';
+    return 'Vượt quá $size MB khi giải nén; đang hiển thị dạng nén';
   }
 
   @override
   String mitmUntrustedStores(Object stores) {
-    return 'Installed but not trusted in: $stores';
+    return 'Đã cài nhưng chưa được tin cậy tại: $stores';
   }
 
   @override
   String get mitmSystemStoreFailed =>
-      'Adding the certificate to the system\'s trusted roots failed';
+      'Thêm chứng chỉ vào kho tin cậy hệ thống thất bại';
 
   @override
   String get mitmRootUntilReboot =>
-      'No Magisk, KernelSU or APatch was found to keep the certificate. Install it again after the device restarts.';
+      'Không tìm thấy Magisk, KernelSU hay APatch để giữ chứng chỉ. Hãy cài lại sau khi khởi động lại thiết bị.';
 
   @override
   String get mitmRootPendingReboot =>
-      'The certificate takes effect after the device restarts.';
+      'Chứng chỉ sẽ có hiệu lực sau khi khởi động lại thiết bị.';
 
   @override
   String get mitmInstallSystemCaTip =>
-      'Root was found, so the certificate goes into the system\'s trusted certificates as a FlClash MITM CA module for Magisk, KernelSU or APatch. Every app on this device will then trust it, and anyone holding its private key could decrypt this device\'s HTTPS traffic. To undo it, regenerate the certificate or remove the module in the root manager and restart. If root is denied, it is installed as a user certificate instead.';
+      'Đã phát hiện Root, chứng chỉ sẽ được cài thành mô-đun FlClash MITM CA cho Magisk, KernelSU hoặc APatch. Mọi ứng dụng trên máy sẽ tin cậy chứng chỉ này. Để hoàn tác, hãy tạo lại chứng chỉ hoặc gỡ mô-đun trong trình quản lý root rồi khởi động lại. Nếu từ chối quyền root, chứng chỉ sẽ cài dạng người dùng.';
 
   @override
   String get mitmInstallUserCaTip =>
-      'No root was found, so the certificate can only be installed as a user certificate. Only apps that trust user certificates, mostly browsers, are decrypted; other apps fail on the hosts you list, so leave those hosts out. On Android 11 and later you finish the install yourself in system settings.';
+      'Không có root nên chỉ cài được dạng chứng chỉ người dùng. Chỉ các ứng dụng tin cậy chứng chỉ người dùng (đa số là trình duyệt) mới giải mã được; ứng dụng khác có thể báo lỗi nếu bị liệt kê. Trên Android 11+, bạn cần tự hoàn tất cài đặt trong Cài đặt hệ thống.';
 
   @override
   String mitmCertificateSavedTip(Object fileName) {
-    return 'Saved $fileName to Downloads. Install it in Settings under Security › Encryption & credentials › Install a certificate › CA certificate.';
+    return 'Đã lưu $fileName vào Thư mục Tải xuống. Hãy cài trong Cài đặt › Bảo mật › Mã hóa & thông tin xác thực › Cài đặt chứng chỉ › Chứng chỉ CA.';
   }
 
   @override
-  String get openSettings => 'Open settings';
+  String get openSettings => 'Mở cài đặt';
 
   @override
   String mitmRemoveOldCertificateTip(Object name) {
-    return 'Remove the old certificate, $name, in Settings under Security › Encryption & credentials › Trusted credentials › User, then install the new one.';
+    return 'Hãy gỡ chứng chỉ cũ $name trong Cài đặt › Bảo mật › Mã hóa & thông tin xác thực › Thông tin xác thực tin cậy › Người dùng, rồi cài chứng chỉ mới.';
   }
 
   @override
   String mitmOldCertificateLeftTip(Object name) {
-    return 'The old certificate, $name, could not be removed. Remove it from the trusted roots yourself.';
+    return 'Không thể tự gỡ chứng chỉ cũ $name. Vui lòng gỡ thủ công khỏi kho tin cậy.';
   }
 
   @override
   String mitmOldSystemCertificateLeftTip(Object name) {
-    return 'The old certificate, $name, is still among the system\'s trusted CAs. Allow FlClash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.';
+    return 'Chứng chỉ cũ $name vẫn còn trong CA hệ thống. Hãy cấp quyền root cho FlClash và tạo lại, hoặc gỡ mô-đun FlClash MITM CA rồi khởi động lại.';
   }
 
   @override
-  String get removeCertificate => 'Remove certificate';
+  String get removeCertificate => 'Gỡ chứng chỉ';
 
   @override
-  String get removeCertificateSuccess => 'Certificate removed';
+  String get removeCertificateSuccess => 'Đã gỡ chứng chỉ';
 
   @override
   String get mitmSystemStoreRemoveFailed =>
-      'Removing the certificate from the system\'s trusted roots failed';
+      'Gỡ chứng chỉ khỏi kho tin cậy hệ thống thất bại';
 
   @override
-  String get mitmRemoveInSettings => 'Remove in Settings';
+  String get mitmRemoveInSettings => 'Gỡ trong Cài đặt';
 
   @override
   String mitmRemoveUserCertificateTip(Object name) {
-    return 'Android doesn\'t let apps remove user certificates. Remove $name in Settings under Security › Encryption & credentials › Trusted credentials › User.';
+    return 'Android không cho phép ứng dụng tự xóa chứng chỉ người dùng. Hãy gỡ $name trong Cài đặt › Bảo mật › Mã hóa & thông tin xác thực › Thông tin xác thực tin cậy › Người dùng.';
   }
 
   @override
-  String get mitmCannotRemove => 'Can\'t remove';
+  String get mitmCannotRemove => 'Không thể gỡ';
 
   @override
   String get mitmRemoveSystemCertificateTip =>
-      'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.';
+      'Mô-đun root FlClash MITM CA đã cài chứng chỉ vào hệ thống. Hãy cấp quyền root cho FlClash rồi thử lại, hoặc gỡ mô-đun đó rồi khởi động lại.';
 
   @override
-  String get mitmDecryptHost => 'Decrypt this host';
+  String get mitmDecryptHost => 'Giải mã máy chủ này';
 
   @override
   String mitmDecryptHostTip(Object host) {
-    return 'Add $host to the hostname list? FlClash can then read what is sent to it, cookies and passwords included.';
+    return 'Thêm $host vào danh sách hostname? FlClash sẽ đọc được mọi dữ liệu gửi đến đây, bao gồm cookie và mật khẩu.';
   }
 
   @override
   String get mitmClientRefusedCertificate =>
-      'The client refused the certificate. Install the CA, or exclude this host if the app pins its certificate.';
+      'Ứng dụng khách đã từ chối chứng chỉ. Hãy cài CA hoặc loại trừ máy chủ này nếu ứng dụng khóa chứng chỉ (SSL pinning).';
 
   @override
-  String get mitmExcludeHost => 'Exclude from decryption';
+  String get mitmExcludeHost => 'Loại trừ khỏi giải mã';
 
   @override
   String mitmExcludeHostTip(Object host) {
-    return 'Add -$host to the top of the hostname list? The host is then never decrypted.';
+    return 'Thêm -$host lên đầu danh sách hostname? Máy chủ này sẽ không bao giờ bị giải mã.';
   }
 
   @override
-  String get urlRewrite => 'URL rewrite';
+  String get urlRewrite => 'Viết lại URL';
 
   @override
-  String get headerRewrite => 'Header rewrite';
+  String get headerRewrite => 'Viết lại Header';
 
   @override
-  String get bodyRewrite => 'Body rewrite';
+  String get bodyRewrite => 'Viết lại Body';
 
   @override
   String get mapLocal => 'Map local';
 
   @override
-  String get requestBodyMock => 'Request body mock';
+  String get requestBodyMock => 'Giả lập thân yêu cầu';
 
   @override
-  String get clientSourceAddress => 'Client addresses';
+  String get clientSourceAddress => 'Địa chỉ máy khách';
 
   @override
-  String get skipVerifyHostname => 'Hosts without certificate checks';
+  String get skipVerifyHostname => 'Tên miền bỏ qua kiểm tra chứng chỉ';
 
   @override
-  String get mitmModules => 'Modules';
+  String get mitmModules => 'Mô-đun';
 
   @override
-  String get mitmModule => 'Module';
+  String get mitmModule => 'Mô-đun';
 
   @override
   String get mitmModuleInvalid =>
-      'This is not a Surge module, a Loon plugin, a Quantumult X snippet or a Stash override';
+      'Đây không phải mô-đun Surge, plugin Loon, đoạn Quantumult X hay Stash override';
 
   @override
-  String get arguments => 'Arguments';
+  String get arguments => 'Tham số';
 
   @override
-  String get mitmRoutingRules => 'Routing rules';
+  String get mitmRoutingRules => 'Quy tắc định tuyến';
 
   @override
-  String get mitmIgnoredLines => 'Ignored lines';
+  String get mitmIgnoredLines => 'Dòng bị bỏ qua';
 
   @override
-  String get mitmModuleRulesDesc => 'Matched before the profile’s rules.';
+  String get mitmModuleRulesDesc => 'Khớp trước các quy tắc của cấu hình.';
 
   @override
   String get mitmRequestRulesDesc =>
-      'URL-REGEX and USER-AGENT rules run as URL rewrites, on HTTPS only for listed hosts.';
+      'Quy tắc URL-REGEX và USER-AGENT chạy dưới dạng viết lại URL, trên HTTPS chỉ áp dụng cho máy chủ đã liệt kê.';
 
   @override
   String mitmModuleSystemTip(Object system) {
-    return 'Written for $system; some lines may not match apps on this device.';
+    return 'Được viết cho $system; một số dòng có thể không khớp ứng dụng trên thiết bị này.';
   }
 
   @override
   String mitmModuleRequirementTip(Object requirement) {
-    return 'The module requires $requirement, which this device does not meet; it may not work as intended.';
+    return 'Mô-đun yêu cầu $requirement, thiết bị này chưa đáp ứng nên có thể hoạt động không đúng ý muốn.';
   }
 
   @override
   String mitmExitModules(Object modules) {
-    return 'From modules: $modules';
+    return 'Từ mô-đun: $modules';
   }
 
   @override
-  String get mitmModuleRiskTitle => 'Turn on this module?';
+  String get mitmModuleRiskTitle => 'Bật mô-đun này?';
 
   @override
   String get mitmNetworkRisk =>
-      'While on, it overrides these network settings.';
+      'Khi bật, mô-đun sẽ ghi đè các cài đặt mạng sau.';
 
   @override
   String mitmSkipVerifyRisk(Object hosts) {
-    return 'Turning it on stops checking the certificates of these hosts\' servers, so a server posing as one of them goes unnoticed: $hosts';
+    return 'Bật tùy chọn này sẽ ngừng kiểm tra chứng chỉ của các máy chủ sau: $hosts';
   }
 
   @override
   String mitmClientSourceRisk(Object addresses) {
-    return 'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.';
+    return 'Chỉ giải mã cho các máy khách: $addresses. Khi bật TUN, ứng dụng trên thiết bị này đi qua địa chỉ của TUN nên có thể bị sót.';
   }
 
   @override
   String get mitmClientSourceTunTip =>
-      'With TUN on, include its address to decrypt this device’s apps.';
+      'Khi bật TUN, hãy thêm địa chỉ của TUN để giải mã ứng dụng trên thiết bị này.';
 
   @override
-  String get mitmNetworkChanges => 'Network settings';
+  String get mitmNetworkChanges => 'Thay đổi cài đặt mạng';
 
   @override
   String mitmChangeReplace(Object values) {
-    return 'Replaced with $values';
+    return 'Thay thế bằng $values';
   }
 
   @override
   String mitmChangeInsert(Object values) {
-    return 'Adds $values first';
+    return 'Thêm $values vào đầu';
   }
 
   @override
   String mitmChangeAppend(Object values) {
-    return 'Adds $values';
+    return 'Thêm $values vào cuối';
   }
 
   @override
-  String get mitmChangeOverridesYours => 'Goes over your setting';
+  String get mitmChangeOverridesYours => 'Ghi đè cài đặt của bạn';
 
   @override
   String mitmChangeReplacedBy(Object module) {
-    return 'Overridden by the module $module';
+    return 'Bị ghi đè bởi mô-đun $module';
   }
 
   @override
   String mitmSkipSection(Object section) {
-    return 'The [$section] section is not supported';
+    return 'Mục [$section] không được hỗ trợ';
   }
 
   @override
-  String get mitmSkipSetting => 'This setting is not supported';
+  String get mitmSkipSetting => 'Cài đặt này không được hỗ trợ';
 
   @override
-  String get mitmSkipScriptType => 'This script type is not supported';
+  String get mitmSkipScriptType => 'Loại tập lệnh này không được hỗ trợ';
 
   @override
-  String get mitmSkipRule => 'This rule type is not supported';
+  String get mitmSkipRule => 'Loại quy tắc này không được hỗ trợ';
 
   @override
   String get mitmSkipHttpRulePolicy =>
-      'URL-REGEX and USER-AGENT rules only take a REJECT policy';
+      'Quy tắc URL-REGEX và USER-AGENT chỉ nhận chính sách REJECT';
 
   @override
   String get mitmSkipFinalRule =>
-      'Module rules go first, so a final rule would hide every rule after it';
+      'Quy tắc mô-đun chạy trước nên quy tắc cuối (FINAL) sẽ che mất các quy tắc phía sau';
 
   @override
   String get mitmSkipDeviceRule =>
-      'This rule needs device or network details FlClash cannot read';
+      'Quy tắc này cần thông tin thiết bị hoặc mạng mà FlClash không đọc được';
 
   @override
   String get mitmSkipRequirement =>
-      'This line’s requirement is not met on this device';
+      'Thiết bị không đáp ứng điều kiện của dòng này';
 
   @override
   String get mitmSkipManagedCa =>
-      'FlClash manages the CA certificate; a module cannot change it';
+      'FlClash tự quản lý chứng chỉ CA; mô-đun không thể thay đổi';
 
   @override
   String get mitmSkipProxies =>
-      'A module cannot change proxies or proxy groups';
+      'Mô-đun không thể thay đổi proxy hoặc nhóm proxy';
 
   @override
   String get mitmSkipAppOnly =>
-      'A feature of the app this was written for that FlClash does not have';
+      'Tính năng riêng của ứng dụng gốc mà FlClash không có';
 
   @override
   String get mitmSkipReflect =>
-      'FlClash cannot send packets back to their sender';
+      'FlClash không thể gửi gói tin ngược lại nguồn gửi';
 
   @override
-  String get mitmSkipConditional => 'Conditional rewrites are not supported';
+  String get mitmSkipConditional => 'Không hỗ trợ viết lại có điều kiện';
 
   @override
   String get mitmSkipSkipVerifyAll =>
-      'Certificate checks are not turned off for every host';
+      'Không tắt kiểm tra chứng chỉ cho toàn bộ mọi máy chủ';
 
   @override
   String get mitmSkipRelativeData =>
-      'The file this line names is not attached; use a URL or attach it';
+      'Tệp được nêu ở dòng này chưa đính kèm; hãy dùng URL hoặc đính kèm tệp';
 
   @override
-  String get mitmSkipNotDownloaded => 'Its file has not been downloaded';
+  String get mitmSkipNotDownloaded => 'Tệp của mục này chưa được tải xuống';
 
   @override
-  String get mitmSkipUnreadable => 'This line cannot be read';
+  String get mitmSkipUnreadable => 'Không thể đọc dòng này';
 
   @override
-  String get mitmAddLocalFile => 'Add a local file';
+  String get mitmAddLocalFile => 'Thêm tệp cục bộ';
 
   @override
-  String get mitmNewModule => 'New module';
+  String get mitmNewModule => 'Mô-đun mới';
 
   @override
-  String get mitmAttachments => 'Attachments';
+  String get mitmAttachments => 'Tệp đính kèm';
 
   @override
   String get mitmAttachmentsDesc =>
-      'Lines refer to attachments by file name, as in script-path=a.js.';
+      'Các dòng tham chiếu tệp đính kèm theo tên tệp, ví dụ script-path=a.js.';
 
   @override
   String mitmFileTooLarge(Object size) {
-    return 'The file is larger than $size MB';
+    return 'Tệp lớn hơn $size MB';
   }
 
   @override
-  String get mitmSkipDisabled => 'Turned off by an argument';
+  String get mitmSkipDisabled => 'Đã bị tắt bởi tham số';
 
   @override
-  String get mitmSkipEvent => 'This event is not supported';
+  String get mitmSkipEvent => 'Sự kiện này không được hỗ trợ';
 
   @override
-  String get mitmRunScript => 'Run now';
+  String get mitmRunScript => 'Chạy ngay';
 
   @override
-  String get mitmScriptCron => 'Scheduled';
+  String get mitmScriptCron => 'Theo lịch';
 
   @override
-  String get mitmScriptEvent => 'Event';
+  String get mitmScriptEvent => 'Sự kiện';
 
   @override
-  String get mitmScriptGeneric => 'Generic';
+  String get mitmScriptGeneric => 'Chung';
 
   @override
-  String get mitmExcluded => 'Excluded';
+  String get mitmExcluded => 'Đã loại trừ';
 
   @override
-  String get mitmScriptNoOutput => 'The script finished without output';
+  String get mitmScriptNoOutput => 'Tập lệnh kết thúc không có đầu ra';
 
   @override
-  String get mitmScriptRiskTitle => 'Run this module\'s scripts?';
+  String get mitmScriptRiskTitle => 'Chạy tập lệnh của mô-đun này?';
 
   @override
-  String get mitmModulesTurnedOff => 'Modules turned off';
+  String get mitmModulesTurnedOff => 'Mô-đun đã bị tắt';
 
   @override
   String mitmModuleTurnedOffDesc(Object name) {
-    return 'An update to $name brought scripts or network changes you have not agreed to';
+    return 'Bản cập nhật cho $name mang theo tập lệnh hoặc thay đổi mạng mà bạn chưa chấp thuận';
   }
 
   @override
@@ -4050,244 +4057,243 @@ class AppLocalizationsVi extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count modules got updates with scripts or network changes you have not agreed to',
+          '$count mô-đun đã nhận bản cập nhật có tập lệnh hoặc thay đổi mạng chưa được chấp thuận',
     );
     return '$_temp0';
   }
 
   @override
   String get mitmScriptRisk =>
-      'Its scripts read and change the traffic of the hosts they match, cookies and tokens included, and can send requests of their own. Turn it on only if you trust where it comes from. Once on, its updates take effect without asking again.';
+      'Tập lệnh có thể đọc và thay đổi lưu lượng của các máy chủ khớp, bao gồm cookie và token, đồng thời có thể tự gửi yêu cầu. Chỉ bật nếu bạn tin tưởng nguồn gốc. Khi đã bật, các bản cập nhật sau sẽ tự áp dụng không hỏi lại.';
 
   @override
   String get mitmModuleUnreadableRisk =>
-      'The module file could not be read, so what it changes is unknown. Turn it on only if you trust where it comes from.';
+      'Không thể đọc tệp mô-đun nên không rõ nội dung thay đổi. Chỉ bật nếu bạn tin tưởng nguồn gốc.';
 
   @override
-  String get skipServerCertVerify => 'Skip server certificate verification';
+  String get skipServerCertVerify => 'Bỏ qua xác minh chứng chỉ máy chủ';
 
   @override
-  String get blockQuic => 'Block QUIC';
+  String get blockQuic => 'Chặn QUIC';
 
   @override
   String get http2 => 'HTTP/2';
 
   @override
-  String get decryptUntrusted => 'Decrypt without local trust';
+  String get decryptUntrusted => 'Giải mã không cần tin cậy cục bộ';
 
   @override
   String invalidOfCount(Object invalid, Object total) {
-    return '$invalid of $total invalid';
+    return '$invalid / $total không hợp lệ';
   }
 
   @override
-  String get batchLineInputTip => 'One item per line';
+  String get batchLineInputTip => 'Mỗi dòng một mục';
 
   @override
-  String get downloadingUpdate => 'Downloading update';
+  String get downloadingUpdate => 'Đang tải bản cập nhật';
 
   @override
-  String get updateFailed => 'Update failed';
+  String get updateFailed => 'Cập nhật thất bại';
 
   @override
-  String get updateDownloadTest => 'Update download test';
+  String get updateDownloadTest => 'Thử tải bản cập nhật';
 
   @override
-  String get liveStatusTest => 'Live status cards test';
+  String get liveStatusTest => 'Thử thẻ trạng thái trực tiếp';
 
   @override
   String get updateDownloadStarted =>
-      'Downloading the update. Follow its progress on the dashboard.';
+      'Đang tải bản cập nhật. Theo dõi tiến trình trên Tổng quan.';
 
   @override
-  String get updateReady => 'Update ready';
+  String get updateReady => 'Bản cập nhật đã sẵn sàng';
 
   @override
-  String get updateReadyTip => 'The update has downloaded. Tap to install it.';
+  String get updateReadyTip => 'Đã tải xong bản cập nhật. Nhấn để cài đặt.';
 
   @override
-  String get stopUpdateDownloadTip => 'Stop downloading the update?';
+  String get stopUpdateDownloadTip => 'Dừng tải bản cập nhật?';
 
   @override
-  String get forceRestartCoreAsk => 'Force restart the core?';
+  String get forceRestartCoreAsk => 'Buộc khởi động lại Core?';
 
   @override
-  String get forceRestartCoreAskDesc => 'Connections in progress will drop';
+  String get forceRestartCoreAskDesc => 'Các kết nối đang hoạt động sẽ bị ngắt';
 
   @override
-  String get stopUpdateDownloadDesc => 'What has downloaded is deleted';
+  String get stopUpdateDownloadDesc => 'Phần đã tải xuống sẽ bị xóa';
 
   @override
-  String get stopDownload => 'Stop';
+  String get stopDownload => 'Dừng';
 
   @override
   String get updateInstallFailed =>
-      'The update could not be installed. You can download it from the release page instead.';
+      'Không thể cài bản cập nhật. Bạn có thể tải trực tiếp từ trang phát hành.';
 
   @override
-  String get updateNotVerified =>
-      'The downloaded update could not be verified.';
+  String get updateNotVerified => 'Không thể xác minh bản cập nhật vừa tải.';
 
   @override
   String get updateRestartTip =>
-      'FlClash closes to install the update and opens again when it is done.';
+      'FlClash sẽ đóng để cài bản cập nhật và tự mở lại khi hoàn tất.';
 
   @override
-  String get updateDownloadFailed => 'The update could not be downloaded.';
+  String get updateDownloadFailed => 'Không thể tải bản cập nhật.';
 
   @override
   String get updateFileMissing =>
-      'The update file is not in the release. Download it from the release page.';
+      'Không thấy tệp cập nhật trong bản phát hành. Hãy tải từ trang phát hành.';
 
   @override
   String get defaultNameserverDesc =>
-      'Resolves the hostnames of the other DNS servers. Use IP addresses only.';
+      'Phân giải tên miền của các máy chủ DNS khác. Chỉ dùng địa chỉ IP.';
 
   @override
   String get nameserverDesc =>
-      'The default DNS servers, such as 223.5.5.5, tls://1.1.1.1 or https://dns.google/dns-query.';
+      'Máy chủ DNS mặc định, ví dụ 223.5.5.5, tls://1.1.1.1 hoặc https://dns.google/dns-query.';
 
   @override
   String get fallbackDesc =>
-      'Used instead of Nameserver when the fallback filter treats its answer as polluted.';
+      'Dùng thay Nameserver khi bộ lọc Fallback xác định kết quả DNS bị nhiễm độc.';
 
   @override
   String get proxyServerNameserverDesc =>
-      'Resolves proxy server hostnames only.';
+      'Chỉ dùng phân giải tên miền của máy chủ proxy.';
 
   @override
   String get proxyServerNameserverPolicyDesc =>
-      'Matching proxy server hostnames use the DNS server given here instead of Proxy Server Nameserver.';
+      'Tên miền máy chủ proxy khớp sẽ dùng DNS ở đây thay cho Proxy Server Nameserver.';
 
   @override
   String get directNameserverDesc =>
-      'Resolves domains for connections that go direct.';
+      'Phân giải tên miền cho các kết nối đi thẳng.';
 
   @override
   String get nameserverPolicyDesc =>
-      'Matching domains use the DNS server given here instead of Nameserver and Fallback.';
+      'Tên miền khớp sẽ dùng máy chủ DNS ở đây thay cho Nameserver và Fallback.';
 
   @override
   String get fakeipFilterDesc =>
-      'These domains get real IPs instead of Fake-IPs. In whitelist mode, only they get Fake-IPs.';
+      'Các tên miền này nhận IP thật thay vì Fake-IP. Ở chế độ danh sách trắng, chỉ chúng nhận Fake-IP.';
 
   @override
   String get fallbackFilterGeositeDesc =>
-      'Domains in these GeoSite categories are resolved by Fallback directly.';
+      'Tên miền thuộc các nhóm GeoSite này sẽ được Fallback phân giải trực tiếp.';
 
   @override
   String get fallbackFilterIpcidrDesc =>
-      'When Nameserver returns an IP in these ranges, the Fallback answer is used.';
+      'Khi Nameserver trả về IP nằm trong các dải này, kết quả Fallback sẽ được dùng.';
 
   @override
   String get fallbackFilterDomainDesc =>
-      'These domains are resolved by Fallback directly.';
+      'Các tên miền này sẽ được Fallback phân giải trực tiếp.';
 
   @override
-  String get liveStatus => 'Live status';
+  String get liveStatus => 'Trạng thái trực tiếp';
 
   @override
-  String get coreStopped => 'Core stopped';
+  String get coreStopped => 'Core đã dừng';
 
   @override
-  String get coreStoppedDesc => 'The app lost its connection to the core';
+  String get coreStoppedDesc => 'Ứng dụng mất kết nối tới Core';
 
   @override
   String coreStoppedWithReason(Object reason) {
-    return 'The app lost its connection to the core: $reason';
+    return 'Ứng dụng mất kết nối tới Core: $reason';
   }
 
   @override
   String mixedPortReset(Object value, Object port) {
-    return 'The mixed port cannot be $value, so it was set back to $port';
+    return 'Không thể đặt cổng hỗn hợp là $value, đã khôi phục về $port';
   }
 
   @override
-  String get restartCore => 'Restart core';
+  String get restartCore => 'Khởi động lại Core';
 
   @override
-  String get installUpdate => 'Install update';
+  String get installUpdate => 'Cài đặt cập nhật';
 
   @override
   String liveStatusPosition(Object index, Object count) {
-    return '$index of $count';
+    return '$index / $count';
   }
 
   @override
-  String get coreStarting => 'Starting core';
+  String get coreStarting => 'Đang khởi chạy Core';
 
   @override
-  String get coreStartingDesc => 'Connecting to the core';
+  String get coreStartingDesc => 'Đang kết nối tới Core';
 
   @override
-  String get coreRunning => 'Core running';
+  String get coreRunning => 'Core đang chạy';
 
   @override
-  String get coreRunningDesc => 'The app is connected to the core';
+  String get coreRunningDesc => 'Ứng dụng đã kết nối tới Core';
 
   @override
-  String get forceRestartCore => 'Force restart';
+  String get forceRestartCore => 'Buộc khởi động lại';
 
   @override
   String get vpnPermissionNotGranted =>
-      'VPN permission was not granted, so the VPN did not start. An always-on VPN set for another app also blocks it.';
+      'Chưa được cấp quyền VPN nên VPN không thể khởi động. VPN luôn bật (Always-on) của ứng dụng khác cũng có thể gây chặn.';
 
   @override
-  String get vpnServiceStartFailed => 'The VPN service could not start.';
+  String get vpnServiceStartFailed => 'Không thể khởi động dịch vụ VPN.';
 
   @override
-  String get requestPath => 'Path';
+  String get requestPath => 'Đường dẫn';
 
   @override
-  String get statusCode => 'Status code';
+  String get statusCode => 'Mã trạng thái';
 
   @override
-  String get contentKind => 'Type';
+  String get contentKind => 'Loại';
 
   @override
-  String get httpRewritten => 'Rewritten';
+  String get httpRewritten => 'Đã viết lại';
 
   @override
-  String get httpAnswerReject => 'Rejected';
+  String get httpAnswerReject => 'Đã từ chối';
 
   @override
-  String get httpAnswerRedirect => 'Redirected';
+  String get httpAnswerRedirect => 'Đã chuyển hướng';
 
   @override
-  String get httpAnswerScript => 'Script response';
+  String get httpAnswerScript => 'Phản hồi tập lệnh';
 
   @override
-  String get httpBodyText => 'Text';
+  String get httpBodyText => 'Văn bản';
 
   @override
-  String get httpBodyImage => 'Image';
+  String get httpBodyImage => 'Hình ảnh';
 
   @override
-  String get regexReplace => 'Regex replace';
+  String get regexReplace => 'Thay thế bằng Regex';
 
   @override
-  String get owningConnection => 'Connection';
+  String get owningConnection => 'Kết nối sở hữu';
 
   @override
-  String get selectHttpRequest => 'Select a request';
+  String get selectHttpRequest => 'Chọn một yêu cầu';
 
   @override
   String get selectHttpRequestHint =>
-      'Its request, response and timing appear here';
+      'Yêu cầu, phản hồi và thời gian sẽ hiển thị tại đây';
 
   @override
   String httpConditionShows(String count) {
-    return 'Requests shown: $count';
+    return 'Yêu cầu đang hiển thị: $count';
   }
 
   @override
   String httpConditionValuesIn(String field) {
-    return '$field in the list';
+    return '$field trong danh sách';
   }
 
   @override
   String get httpConditionTip =>
-      'Conditions on one field match any of them, on different fields all.';
+      'Nhiều điều kiện trên cùng một trường khớp theo HOẶC, khác trường khớp theo VÀ.';
 
   @override
   String get vi => 'Tiếng Việt';
@@ -4389,13 +4395,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsDayStart => 'Giờ bắt đầu ngày mới';
 
   @override
-  String get trafficStatsUnitSystem => 'Hệ đơn vị lưu lượng';
+  String get trafficStatsUnitSystem => 'Hệ đơn vị';
 
   @override
-  String get trafficStatsUnitBinary => 'Nhị phân (1024 B = 1 KB)';
+  String get trafficStatsUnitBinary => 'Hệ 1024';
 
   @override
-  String get trafficStatsUnitDecimal => 'Thập phân (1000 B = 1 KB)';
+  String get trafficStatsUnitDecimal => 'Hệ 1000';
 
   @override
   String get trafficStatsRetentionDays => 'Thời gian giữ lịch sử';
@@ -4424,7 +4430,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsExpireAt => 'Hết hạn';
 
   @override
-  String get trafficStatsNoExpiry => 'Không hết hạn';
+  String get trafficStatsNoExpiry => 'Vĩnh viễn';
 
   @override
   String get trafficStatsCounterReset => 'Đã reset bộ đếm';
@@ -4581,4 +4587,20 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trafficStatsFirstSample => 'Mốc đầu';
+
+  @override
+  String get trafficStatsDisplayMode => 'Hiển thị dung lượng';
+
+  @override
+  String get trafficStatsDisplayModeDesc =>
+      'Hiển thị toàn bộ theo GB hoặc giữ TB cho hạn mức tổng (Hybrid)';
+
+  @override
+  String get trafficStatsDisplayModeAuto => 'Tự động';
+
+  @override
+  String get trafficStatsDisplayModeGbOnly => 'Chỉ GB';
+
+  @override
+  String get trafficStatsDisplayModeHybrid => 'Hybrid';
 }

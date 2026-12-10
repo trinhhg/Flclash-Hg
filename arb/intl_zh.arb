@@ -1320,5 +1320,10 @@
   "trafficStatsThisWeek": "本周：{value}",
   "trafficStatsThisMonth": "本月：{value}",
   "trafficStatsPeriodSummary": "周期统计",
-  "trafficStatsFirstSample": "基准"
+  "trafficStatsFirstSample": "基准",
+  "trafficStatsDisplayMode": "显示单位模式",
+  "trafficStatsDisplayModeDesc": "选择全部以 GB 显示或仅总配额保留 TB (Hybrid)",
+  "trafficStatsDisplayModeAuto": "自动",
+  "trafficStatsDisplayModeGbOnly": "仅 GB",
+  "trafficStatsDisplayModeHybrid": "Hybrid"
 }

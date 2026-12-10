@@ -278,97 +278,143 @@ Future<void> showSubscriptionPickerSheet(
   }
 }
 
-class _ProfilePickerSheet extends StatelessWidget {
+class _ProfilePickerSheet extends StatefulWidget {
   const _ProfilePickerSheet({required this.candidates});
 
   final List<Profile> candidates;
+
+  @override
+  State<_ProfilePickerSheet> createState() => _ProfilePickerSheetState();
+}
+
+class _ProfilePickerSheetState extends State<_ProfilePickerSheet> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = sheetScrollController(context);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     return BaseScaffold(
       title: appLocalizations.trafficStatsLinkProfile,
-      body: PrismListView(
-        itemCount: candidates.length,
-        padding: context.listInsets.page(
-          top: context.sectionsTopPadding,
-          bottom: 20 + context.bottomInset,
-        ),
-        itemBuilder: (context, index) {
-          final profile = candidates[index];
-          return ItemPositionProvider(
-            position: ItemPosition.get(index, candidates.length),
-            child: DecorationListItem(
-              leading: const GlyphIcon(AppGlyphs.link),
-              title: Text(
-                profile.realLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      body: Builder(
+        builder: (context) => PrismListView(
+          controller: _scrollController,
+          itemCount: widget.candidates.length,
+          padding: context.listInsets.page(
+            top: context.contentTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
+          itemBuilder: (context, index) {
+            final profile = widget.candidates[index];
+            return ItemPositionProvider(
+              position: ItemPosition.get(index, widget.candidates.length),
+              child: DecorationListItem(
+                leading: const GlyphIcon(AppGlyphs.link),
+                title: Text(
+                  profile.realLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onPressed: () => Navigator.of(context).pop(profile),
               ),
-              onPressed: () => Navigator.of(context).pop(profile),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-class _SubscriptionPickerSheet extends StatelessWidget {
+class _SubscriptionPickerSheet extends StatefulWidget {
   const _SubscriptionPickerSheet({required this.state});
 
   final SubscriptionStatsState state;
 
   @override
+  State<_SubscriptionPickerSheet> createState() =>
+      _SubscriptionPickerSheetState();
+}
+
+class _SubscriptionPickerSheetState extends State<_SubscriptionPickerSheet> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = sheetScrollController(context);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final subscriptions = state.subscriptions;
-    final selectedId = state.selectedSubscription?.id;
-    final unitSystem = state.settings.unitSystem;
+    final subscriptions = widget.state.subscriptions;
+    final selectedId = widget.state.selectedSubscription?.id;
+    final unitSystem = widget.state.settings.unitSystem;
+    final displayMode = widget.state.settings.displayMode;
 
     return BaseScaffold(
       title: appLocalizations.trafficStatsSelectSub,
-      body: PrismListView(
-        itemCount: subscriptions.length,
-        padding: context.listInsets.page(
-          top: context.sectionsTopPadding,
-          bottom: 20 + context.bottomInset,
+      body: Builder(
+        builder: (context) => PrismListView(
+          controller: _scrollController,
+          itemCount: subscriptions.length,
+          padding: context.listInsets.page(
+            top: context.contentTopPadding,
+            bottom: 20 + context.bottomInset,
+          ),
+          itemBuilder: (context, index) {
+            final sub = subscriptions[index];
+            final report = widget.state.reportsBySubId[sub.id];
+            final todayBytes = report?.todaySummary?.totalBytes ?? 0;
+            final isSelected = sub.id == selectedId;
+            return ItemPositionProvider(
+              position: ItemPosition.get(index, subscriptions.length),
+              child: DecorationListItem(
+                leading: GlyphIcon(
+                  AppGlyphs.dataUsage,
+                  color: isSelected
+                      ? context.colorScheme.primary
+                      : context.colorScheme.onSurfaceVariant,
+                ),
+                title: Text(
+                  sub.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  '${appLocalizations.trafficStatsTodayTotal}: '
+                  '${TrafficFormatter.formatBytes(todayBytes, unitSystem: unitSystem, displayMode: displayMode)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: isSelected
+                    ? GlyphIcon(
+                        AppGlyphs.check,
+                        color: context.colorScheme.primary,
+                      )
+                    : null,
+                onPressed: () => Navigator.of(context).pop(sub.id),
+              ),
+            );
+          },
         ),
-        itemBuilder: (context, index) {
-          final sub = subscriptions[index];
-          final report = state.reportsBySubId[sub.id];
-          final todayBytes = report?.todaySummary?.totalBytes ?? 0;
-          final isSelected = sub.id == selectedId;
-          return ItemPositionProvider(
-            position: ItemPosition.get(index, subscriptions.length),
-            child: DecorationListItem(
-              leading: GlyphIcon(
-                AppGlyphs.dataUsage,
-                color: isSelected
-                    ? context.colorScheme.primary
-                    : context.colorScheme.onSurfaceVariant,
-              ),
-              title: Text(
-                sub.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                '${appLocalizations.trafficStatsTodayTotal}: '
-                '${TrafficFormatter.formatBytes(todayBytes, unitSystem: unitSystem)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: isSelected
-                  ? GlyphIcon(
-                      AppGlyphs.check,
-                      color: context.colorScheme.primary,
-                    )
-                  : null,
-              onPressed: () => Navigator.of(context).pop(sub.id),
-            ),
-          );
-        },
       ),
     );
   }

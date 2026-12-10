@@ -205,6 +205,9 @@ class StatsDatabase extends GeneratedDatabase {
     final dayStart =
         int.tryParse(map['day_start_minute'] ?? '') ?? defaults.dayStartMinute;
     final unit = TrafficUnitSystem.fromStorageValue(map['unit_system']);
+    final displayMode = map['display_mode'] == null
+        ? defaults.displayMode
+        : TrafficDisplayMode.fromStorageValue(map['display_mode']);
     final retention =
         int.tryParse(map['default_retention_days'] ?? '') ??
         defaults.defaultRetentionDays;
@@ -215,6 +218,7 @@ class StatsDatabase extends GeneratedDatabase {
       tzOffsetMinutes: tz,
       dayStartMinute: dayStart,
       unitSystem: unit,
+      displayMode: displayMode,
       defaultRetentionDays: retention,
     );
   }
@@ -230,6 +234,7 @@ class StatsDatabase extends GeneratedDatabase {
       'tz_offset_minutes': '${settings.tzOffsetMinutes}',
       'day_start_minute': '${settings.dayStartMinute}',
       'unit_system': settings.unitSystem.storageValue,
+      'display_mode': settings.displayMode.storageValue,
       'default_retention_days': '${settings.defaultRetentionDays}',
     };
     for (final entry in entries.entries) {

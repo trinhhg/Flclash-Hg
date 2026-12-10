@@ -1304,5 +1304,10 @@
   "trafficStatsPasteBackupHint": "Paste exported JSON backup here",
   "trafficStatsBackupSection": "Backup & Restore",
   "trafficStatsAllHoursZero": "No recorded usage for this day yet.",
-  "trafficStatsWorkManagerNotice": "Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically."
+  "trafficStatsWorkManagerNotice": "Android Doze/ROM battery savers may shift exact hourly timing; missed cycles are caught up automatically.",
+  "trafficStatsDisplayMode": "Display format",
+  "trafficStatsDisplayModeDesc": "Choose whether to show GB only or keep TB for total quota",
+  "trafficStatsDisplayModeAuto": "Auto",
+  "trafficStatsDisplayModeGbOnly": "GB only",
+  "trafficStatsDisplayModeHybrid": "Hybrid"
 }

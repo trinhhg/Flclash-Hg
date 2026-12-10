@@ -4576,4 +4576,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get trafficStatsFirstSample => 'Baseline';
+
+  @override
+  String get trafficStatsDisplayMode => 'Display format';
+
+  @override
+  String get trafficStatsDisplayModeDesc =>
+      'Choose whether to show GB only or keep TB for total quota';
+
+  @override
+  String get trafficStatsDisplayModeAuto => 'Auto';
+
+  @override
+  String get trafficStatsDisplayModeGbOnly => 'GB only';
+
+  @override
+  String get trafficStatsDisplayModeHybrid => 'Hybrid';
 }

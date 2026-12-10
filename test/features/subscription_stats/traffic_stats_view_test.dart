@@ -190,5 +190,85 @@ void main() {
       expect(find.textContaining('HTTP 502'), findsOneWidget);
       expect(find.textContaining('secret999'), findsNothing);
     });
+
+    testWidgets(
+      'displays hybrid GB consumed with TB quota and permanent expiry in Vietnamese',
+      (tester) async {
+        final db = StatsDatabase.memory();
+        addTearDown(db.close);
+        await db.saveGlobalSettings(
+          const StatsGlobalSettings(
+            autoSyncEnabled: false,
+            displayMode: TrafficDisplayMode.hybrid,
+          ),
+        );
+        const gib = 1024 * 1024 * 1024;
+        final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+        final t1 = nowMs - 2 * StatsTimeConfig.msPerHour;
+        final t2 = nowMs - 1 * StatsTimeConfig.msPerHour;
+        const config = StatsTimeConfig();
+
+        await db.upsertSubscription(
+          TrackedSubscription(
+            id: 'profile:2002',
+            source: TrackedSubscriptionSource.linkedProfile,
+            profileId: 2002,
+            name: '10 TB',
+            url: 'https://sub.example.com/10tb',
+            createdAtMs: t1,
+            updatedAtMs: t2,
+          ),
+        );
+        await db.insertSnapshot(
+          HeaderSnapshot(
+            subscriptionId: 'profile:2002',
+            requestedAtMs: t1 - 100,
+            recordedAtMs: t1,
+            statDayKey: config.dayKeyFor(t1),
+            statHourSlot: config.hourSlotFor(t1),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 500 * gib,
+            downloadBytes: 1500 * gib,
+            totalBytes: 10 * 1024 * gib,
+            expireEpochSec: null,
+          ),
+        );
+        await db.insertSnapshot(
+          HeaderSnapshot(
+            subscriptionId: 'profile:2002',
+            requestedAtMs: t2 - 100,
+            recordedAtMs: t2,
+            statDayKey: config.dayKeyFor(t2),
+            statHourSlot: config.hourSlotFor(t2),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 502 * gib,
+            downloadBytes: 1510 * gib,
+            totalBytes: 10 * 1024 * gib,
+            expireEpochSec: null,
+          ),
+        );
+
+        await tester.pumpWidget(
+          TestApp(
+            locale: const Locale('vi'),
+            overrides: [
+              statsDatabaseProvider.overrideWithValue(db),
+              profilesProvider.overrideWith(TestProfiles.new),
+            ],
+            child: const TrafficStatsView(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('2012 GB / 10 TB'), findsOneWidget);
+        expect(find.textContaining('8228 GB'), findsOneWidget);
+        expect(find.textContaining('Vĩnh viễn'), findsOneWidget);
+      },
+    );
   });
 }

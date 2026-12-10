@@ -8041,6 +8041,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Baseline'**
   String get trafficStatsFirstSample;
+
+  /// No description provided for @trafficStatsDisplayMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Display format'**
+  String get trafficStatsDisplayMode;
+
+  /// No description provided for @trafficStatsDisplayModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether to show GB only or keep TB for total quota'**
+  String get trafficStatsDisplayModeDesc;
+
+  /// No description provided for @trafficStatsDisplayModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get trafficStatsDisplayModeAuto;
+
+  /// No description provided for @trafficStatsDisplayModeGbOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'GB only'**
+  String get trafficStatsDisplayModeGbOnly;
+
+  /// No description provided for @trafficStatsDisplayModeHybrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hybrid'**
+  String get trafficStatsDisplayModeHybrid;
 }
 
 class _AppLocalizationsDelegate

@@ -79,6 +79,7 @@ class TrafficStatsView extends ConsumerWidget {
       final deltaText = TrafficFormatter.formatSignedBytes(
         latestDelta.totalDeltaBytes!,
         unitSystem: after.settings.unitSystem,
+        displayMode: after.settings.displayMode,
       );
       dialogs.showBanner(
         appLocalizations.trafficStatsSyncSuccessDelta(deltaText),
@@ -202,6 +203,7 @@ class _TrafficStatsBody extends StatelessWidget {
     final spacing = cardSpacingOf(context, ViewMode.mobile);
     final timeConfig = report.timeConfig;
     final unitSystem = report.unitSystem;
+    final displayMode = state.settings.displayMode;
     final deltaByKey = _buildDeltaLookup();
     final baselineKey = _findBaselineKey();
     final recentSnapshots = snapshots.reversed.take(5).toList(growable: false);
@@ -219,6 +221,7 @@ class _TrafficStatsBody extends StatelessWidget {
           report: report,
           timeConfig: timeConfig,
           unitSystem: unitSystem,
+          displayMode: displayMode,
           onEdit: onEditSubscription,
           onTapTimezone: onOpenSettings,
         ),
@@ -229,6 +232,7 @@ class _TrafficStatsBody extends StatelessWidget {
           latestDelta: report.latestDelta,
           timeConfig: timeConfig,
           unitSystem: unitSystem,
+          displayMode: displayMode,
         ),
       ),
       Padding(
@@ -238,11 +242,16 @@ class _TrafficStatsBody extends StatelessWidget {
           today: report.todaySummary,
           timeConfig: timeConfig,
           unitSystem: unitSystem,
+          displayMode: displayMode,
         ),
       ),
       Padding(
         padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-        child: PeriodSummaryCard(report: report, unitSystem: unitSystem),
+        child: PeriodSummaryCard(
+          report: report,
+          unitSystem: unitSystem,
+          displayMode: displayMode,
+        ),
       ),
       if (recentSnapshots.isNotEmpty)
         generateSection(
@@ -257,6 +266,7 @@ class _TrafficStatsBody extends StatelessWidget {
                     snapshotDeltaLookupKey(recentSnapshots[i]) == baselineKey,
                 timeConfig: timeConfig,
                 unitSystem: unitSystem,
+                displayMode: displayMode,
               ),
             ListItem(
               leading: const GlyphIcon(AppGlyphs.clock),
@@ -276,6 +286,7 @@ class _TrafficStatsBody extends StatelessWidget {
                       baselineSnapshotKey: baselineKey,
                       timeConfig: timeConfig,
                       unitSystem: unitSystem,
+                      displayMode: displayMode,
                     ),
                   ),
                 );
@@ -303,6 +314,7 @@ class _SubscriptionOverviewCard extends StatelessWidget {
     required this.report,
     required this.timeConfig,
     required this.unitSystem,
+    required this.displayMode,
     required this.onEdit,
     required this.onTapTimezone,
   });
@@ -311,6 +323,7 @@ class _SubscriptionOverviewCard extends StatelessWidget {
   final TrafficReport report;
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
   final VoidCallback onEdit;
   final VoidCallback onTapTimezone;
 
@@ -326,12 +339,13 @@ class _SubscriptionOverviewCard extends StatelessWidget {
     return '$month-$day $hour:$minute';
   }
 
-  String _formatExpireDate(BuildContext context, int? expireEpochSec) {
+  String _formatExpireDate(BuildContext context, HeaderSnapshot? latestValid) {
     final appLocalizations = context.appLocalizations;
-    if (expireEpochSec == null) {
+    if (latestValid == null) {
       return '—';
     }
-    if (expireEpochSec == 0) {
+    final expireEpochSec = latestValid.expireEpochSec;
+    if (expireEpochSec == null || expireEpochSec == 0) {
       return appLocalizations.trafficStatsNoExpiry;
     }
     final dt = DateTime.fromMillisecondsSinceEpoch(
@@ -497,6 +511,7 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Flexible(
+                      flex: 2,
                       child: Text(
                         appLocalizations.trafficStatsQuotaUsed,
                         maxLines: 1,
@@ -505,20 +520,25 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                       ),
                     ),
                     Flexible(
-                      child: Text(
-                        totalUsed == null
-                            ? '—'
-                            : quotaTotal != null && quotaTotal > 0
-                            ? '${TrafficFormatter.formatBytes(totalUsed, unitSystem: unitSystem)} / ${TrafficFormatter.formatBytes(quotaTotal, unitSystem: unitSystem)}'
-                            : TrafficFormatter.formatBytes(
-                                totalUsed,
-                                unitSystem: unitSystem,
-                              ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyle.footnote
-                            .of(context, emphasized: true)
-                            .toTabular,
+                      flex: 3,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          totalUsed == null
+                              ? '—'
+                              : quotaTotal != null && quotaTotal > 0
+                              ? '${TrafficFormatter.formatBytes(totalUsed, unitSystem: unitSystem, displayMode: displayMode)} / ${TrafficFormatter.formatBytes(quotaTotal, unitSystem: unitSystem, displayMode: displayMode, isQuotaTotal: true)}'
+                              : TrafficFormatter.formatBytes(
+                                  totalUsed,
+                                  unitSystem: unitSystem,
+                                  displayMode: displayMode,
+                                ),
+                          maxLines: 1,
+                          style: AppTextStyle.footnote
+                              .of(context, emphasized: true)
+                              .toTabular,
+                        ),
                       ),
                     ),
                   ],
@@ -542,12 +562,12 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                       if (remaining != null)
                         Text(
                           '${appLocalizations.trafficStatsQuotaRemaining}: '
-                          '${TrafficFormatter.formatBytes(remaining, unitSystem: unitSystem)}',
+                          '${TrafficFormatter.formatBytes(remaining, unitSystem: unitSystem, displayMode: displayMode)}',
                           style: DashboardText.label(context),
                         ),
                       Text(
                         '${appLocalizations.trafficStatsExpireAt}: '
-                        '${_formatExpireDate(context, latestValid?.expireEpochSec)}',
+                        '${_formatExpireDate(context, latestValid)}',
                         style: DashboardText.label(context),
                       ),
                     ],
@@ -567,11 +587,13 @@ class _LatestDeltaCard extends StatelessWidget {
     required this.latestDelta,
     required this.timeConfig,
     required this.unitSystem,
+    required this.displayMode,
   });
 
   final SnapshotDelta? latestDelta;
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
 
   String _formatClock(int utcMs) {
     final dt = DateTime.fromMillisecondsSinceEpoch(
@@ -618,43 +640,41 @@ class _LatestDeltaCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: Text(
-                    delta.totalDeltaBytes == null
-                        ? '—'
-                        : TrafficFormatter.formatSignedBytes(
-                            delta.totalDeltaBytes!,
-                            unitSystem: unitSystem,
-                          ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DashboardText.figure(
-                      context,
-                      AppTextStyle.largeTitle,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      delta.totalDeltaBytes == null
+                          ? '—'
+                          : TrafficFormatter.formatSignedBytes(
+                              delta.totalDeltaBytes!,
+                              unitSystem: unitSystem,
+                              displayMode: displayMode,
+                            ),
+                      maxLines: 1,
+                      style: DashboardText.figure(context, AppTextStyle.title1),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '${_formatClock(delta.previousSnapshot.recordedAtMs)} → '
-                        '${_formatClock(delta.currentSnapshot.recordedAtMs)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DashboardText.label(context).toTabular,
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${_formatClock(delta.previousSnapshot.recordedAtMs)} → '
+                      '${_formatClock(delta.currentSnapshot.recordedAtMs)}',
+                      maxLines: 1,
+                      style: DashboardText.label(context).toTabular,
+                    ),
+                    if (delta.hasAnyReset) ...[
+                      const SizedBox(height: 4),
+                      TonalChip(
+                        label: appLocalizations.trafficStatsCounterReset,
+                        color: colors.warnContainer,
+                        foregroundColor: colors.onWarnContainer,
                       ),
-                      if (delta.hasAnyReset) ...[
-                        const SizedBox(height: 4),
-                        TonalChip(
-                          label: appLocalizations.trafficStatsCounterReset,
-                          color: colors.warnContainer,
-                          foregroundColor: colors.onWarnContainer,
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -672,6 +692,7 @@ class _LatestDeltaCard extends StatelessWidget {
                         : TrafficFormatter.formatSignedBytes(
                             delta.uploadDeltaBytes!,
                             unitSystem: unitSystem,
+                            displayMode: displayMode,
                           ),
                     colors: colors,
                   ),
@@ -686,6 +707,7 @@ class _LatestDeltaCard extends StatelessWidget {
                         : TrafficFormatter.formatSignedBytes(
                             delta.downloadDeltaBytes!,
                             unitSystem: unitSystem,
+                            displayMode: displayMode,
                           ),
                     colors: colors,
                   ),
@@ -705,12 +727,14 @@ class _TodaySummaryCard extends StatelessWidget {
     required this.today,
     required this.timeConfig,
     required this.unitSystem,
+    required this.displayMode,
   });
 
   final TrafficReport report;
   final DailyTrafficSummary? today;
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
 
   @override
   Widget build(BuildContext context) {
@@ -748,43 +772,44 @@ class _TodaySummaryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Text(
-                  TrafficFormatter.formatBytes(
-                    todayTotal,
-                    unitSystem: unitSystem,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    TrafficFormatter.formatBytes(
+                      todayTotal,
+                      unitSystem: unitSystem,
+                      displayMode: displayMode,
+                    ),
+                    maxLines: 1,
+                    style: DashboardText.figure(context, AppTextStyle.title1),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DashboardText.figure(context, AppTextStyle.largeTitle),
                 ),
               ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      appLocalizations.trafficStatsAvgPerHour,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    appLocalizations.trafficStatsAvgPerHour,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DashboardText.label(context),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    TrafficFormatter.formatGbPerHour(
+                      avgBytesPerHour,
+                      unitSystem: unitSystem,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      TrafficFormatter.formatGbPerHour(
-                        avgBytesPerHour,
-                        unitSystem: unitSystem,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.figure(
-                        context,
-                        AppTextStyle.title3,
-                        color: scheme.primary,
-                      ),
+                    maxLines: 1,
+                    style: DashboardText.figure(
+                      context,
+                      AppTextStyle.headline,
+                      color: scheme.primary,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -800,10 +825,11 @@ class _TodaySummaryCard extends StatelessWidget {
                   primaryValue: TrafficFormatter.formatBytes(
                     todayUp,
                     unitSystem: unitSystem,
+                    displayMode: displayMode,
                   ),
                   secondaryValue: totalUp == null
                       ? 'Σ —'
-                      : 'Σ ${TrafficFormatter.formatBytes(totalUp, unitSystem: unitSystem)}',
+                      : 'Σ ${TrafficFormatter.formatBytes(totalUp, unitSystem: unitSystem, displayMode: displayMode)}',
                   colors: colors,
                 ),
               ),
@@ -815,10 +841,11 @@ class _TodaySummaryCard extends StatelessWidget {
                   primaryValue: TrafficFormatter.formatBytes(
                     todayDown,
                     unitSystem: unitSystem,
+                    displayMode: displayMode,
                   ),
                   secondaryValue: totalDown == null
                       ? 'Σ —'
-                      : 'Σ ${TrafficFormatter.formatBytes(totalDown, unitSystem: unitSystem)}',
+                      : 'Σ ${TrafficFormatter.formatBytes(totalDown, unitSystem: unitSystem, displayMode: displayMode)}',
                   colors: colors,
                 ),
               ),
@@ -850,7 +877,7 @@ class _DirectionBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: ShapeDecoration(
         color: colors.tone,
         shape: AppShape.all(AppCorner.lg),
@@ -862,23 +889,42 @@ class _DirectionBox extends StatelessWidget {
             spacing: 6,
             children: [
               GlyphIcon(glyph, size: 16, color: glyphColor),
-              Text(label, style: DashboardText.cardTitle(context)),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DashboardText.cardTitle(context),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            primaryValue,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.figure(context, AppTextStyle.title3),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                primaryValue,
+                maxLines: 1,
+                style: DashboardText.figure(context, AppTextStyle.headline),
+              ),
+            ),
           ),
           if (secondaryValue != null) ...[
             const SizedBox(height: 2),
-            Text(
-              secondaryValue!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DashboardText.label(context),
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  secondaryValue!,
+                  maxLines: 1,
+                  style: DashboardText.label(context).toTabular,
+                ),
+              ),
             ),
           ],
         ],

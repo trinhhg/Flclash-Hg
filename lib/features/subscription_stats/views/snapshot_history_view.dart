@@ -34,6 +34,7 @@ class SnapshotHistoryView extends StatefulWidget {
     required this.baselineSnapshotKey,
     required this.timeConfig,
     required this.unitSystem,
+    this.displayMode = TrafficDisplayMode.auto,
   });
 
   final String subscriptionName;
@@ -42,6 +43,7 @@ class SnapshotHistoryView extends StatefulWidget {
   final String? baselineSnapshotKey;
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
 
   @override
   State<SnapshotHistoryView> createState() => _SnapshotHistoryViewState();
@@ -70,25 +72,28 @@ class _SnapshotHistoryViewState extends State<SnapshotHistoryView> {
     return BaseScaffold(
       title:
           '${appLocalizations.trafficStatsHistory} · ${widget.subscriptionName}',
-      body: PrismListView(
-        controller: _scrollController,
-        itemCount: ordered.length,
-        padding: context.listInsets.page(
-          top: context.sectionsTopPadding,
-          bottom: 24 + context.bottomInset,
+      body: Builder(
+        builder: (context) => PrismListView(
+          controller: _scrollController,
+          itemCount: ordered.length,
+          padding: context.listInsets.page(
+            top: context.contentTopPadding,
+            bottom: 24 + context.bottomInset,
+          ),
+          itemBuilder: (context, index) {
+            final snapshot = ordered[index];
+            final key = snapshotDeltaLookupKey(snapshot);
+            return SnapshotRowTile(
+              position: ItemPosition.get(index, ordered.length),
+              snapshot: snapshot,
+              delta: widget.deltaBySnapshotKey[key],
+              isBaseline: key == widget.baselineSnapshotKey,
+              timeConfig: widget.timeConfig,
+              unitSystem: widget.unitSystem,
+              displayMode: widget.displayMode,
+            );
+          },
         ),
-        itemBuilder: (context, index) {
-          final snapshot = ordered[index];
-          final key = snapshotDeltaLookupKey(snapshot);
-          return SnapshotRowTile(
-            position: ItemPosition.get(index, ordered.length),
-            snapshot: snapshot,
-            delta: widget.deltaBySnapshotKey[key],
-            isBaseline: key == widget.baselineSnapshotKey,
-            timeConfig: widget.timeConfig,
-            unitSystem: widget.unitSystem,
-          );
-        },
       ),
     );
   }
@@ -103,6 +108,7 @@ class SnapshotRowTile extends StatelessWidget {
     required this.isBaseline,
     required this.timeConfig,
     required this.unitSystem,
+    this.displayMode = TrafficDisplayMode.auto,
   });
 
   final ItemPosition position;
@@ -111,6 +117,7 @@ class SnapshotRowTile extends StatelessWidget {
   final bool isBaseline;
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
 
   String _formatTimestamp(int utcMs) {
     final dt = DateTime.fromMillisecondsSinceEpoch(
@@ -134,6 +141,7 @@ class SnapshotRowTile extends StatelessWidget {
       final deltaText = TrafficFormatter.formatSignedBytes(
         currentDelta.totalDeltaBytes!,
         unitSystem: unitSystem,
+        displayMode: displayMode,
       );
       if (currentDelta.hasAnyReset) {
         return (colors.warnContainer, colors.onWarnContainer, deltaText);
@@ -196,12 +204,14 @@ class SnapshotRowTile extends StatelessWidget {
         : TrafficFormatter.formatBytes(
             snapshot.uploadBytes!,
             unitSystem: unitSystem,
+            displayMode: displayMode,
           );
     final downText = snapshot.downloadBytes == null
         ? '—'
         : TrafficFormatter.formatBytes(
             snapshot.downloadBytes!,
             unitSystem: unitSystem,
+            displayMode: displayMode,
           );
 
     final currentDelta = delta;

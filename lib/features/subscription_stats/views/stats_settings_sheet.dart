@@ -243,8 +243,26 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
       ),
       generateSection(
         items: [
-          ListItem<TrafficUnitSystem>.options(
+          ListItem<TrafficDisplayMode>.options(
             leading: const GlyphIcon(AppGlyphs.dataUsage),
+            title: Text(appLocalizations.trafficStatsDisplayMode),
+            subtitle: Text(appLocalizations.trafficStatsDisplayModeDesc),
+            options: TrafficDisplayMode.values,
+            value: settings.displayMode,
+            textBuilder: (mode) => switch (mode) {
+              TrafficDisplayMode.auto =>
+                appLocalizations.trafficStatsDisplayModeAuto,
+              TrafficDisplayMode.gbOnly =>
+                appLocalizations.trafficStatsDisplayModeGbOnly,
+              TrafficDisplayMode.hybrid =>
+                appLocalizations.trafficStatsDisplayModeHybrid,
+            },
+            onChanged: (mode) => unawaited(
+              _updateSettings(settings.copyWith(displayMode: mode)),
+            ),
+          ),
+          ListItem<TrafficUnitSystem>.options(
+            leading: const GlyphIcon(AppGlyphs.sliders),
             title: Text(appLocalizations.trafficStatsUnitSystem),
             options: TrafficUnitSystem.values,
             value: settings.unitSystem,
@@ -333,14 +351,16 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
 
     return BaseScaffold(
       title: appLocalizations.trafficStatsSettings,
-      body: PrismListView(
-        controller: _scrollController,
-        itemCount: sections.length,
-        padding: context.listInsets.page(
-          top: context.sectionsTopPadding,
-          bottom: 24 + context.bottomInset,
+      body: Builder(
+        builder: (context) => PrismListView(
+          controller: _scrollController,
+          itemCount: sections.length,
+          padding: context.listInsets.page(
+            top: context.sectionsTopPadding,
+            bottom: 24 + context.bottomInset,
+          ),
+          itemBuilder: (_, index) => sections[index],
         ),
-        itemBuilder: (_, index) => sections[index],
       ),
     );
   }

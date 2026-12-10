@@ -22,6 +22,22 @@ enum TrafficUnitSystem {
   }
 }
 
+enum TrafficDisplayMode {
+  auto,
+  gbOnly,
+  hybrid;
+
+  String get storageValue => name;
+
+  static TrafficDisplayMode fromStorageValue(String? value) {
+    return switch (value) {
+      'gbOnly' => TrafficDisplayMode.gbOnly,
+      'hybrid' => TrafficDisplayMode.hybrid,
+      _ => TrafficDisplayMode.auto,
+    };
+  }
+}
+
 class StatsTimeConfig {
   const StatsTimeConfig({
     this.tzOffsetMinutes = defaultTzOffsetMinutes,
@@ -265,6 +281,8 @@ class TrafficFormatter {
   static String formatBytes(
     int bytes, {
     TrafficUnitSystem unitSystem = TrafficUnitSystem.binary1024,
+    TrafficDisplayMode displayMode = TrafficDisplayMode.auto,
+    bool isQuotaTotal = false,
     int decimals = 2,
   }) {
     if (bytes == 0) {
@@ -273,8 +291,12 @@ class TrafficFormatter {
     final isNegative = bytes < 0;
     var value = bytes.abs().toDouble();
     final step = unitSystem.step;
+    final allowTb =
+        displayMode == TrafficDisplayMode.auto ||
+        (displayMode == TrafficDisplayMode.hybrid && isQuotaTotal);
+    final maxUnitIndex = allowTb ? _units.length - 1 : 3;
     var unitIndex = 0;
-    while (value >= step && unitIndex < _units.length - 1) {
+    while (value >= step && unitIndex < maxUnitIndex) {
       value /= step;
       unitIndex++;
     }
@@ -306,6 +328,7 @@ class TrafficFormatter {
   static String formatSignedBytes(
     int bytes, {
     TrafficUnitSystem unitSystem = TrafficUnitSystem.binary1024,
+    TrafficDisplayMode displayMode = TrafficDisplayMode.auto,
     int decimals = 2,
   }) {
     if (bytes == 0) {
@@ -314,6 +337,7 @@ class TrafficFormatter {
     final formatted = formatBytes(
       bytes.abs(),
       unitSystem: unitSystem,
+      displayMode: displayMode,
       decimals: decimals,
     );
     return bytes > 0 ? '+$formatted' : '-$formatted';

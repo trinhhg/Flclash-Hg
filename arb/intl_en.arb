@@ -1600,5 +1600,10 @@
     }
   },
   "trafficStatsPeriodSummary": "Period summary",
-  "trafficStatsFirstSample": "Baseline"
+  "trafficStatsFirstSample": "Baseline",
+  "trafficStatsDisplayMode": "Display format",
+  "trafficStatsDisplayModeDesc": "Choose whether to show GB only or keep TB for total quota",
+  "trafficStatsDisplayModeAuto": "Auto",
+  "trafficStatsDisplayModeGbOnly": "GB only",
+  "trafficStatsDisplayModeHybrid": "Hybrid"
 }

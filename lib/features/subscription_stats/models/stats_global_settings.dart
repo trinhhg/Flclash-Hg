@@ -7,6 +7,7 @@ class StatsGlobalSettings {
     this.tzOffsetMinutes = StatsTimeConfig.defaultTzOffsetMinutes,
     this.dayStartMinute = StatsTimeConfig.defaultDayStartMinute,
     this.unitSystem = TrafficUnitSystem.binary1024,
+    this.displayMode = TrafficDisplayMode.hybrid,
     this.defaultRetentionDays = 180,
   });
 
@@ -17,6 +18,7 @@ class StatsGlobalSettings {
     final rawRetention = json['defaultRetentionDays'];
     final rawAutoSync = json['autoSyncEnabled'];
     final rawUnit = json['unitSystem'];
+    final rawDisplayMode = json['displayMode'];
 
     final interval = rawInterval is int && rawInterval >= minIntervalMinutes
         ? rawInterval
@@ -45,6 +47,9 @@ class StatsGlobalSettings {
       unitSystem: TrafficUnitSystem.fromStorageValue(
         rawUnit is String ? rawUnit : null,
       ),
+      displayMode: rawDisplayMode is String
+          ? TrafficDisplayMode.fromStorageValue(rawDisplayMode)
+          : TrafficDisplayMode.hybrid,
       defaultRetentionDays: retention,
     );
   }
@@ -56,6 +61,7 @@ class StatsGlobalSettings {
   final int tzOffsetMinutes;
   final int dayStartMinute;
   final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
   final int defaultRetentionDays;
 
   StatsTimeConfig get timeConfig {
@@ -71,6 +77,7 @@ class StatsGlobalSettings {
     int? tzOffsetMinutes,
     int? dayStartMinute,
     TrafficUnitSystem? unitSystem,
+    TrafficDisplayMode? displayMode,
     int? defaultRetentionDays,
   }) {
     final nextInterval = defaultIntervalMinutes ?? this.defaultIntervalMinutes;
@@ -87,6 +94,7 @@ class StatsGlobalSettings {
       tzOffsetMinutes: nextTime.tzOffsetMinutes,
       dayStartMinute: nextTime.dayStartMinute,
       unitSystem: unitSystem ?? this.unitSystem,
+      displayMode: displayMode ?? this.displayMode,
       defaultRetentionDays: nextRetention < 1 ? 1 : nextRetention,
     );
   }
@@ -98,6 +106,7 @@ class StatsGlobalSettings {
       'tzOffsetMinutes': tzOffsetMinutes,
       'dayStartMinute': dayStartMinute,
       'unitSystem': unitSystem.storageValue,
+      'displayMode': displayMode.storageValue,
       'defaultRetentionDays': defaultRetentionDays,
     };
   }
@@ -113,6 +122,7 @@ class StatsGlobalSettings {
         other.tzOffsetMinutes == tzOffsetMinutes &&
         other.dayStartMinute == dayStartMinute &&
         other.unitSystem == unitSystem &&
+        other.displayMode == displayMode &&
         other.defaultRetentionDays == defaultRetentionDays;
   }
 
@@ -123,6 +133,7 @@ class StatsGlobalSettings {
     tzOffsetMinutes,
     dayStartMinute,
     unitSystem,
+    displayMode,
     defaultRetentionDays,
   );
 }

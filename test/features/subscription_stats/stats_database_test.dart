@@ -64,11 +64,13 @@ void main() {
         dayStartMinute: 30,
         defaultIntervalMinutes: 30,
         unitSystem: TrafficUnitSystem.decimal1000,
+        displayMode: TrafficDisplayMode.gbOnly,
       );
       await db.saveGlobalSettings(updated);
 
       final loaded = await db.getGlobalSettings();
       expect(loaded, updated);
+      expect(loaded.displayMode, TrafficDisplayMode.gbOnly);
     });
 
     test('supports subscription CRUD, masking, and cascade delete', () async {
