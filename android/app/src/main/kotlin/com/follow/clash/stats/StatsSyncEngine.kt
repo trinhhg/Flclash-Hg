@@ -502,7 +502,7 @@ object StatsSyncEngine {
                 val prevSuccessMs = store.getEffectiveLastSuccessMs(sub)
 
                 val resetDetected = (prevUp != null && newUp != null && newUp < prevUp) ||
-                    (prevDown != null && newDownload != null && newDown < prevDown)
+                    (prevDown != null && newDown != null && newDown < prevDown)
                 if (resetDetected) {
                     store.appendLog(
                         SyncLogRecord(
