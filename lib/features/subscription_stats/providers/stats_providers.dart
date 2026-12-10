@@ -13,6 +13,7 @@ import '../engine/traffic_calculator.dart';
 import '../models/header_snapshot.dart';
 import '../models/stats_global_settings.dart';
 import '../models/stats_time_config.dart';
+import '../models/sync_log_entry.dart';
 import '../models/tracked_subscription.dart';
 import '../models/traffic_report.dart';
 import '../parser/subscription_header_parser.dart';
@@ -62,6 +63,8 @@ class SubscriptionStatsState {
     this.snapshotsBySubId = const <String, List<HeaderSnapshot>>{},
     this.reportsBySubId = const <String, TrafficReport>{},
     this.scheduleStatus = const <String, Object?>{},
+    this.syncLogs = const <SyncLogEntry>[],
+    this.lastUiRefreshedAtMs,
     this.batteryOptimizationIgnored,
     this.lastError,
   });
@@ -74,8 +77,115 @@ class SubscriptionStatsState {
   final Map<String, List<HeaderSnapshot>> snapshotsBySubId;
   final Map<String, TrafficReport> reportsBySubId;
   final Map<String, Object?> scheduleStatus;
+  final List<SyncLogEntry> syncLogs;
+  final int? lastUiRefreshedAtMs;
   final bool? batteryOptimizationIgnored;
   final String? lastError;
+
+  SyncStatusSnapshot get syncStatus {
+    final enabledCount = subscriptions.where((s) => s.enabled).length;
+    var minInterval = settings.defaultIntervalMinutes;
+    for (final sub in subscriptions) {
+      if (sub.enabled && sub.intervalMinutes < minInterval) {
+        minInterval = sub.intervalMinutes;
+      }
+    }
+    final clampedInterval = math.max(15, minInterval);
+    final rawNext = _mapInt(scheduleStatus['nextScheduleTimeMillis']);
+    final lastHttpFromWorker = _mapInt(scheduleStatus['lastHttpSuccessAtMs']);
+    final lastAttemptFromWorker = _mapInt(scheduleStatus['lastAttemptAtMs']);
+    final lastSavedFromWorker = _mapInt(
+      scheduleStatus['lastSnapshotSavedAtMs'],
+    );
+    final lastHttpLocal = _latestHttpSuccessFromReports();
+    final lastAttemptLocal = _latestAttemptFromSnapshots();
+    final lastHttp = _maxNullable(lastHttpFromWorker, lastHttpLocal);
+    final lastAttempt = _maxNullable(lastAttemptFromWorker, lastAttemptLocal);
+    final lastSaved = _maxNullable(lastSavedFromWorker, lastHttpLocal);
+
+    final bool hasExactNext = rawNext != null && rawNext > 0;
+    final int? nextScheduleMs;
+    final bool nextIsEstimated;
+    if (hasExactNext) {
+      nextScheduleMs = rawNext;
+      nextIsEstimated = false;
+    } else if (settings.autoSyncEnabled && enabledCount > 0) {
+      final anchor =
+          lastHttp ??
+          _mapInt(scheduleStatus['lastWorkerStartAtMs']) ??
+          lastUiRefreshedAtMs;
+      nextScheduleMs = anchor == null
+          ? null
+          : anchor + clampedInterval * StatsTimeConfig.msPerMinute;
+      nextIsEstimated = true;
+    } else {
+      nextScheduleMs = null;
+      nextIsEstimated = true;
+    }
+
+    final workerErrAt = _mapInt(scheduleStatus['lastErrorAtMs']);
+    final workerErrMsg = scheduleStatus['lastErrorMessage'] as String?;
+    final effectiveError = (workerErrMsg != null && workerErrMsg.isNotEmpty)
+        ? workerErrMsg
+        : lastError;
+
+    return SyncStatusSnapshot(
+      autoSyncEnabled: settings.autoSyncEnabled,
+      intervalMinutes: clampedInterval,
+      workManagerState: (scheduleStatus['state'] as String?) ?? 'UNKNOWN',
+      trackedCount: subscriptions.length,
+      enabledCount: enabledCount,
+      lastWorkerStartAtMs: _mapInt(scheduleStatus['lastWorkerStartAtMs']),
+      lastWorkerEndAtMs: _mapInt(scheduleStatus['lastWorkerEndAtMs']),
+      lastWorkerResult: scheduleStatus['lastWorkerResult'] as String?,
+      lastHttpSuccessAtMs: lastHttp,
+      lastAttemptAtMs: lastAttempt,
+      lastSnapshotSavedAtMs: lastSaved,
+      lastUiUpdatedAtMs: lastUiRefreshedAtMs,
+      nextScheduleTimeMillis: nextScheduleMs,
+      nextScheduleIsEstimated: nextIsEstimated,
+      nextRetryAtMs: _mapInt(scheduleStatus['nextRetryAtMs']),
+      lastErrorMessage: effectiveError,
+      lastErrorAtMs: workerErrAt,
+      lastBootRestoredAtMs: _mapInt(scheduleStatus['lastBootRestoredAtMs']),
+      pendingCount: _mapInt(scheduleStatus['pendingCount']) ?? 0,
+      batteryOptimizationIgnored:
+          batteryOptimizationIgnored ??
+          (scheduleStatus['batteryOptimizationIgnored'] as bool?),
+      powerSaveMode: scheduleStatus['powerSaveMode'] as bool?,
+      backgroundRestricted: scheduleStatus['backgroundRestricted'] as bool?,
+    );
+  }
+
+  int? _latestHttpSuccessFromReports() {
+    int? maxMs;
+    for (final report in reportsBySubId.values) {
+      final ts = report.health.lastSuccessAtMs;
+      maxMs = _maxNullable(maxMs, ts);
+    }
+    return maxMs;
+  }
+
+  int? _latestAttemptFromSnapshots() {
+    int? maxMs;
+    for (final list in snapshotsBySubId.values) {
+      for (final s in list) {
+        maxMs = _maxNullable(maxMs, s.recordedAtMs);
+      }
+    }
+    return maxMs;
+  }
+
+  static int? _maxNullable(int? a, int? b) {
+    if (a != null && b != null) return a > b ? a : b;
+    return a ?? b;
+  }
+
+  static int? _mapInt(Object? raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return null;
+  }
 
   TrackedSubscription? get selectedSubscription {
     if (subscriptions.isEmpty) {
@@ -115,6 +225,8 @@ class SubscriptionStatsState {
     Map<String, List<HeaderSnapshot>>? snapshotsBySubId,
     Map<String, TrafficReport>? reportsBySubId,
     Map<String, Object?>? scheduleStatus,
+    List<SyncLogEntry>? syncLogs,
+    int? lastUiRefreshedAtMs,
     bool? batteryOptimizationIgnored,
     String? lastError,
     bool clearError = false,
@@ -130,6 +242,8 @@ class SubscriptionStatsState {
       snapshotsBySubId: snapshotsBySubId ?? this.snapshotsBySubId,
       reportsBySubId: reportsBySubId ?? this.reportsBySubId,
       scheduleStatus: scheduleStatus ?? this.scheduleStatus,
+      syncLogs: syncLogs ?? this.syncLogs,
+      lastUiRefreshedAtMs: lastUiRefreshedAtMs ?? this.lastUiRefreshedAtMs,
       batteryOptimizationIgnored:
           batteryOptimizationIgnored ?? this.batteryOptimizationIgnored,
       lastError: clearError ? null : (lastError ?? this.lastError),
@@ -181,11 +295,40 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     }
   }
 
+  Future<void> _recordFlutterLog({
+    required SyncLogEventType eventType,
+    required SyncLogLevel level,
+    required String message,
+    String? details,
+    String? subscriptionId,
+    String? subscriptionName,
+  }) {
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    return _db.insertSyncLog(
+      SyncLogEntry(
+        id: 'app:$nowMs:${eventType.storageValue}:${subscriptionId ?? ''}',
+        timestampMs: nowMs,
+        eventType: eventType,
+        level: level,
+        source: 'flutter',
+        subscriptionId: subscriptionId,
+        subscriptionName: subscriptionName,
+        message: message,
+        details: details,
+      ),
+    );
+  }
+
   Future<void> initialize() async {
     if (_initialized) {
       return;
     }
     _initialized = true;
+    await _recordFlutterLog(
+      eventType: SyncLogEventType.schedulerInit,
+      level: SyncLogLevel.success,
+      message: 'Khởi tạo bộ lập lịch và tải trạng thái thống kê',
+    );
     await reload();
     if (_disposed) {
       return;
@@ -201,7 +344,22 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     if (_disposed) {
       return;
     }
-    await _syncScheduler();
+    await _syncScheduler(reason: 'app_init');
+    await reload();
+    if (_disposed) {
+      return;
+    }
+    if (state.settings.autoSyncEnabled &&
+        state.subscriptions.any((sub) => sub.enabled)) {
+      unawaited(_catchUpDueSubscriptions());
+    }
+  }
+
+  Future<void> onAppResumed() async {
+    if (_disposed) {
+      return;
+    }
+    await reload();
     if (_disposed) {
       return;
     }
@@ -287,10 +445,47 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       );
     }
 
-    if (parsed.isNotEmpty) {
-      await _db.insertPendingSnapshots(parsed);
+    var inserted = 0;
+    try {
+      if (parsed.isNotEmpty) {
+        inserted = await _db.insertPendingSnapshots(parsed);
+      }
+      await scheduler.ackPendingSnapshots();
+      await _recordFlutterLog(
+        eventType: SyncLogEventType.pendingDrained,
+        level: SyncLogLevel.success,
+        message:
+            'Đã nạp $inserted/${parsed.length} pending snapshot từ nền vào lịch sử',
+      );
+    } catch (e) {
+      await _recordFlutterLog(
+        eventType: SyncLogEventType.storageError,
+        level: SyncLogLevel.error,
+        message: 'Lỗi xử lý pending snapshot vào SQLite',
+        details: SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
+      );
     }
-    await scheduler.ackPendingSnapshots();
+  }
+
+  Future<void> _drainNativeSyncLogs() async {
+    final scheduler = subscriptionStatsScheduler;
+    if (scheduler == null) {
+      return;
+    }
+    try {
+      final rawLogs = await scheduler.takeSyncLogs();
+      if (rawLogs.isEmpty) {
+        return;
+      }
+      final entries = rawLogs
+          .map(SyncLogEntry.fromChannelMap)
+          .where((e) => e.message.isNotEmpty)
+          .toList(growable: false);
+      if (entries.isNotEmpty) {
+        await _db.insertSyncLogsBatch(entries);
+      }
+      await scheduler.ackSyncLogs();
+    } catch (_) {}
   }
 
   int? _asInt(Object? value) {
@@ -359,6 +554,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
   Future<void> reload() async {
     try {
       await _drainPendingSnapshots();
+      await _drainNativeSyncLogs();
       await _syncLinkedProfilesWithAppProfiles();
       final settings = await _db.getGlobalSettings();
       final subscriptions = await _db.getAllSubscriptions();
@@ -378,6 +574,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         );
       }
 
+      final syncLogs = await _db.getSyncLogs();
       final scheduleStatus =
           await subscriptionStatsScheduler?.getScheduleStatus() ??
           const <String, Object?>{};
@@ -401,9 +598,17 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         snapshotsBySubId: snapshotsBySubId,
         reportsBySubId: reportsBySubId,
         scheduleStatus: scheduleStatus,
+        syncLogs: syncLogs,
+        lastUiRefreshedAtMs: nowMs,
         clearError: true,
       );
     } catch (e) {
+      await _recordFlutterLog(
+        eventType: SyncLogEventType.storageError,
+        level: SyncLogLevel.error,
+        message: 'Lỗi tải dữ liệu thống kê',
+        details: SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
+      );
       if (_disposed) {
         return;
       }
@@ -455,7 +660,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     }
     state = state.copyWith(selectedSubscriptionId: sub.id);
     await reload();
-    await _syncScheduler();
+    await _syncScheduler(reason: 'sub_added');
     await syncNow(subscriptionId: sub.id);
     return sub;
   }
@@ -489,7 +694,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     }
     state = state.copyWith(selectedSubscriptionId: id);
     await reload();
-    await _syncScheduler();
+    await _syncScheduler(reason: 'profile_linked');
     await syncNow(subscriptionId: id);
     return sub;
   }
@@ -509,25 +714,85 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         stamped.resolveTimeConfig(settings),
       );
     }
-    await _syncScheduler();
+    await _syncScheduler(reason: 'subscription_updated');
     await reload();
   }
 
   Future<void> deleteSubscription(String id) async {
     await _db.deleteSubscription(id);
-    await _syncScheduler();
+    await _syncScheduler(reason: 'subscription_deleted');
     await reload();
   }
 
   Future<void> updateGlobalSettings(StatsGlobalSettings nextSettings) async {
     final previous = state.settings;
     await _db.saveGlobalSettings(nextSettings);
+    if (previous.autoSyncEnabled != nextSettings.autoSyncEnabled) {
+      await _recordFlutterLog(
+        eventType: SyncLogEventType.autoSyncToggled,
+        level: nextSettings.autoSyncEnabled
+            ? SyncLogLevel.success
+            : SyncLogLevel.warning,
+        message: nextSettings.autoSyncEnabled
+            ? 'Người dùng đã bật tự động đồng bộ nền'
+            : 'Người dùng đã tắt tự động đồng bộ nền',
+      );
+    }
     if (previous.tzOffsetMinutes != nextSettings.tzOffsetMinutes ||
         previous.dayStartMinute != nextSettings.dayStartMinute) {
       await _db.recomputeAllStatKeys(nextSettings);
     }
-    await _syncScheduler(overrideSettings: nextSettings);
+    final reason = previous.autoSyncEnabled != nextSettings.autoSyncEnabled
+        ? 'auto_sync_toggled'
+        : previous.defaultIntervalMinutes != nextSettings.defaultIntervalMinutes
+        ? 'interval_changed'
+        : 'settings_updated';
+    await _syncScheduler(overrideSettings: nextSettings, reason: reason);
     await reload();
+  }
+
+  Future<void> clearSyncLogs() async {
+    await _db.clearSyncLogs();
+    await subscriptionStatsScheduler?.clearSyncLogs();
+    await reload();
+  }
+
+  String formatSyncLogsForCopy({SyncLogLevel? levelFilter}) {
+    final filtered = levelFilter == null
+        ? state.syncLogs
+        : state.syncLogs.where((e) => e.level == levelFilter).toList();
+    final buffer = StringBuffer();
+    final status = state.syncStatus;
+    buffer.writeln(
+      'WorkManager=${status.workManagerState} | AutoSync=${status.autoSyncEnabled} '
+      '| Interval=${status.intervalMinutes}m | Tracked=${status.enabledCount}/${status.trackedCount}',
+    );
+    buffer.writeln('--- Sync Logs (${filtered.length}) ---');
+    for (final entry in filtered) {
+      final dt = DateTime.fromMillisecondsSinceEpoch(
+        entry.timestampMs +
+            state.settings.tzOffsetMinutes * StatsTimeConfig.msPerMinute,
+        isUtc: true,
+      );
+      final ts =
+          '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} '
+          '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}';
+      final subPart = entry.subscriptionName != null
+          ? ' [${entry.subscriptionName}]'
+          : '';
+      final durPart = entry.durationMs != null
+          ? ' (${entry.durationMs}ms)'
+          : '';
+      final detailsPart =
+          (entry.details != null && entry.details!.trim().isNotEmpty)
+          ? ' | ${entry.details}'
+          : '';
+      buffer.writeln(
+        '$ts [${entry.level.storageValue.toUpperCase()}] [${entry.eventType.storageValue}]$subPart '
+        '${entry.message}$durPart$detailsPart',
+      );
+    }
+    return buffer.toString();
   }
 
   Future<HeaderSnapshot?> syncNow({String? subscriptionId}) async {
@@ -601,7 +866,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       throw const FormatException('Invalid backup JSON');
     }
     final count = await _db.importFromJson(Map<String, Object?>.from(decoded));
-    await _syncScheduler();
+    await _syncScheduler(reason: 'backup_imported');
     await reload();
     return count;
   }
@@ -610,7 +875,10 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     await batteryOptimization?.requestIgnore();
   }
 
-  Future<void> _syncScheduler({StatsGlobalSettings? overrideSettings}) async {
+  Future<void> _syncScheduler({
+    StatsGlobalSettings? overrideSettings,
+    String reason = 'flutter_sync',
+  }) async {
     final scheduler = subscriptionStatsScheduler;
     if (scheduler == null) {
       return;
@@ -634,10 +902,15 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     } catch (_) {}
 
     final latestAttempts = <String, int>{};
+    final latestSuccesses = <String, int>{};
     for (final sub in enabledSubs) {
       final latest = await _db.getLatestSnapshot(sub.id);
       if (latest != null) {
         latestAttempts[sub.id] = latest.recordedAtMs;
+      }
+      final latestValid = await _db.getLatestValidSnapshot(sub.id);
+      if (latestValid != null) {
+        latestSuccesses[sub.id] = latestValid.recordedAtMs;
       }
     }
 
@@ -663,6 +936,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             'tzOffsetMinutesOverride': sub.tzOffsetMinutesOverride,
             'dayStartMinuteOverride': sub.dayStartMinuteOverride,
             'lastAttemptAtMs': latestAttempts[sub.id],
+            'lastSuccessAtMs': latestSuccesses[sub.id],
           },
       ],
     };
@@ -671,6 +945,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       enabled: active,
       intervalMinutes: math.max(15, minInterval),
       configJson: jsonEncode(payload),
+      reason: reason,
     );
   }
 }

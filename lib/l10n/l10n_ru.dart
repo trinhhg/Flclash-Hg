@@ -4592,4 +4592,129 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get trafficStatsDisplayModeHybrid => 'Hybrid';
+
+  @override
+  String get trafficStatsSyncStatusTitle => 'Sync status';
+
+  @override
+  String get trafficStatsAutoSyncState => 'Auto sync';
+
+  @override
+  String get trafficStatsWmEnqueued => 'Enqueued';
+
+  @override
+  String get trafficStatsWmRunning => 'Running';
+
+  @override
+  String get trafficStatsWmSucceeded => 'Succeeded';
+
+  @override
+  String get trafficStatsWmFailed => 'Failed';
+
+  @override
+  String get trafficStatsWmCancelled => 'Cancelled';
+
+  @override
+  String get trafficStatsWmUnknown => 'Unknown';
+
+  @override
+  String get trafficStatsLastWorkerRun => 'Last Worker run';
+
+  @override
+  String get trafficStatsLastHttpSuccess => 'Last HTTP success';
+
+  @override
+  String get trafficStatsLastAttempt => 'Last attempt';
+
+  @override
+  String get trafficStatsDataRefreshed => 'Stats data';
+
+  @override
+  String get trafficStatsNextRunLabel => 'Next scheduled run';
+
+  @override
+  String trafficStatsNextRunEstimated(Object time) {
+    return '$time (est.)';
+  }
+
+  @override
+  String get trafficStatsNextRetryLabel => 'Next retry';
+
+  @override
+  String get trafficStatsTrackedSubsCount => 'Tracked subscriptions';
+
+  @override
+  String trafficStatsPendingQueue(Object count) {
+    return '$count pending';
+  }
+
+  @override
+  String get trafficStatsSyncedToUi => 'Up to date';
+
+  @override
+  String get trafficStatsNotRunYet => 'Not yet';
+
+  @override
+  String get trafficStatsNoDataYet => 'None';
+
+  @override
+  String get trafficStatsBatteryRiskNotice =>
+      'Battery optimization or background restriction is active on this device. Android or OEM Doze may delay background jobs. You can optionally unrestrict FlClash in settings. Note: Force Stop completely halts WorkManager until you reopen the app, unlike normal OS memory reclaim.';
+
+  @override
+  String get trafficStatsLogsTitle => 'Sync logs';
+
+  @override
+  String get trafficStatsLogsEmpty => 'No sync logs recorded yet.';
+
+  @override
+  String get trafficStatsLogsFilterAll => 'All';
+
+  @override
+  String get trafficStatsLogsFilterSuccess => 'Success';
+
+  @override
+  String get trafficStatsLogsFilterWarning => 'Warning';
+
+  @override
+  String get trafficStatsLogsFilterError => 'Error';
+
+  @override
+  String get trafficStatsLogsCopy => 'Copy logs';
+
+  @override
+  String get trafficStatsLogsCopied => 'Sync logs copied';
+
+  @override
+  String get trafficStatsLogsClear => 'Clear logs';
+
+  @override
+  String get trafficStatsLogsClearConfirm =>
+      'Clear all sync diagnostic logs? Your subscription traffic history will NOT be deleted.';
+
+  @override
+  String get trafficStatsLogsDetail => 'Event details';
+
+  @override
+  String get trafficStatsLogsViewAll => 'View all logs';
+
+  @override
+  String trafficStatsLogsCount(Object count) {
+    return '$count entries';
+  }
+
+  @override
+  String get trafficStatsLogEvent => 'Event';
+
+  @override
+  String get trafficStatsLogTime => 'Time';
+
+  @override
+  String get trafficStatsLogSource => 'Source';
+
+  @override
+  String get trafficStatsLogDuration => 'Duration';
+
+  @override
+  String get trafficStatsLogDetailsField => 'Details';
 }

@@ -27,6 +27,7 @@ class SubscriptionStatsScheduler {
     required bool enabled,
     required int intervalMinutes,
     required String configJson,
+    String reason = 'flutter_sync',
   }) async {
     if (!Platform.isAndroid) {
       return;
@@ -35,6 +36,7 @@ class SubscriptionStatsScheduler {
       'enabled': enabled,
       'intervalMinutes': intervalMinutes < 15 ? 15 : intervalMinutes,
       'configJson': configJson,
+      'reason': reason,
     });
   }
 
@@ -85,6 +87,34 @@ class SubscriptionStatsScheduler {
       'getScheduleStatus',
     );
     return result ?? const <String, Object?>{};
+  }
+
+  Future<List<Map<String, Object?>>> takeSyncLogs() async {
+    if (!Platform.isAndroid) {
+      return const <Map<String, Object?>>[];
+    }
+    final raw = await _methodChannel.invokeListMethod<dynamic>('takeSyncLogs');
+    if (raw == null || raw.isEmpty) {
+      return const <Map<String, Object?>>[];
+    }
+    return <Map<String, Object?>>[
+      for (final item in raw)
+        if (item is Map) Map<String, Object?>.from(item),
+    ];
+  }
+
+  Future<void> ackSyncLogs() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    await _methodChannel.invokeMethod<void>('ackSyncLogs');
+  }
+
+  Future<void> clearSyncLogs() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    await _methodChannel.invokeMethod<void>('clearSyncLogs');
   }
 }
 

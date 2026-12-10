@@ -9,7 +9,9 @@ import 'package:path/path.dart' show join;
 import '../models/header_snapshot.dart';
 import '../models/stats_global_settings.dart';
 import '../models/stats_time_config.dart';
+import '../models/sync_log_entry.dart';
 import '../models/tracked_subscription.dart';
+import '../parser/subscription_header_parser.dart';
 
 class StatsDatabase extends GeneratedDatabase {
   StatsDatabase([QueryExecutor? executor]) : super(executor ?? _openDefault());
@@ -28,6 +30,7 @@ class StatsDatabase extends GeneratedDatabase {
       );
 
   static const String databaseFileName = 'subscription_stats.sqlite';
+  static const int maxSyncLogs = 300;
 
   static QueryExecutor _openDefault() {
     return LazyDatabase(() async {
@@ -173,10 +176,33 @@ class StatsDatabase extends GeneratedDatabase {
           'CREATE INDEX IF NOT EXISTS idx_snapshots_sub_day '
           'ON header_snapshots(subscription_id, stat_day_key, recorded_at_ms ASC)',
         );
+        await _ensureSyncLogsSchema();
       },
       beforeOpen: (_) async {
         await customStatement('PRAGMA foreign_keys = ON');
+        await _ensureSyncLogsSchema();
       },
+    );
+  }
+
+  Future<void> _ensureSyncLogsSchema() async {
+    await customStatement(
+      'CREATE TABLE IF NOT EXISTS sync_logs ('
+      'id TEXT PRIMARY KEY, '
+      'timestamp_ms INTEGER NOT NULL, '
+      'event_type TEXT NOT NULL, '
+      'level TEXT NOT NULL, '
+      'source TEXT NOT NULL, '
+      'subscription_id TEXT NULL, '
+      'subscription_name TEXT NULL, '
+      'message TEXT NOT NULL, '
+      'details TEXT NULL, '
+      'duration_ms INTEGER NULL'
+      ')',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_sync_logs_time '
+      'ON sync_logs(timestamp_ms DESC, id DESC)',
     );
   }
 
@@ -444,6 +470,127 @@ class StatsDatabase extends GeneratedDatabase {
   Future<HeaderSnapshot?> getLatestSnapshot(String subscriptionId) async {
     final rows = await getSnapshots(subscriptionId, limit: 1, descending: true);
     return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<int?> getLatestHttpSuccessAtMs() async {
+    final rows = await customSelect(
+      'SELECT recorded_at_ms FROM header_snapshots '
+      'WHERE http_status >= 200 AND http_status < 300 '
+      'ORDER BY recorded_at_ms DESC, id DESC LIMIT 1',
+    ).get();
+    if (rows.isEmpty) {
+      return null;
+    }
+    return rows.first.read<int>('recorded_at_ms');
+  }
+
+  Future<int?> getLatestAttemptAtMs() async {
+    final rows = await customSelect(
+      'SELECT recorded_at_ms FROM header_snapshots '
+      'ORDER BY recorded_at_ms DESC, id DESC LIMIT 1',
+    ).get();
+    if (rows.isEmpty) {
+      return null;
+    }
+    return rows.first.read<int>('recorded_at_ms');
+  }
+
+  Future<void> insertSyncLog(SyncLogEntry entry, {String? secretUrl}) {
+    return insertSyncLogsBatch(<SyncLogEntry>[entry], secretUrl: secretUrl);
+  }
+
+  Future<void> insertSyncLogsBatch(
+    List<SyncLogEntry> entries, {
+    String? secretUrl,
+  }) async {
+    if (entries.isEmpty) {
+      return;
+    }
+    try {
+      await transaction(() async {
+        for (final entry in entries) {
+          final safeMessage = SubscriptionHeaderParser.sanitizeErrorMessage(
+            entry.message,
+            secretUrl: secretUrl,
+            maxLength: 260,
+          );
+          final safeDetails = entry.details == null
+              ? null
+              : SubscriptionHeaderParser.sanitizeErrorMessage(
+                  entry.details!,
+                  secretUrl: secretUrl,
+                  maxLength: 400,
+                );
+          await customStatement(
+            'INSERT OR IGNORE INTO sync_logs ('
+            'id, timestamp_ms, event_type, level, source, '
+            'subscription_id, subscription_name, message, details, duration_ms'
+            ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            <Object?>[
+              entry.id,
+              entry.timestampMs,
+              entry.eventType.storageValue,
+              entry.level.storageValue,
+              entry.source,
+              entry.subscriptionId,
+              entry.subscriptionName,
+              safeMessage,
+              safeDetails,
+              entry.durationMs,
+            ],
+          );
+        }
+        await _pruneSyncLogsInternal();
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _pruneSyncLogsInternal() async {
+    await customStatement(
+      'DELETE FROM sync_logs WHERE id NOT IN ('
+      'SELECT id FROM sync_logs ORDER BY timestamp_ms DESC, id DESC LIMIT ?'
+      ')',
+      <Object?>[maxSyncLogs],
+    );
+  }
+
+  Future<List<SyncLogEntry>> getSyncLogs({
+    SyncLogLevel? level,
+    int limit = maxSyncLogs,
+  }) async {
+    final variables = <Variable<Object>>[];
+    final whereClause = level == null ? '' : 'WHERE level = ? ';
+    if (level != null) {
+      variables.add(Variable.withString(level.storageValue));
+    }
+    variables.add(Variable.withInt(limit));
+    final rows = await customSelect(
+      'SELECT * FROM sync_logs $whereClause'
+      'ORDER BY timestamp_ms DESC, id DESC LIMIT ?',
+      variables: variables,
+    ).get();
+    return rows.map(_mapSyncLog).toList(growable: false);
+  }
+
+  Future<void> clearSyncLogs() async {
+    await customStatement('DELETE FROM sync_logs');
+  }
+
+  SyncLogEntry _mapSyncLog(QueryRow row) {
+    return SyncLogEntry(
+      id: row.read<String>('id'),
+      timestampMs: row.read<int>('timestamp_ms'),
+      eventType: SyncLogEventType.fromStorageValue(
+        row.read<String>('event_type'),
+      ),
+      level: SyncLogLevel.fromStorageValue(row.read<String>('level')),
+      source: row.read<String>('source'),
+      subscriptionId: row.readNullable<String>('subscription_id'),
+      subscriptionName: row.readNullable<String>('subscription_name'),
+      message: row.read<String>('message'),
+      details: row.readNullable<String>('details'),
+      durationMs: row.readNullable<int>('duration_ms'),
+    );
   }
 
   Future<HeaderSnapshot?> getLatestValidSnapshot(String subscriptionId) async {

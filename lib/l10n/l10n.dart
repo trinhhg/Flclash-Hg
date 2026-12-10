@@ -8071,6 +8071,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hybrid'**
   String get trafficStatsDisplayModeHybrid;
+
+  /// No description provided for @trafficStatsSyncStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync status'**
+  String get trafficStatsSyncStatusTitle;
+
+  /// No description provided for @trafficStatsAutoSyncState.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto sync'**
+  String get trafficStatsAutoSyncState;
+
+  /// No description provided for @trafficStatsWmEnqueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Enqueued'**
+  String get trafficStatsWmEnqueued;
+
+  /// No description provided for @trafficStatsWmRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get trafficStatsWmRunning;
+
+  /// No description provided for @trafficStatsWmSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Succeeded'**
+  String get trafficStatsWmSucceeded;
+
+  /// No description provided for @trafficStatsWmFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get trafficStatsWmFailed;
+
+  /// No description provided for @trafficStatsWmCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get trafficStatsWmCancelled;
+
+  /// No description provided for @trafficStatsWmUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get trafficStatsWmUnknown;
+
+  /// No description provided for @trafficStatsLastWorkerRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Worker run'**
+  String get trafficStatsLastWorkerRun;
+
+  /// No description provided for @trafficStatsLastHttpSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Last HTTP success'**
+  String get trafficStatsLastHttpSuccess;
+
+  /// No description provided for @trafficStatsLastAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last attempt'**
+  String get trafficStatsLastAttempt;
+
+  /// No description provided for @trafficStatsDataRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats data'**
+  String get trafficStatsDataRefreshed;
+
+  /// No description provided for @trafficStatsNextRunLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next scheduled run'**
+  String get trafficStatsNextRunLabel;
+
+  /// No description provided for @trafficStatsNextRunEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} (est.)'**
+  String trafficStatsNextRunEstimated(Object time);
+
+  /// No description provided for @trafficStatsNextRetryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next retry'**
+  String get trafficStatsNextRetryLabel;
+
+  /// No description provided for @trafficStatsTrackedSubsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked subscriptions'**
+  String get trafficStatsTrackedSubsCount;
+
+  /// No description provided for @trafficStatsPendingQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending'**
+  String trafficStatsPendingQueue(Object count);
+
+  /// No description provided for @trafficStatsSyncedToUi.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get trafficStatsSyncedToUi;
+
+  /// No description provided for @trafficStatsNotRunYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get trafficStatsNotRunYet;
+
+  /// No description provided for @trafficStatsNoDataYet.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get trafficStatsNoDataYet;
+
+  /// No description provided for @trafficStatsBatteryRiskNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery optimization or background restriction is active on this device. Android or OEM Doze may delay background jobs. You can optionally unrestrict FlClash in settings. Note: Force Stop completely halts WorkManager until you reopen the app, unlike normal OS memory reclaim.'**
+  String get trafficStatsBatteryRiskNotice;
+
+  /// No description provided for @trafficStatsLogsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync logs'**
+  String get trafficStatsLogsTitle;
+
+  /// No description provided for @trafficStatsLogsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sync logs recorded yet.'**
+  String get trafficStatsLogsEmpty;
+
+  /// No description provided for @trafficStatsLogsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get trafficStatsLogsFilterAll;
+
+  /// No description provided for @trafficStatsLogsFilterSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get trafficStatsLogsFilterSuccess;
+
+  /// No description provided for @trafficStatsLogsFilterWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get trafficStatsLogsFilterWarning;
+
+  /// No description provided for @trafficStatsLogsFilterError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get trafficStatsLogsFilterError;
+
+  /// No description provided for @trafficStatsLogsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy logs'**
+  String get trafficStatsLogsCopy;
+
+  /// No description provided for @trafficStatsLogsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync logs copied'**
+  String get trafficStatsLogsCopied;
+
+  /// No description provided for @trafficStatsLogsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear logs'**
+  String get trafficStatsLogsClear;
+
+  /// No description provided for @trafficStatsLogsClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all sync diagnostic logs? Your subscription traffic history will NOT be deleted.'**
+  String get trafficStatsLogsClearConfirm;
+
+  /// No description provided for @trafficStatsLogsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Event details'**
+  String get trafficStatsLogsDetail;
+
+  /// No description provided for @trafficStatsLogsViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all logs'**
+  String get trafficStatsLogsViewAll;
+
+  /// No description provided for @trafficStatsLogsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries'**
+  String trafficStatsLogsCount(Object count);
+
+  /// No description provided for @trafficStatsLogEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get trafficStatsLogEvent;
+
+  /// No description provided for @trafficStatsLogTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get trafficStatsLogTime;
+
+  /// No description provided for @trafficStatsLogSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get trafficStatsLogSource;
+
+  /// No description provided for @trafficStatsLogDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get trafficStatsLogDuration;
+
+  /// No description provided for @trafficStatsLogDetailsField.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get trafficStatsLogDetailsField;
 }
 
 class _AppLocalizationsDelegate

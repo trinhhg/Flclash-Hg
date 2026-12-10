@@ -18,6 +18,12 @@ object StatsHeaderParser {
     val expectedFields: List<String> = listOf("upload", "download", "total", "expire")
 
     private val urlRegex = Regex("""https?://[^\s"'<>]+""", RegexOption.IGNORE_CASE)
+    private val secretParamRegex = Regex(
+        """(?i)(token|secret|password|auth|key|apikey)=([^&\s;"']+)""",
+    )
+    private val headerSecretRegex = Regex(
+        """(?i)(authorization|subscription-userinfo)\s*:\s*[^\r\n]+""",
+    )
 
     fun parse(rawHeader: String?): ParsedHeaderResult {
         if (rawHeader == null || rawHeader.trim().isEmpty()) {
@@ -127,6 +133,12 @@ object StatsHeaderParser {
                 val portPart = if (uri.port > 0) ":${uri.port}" else ""
                 "$scheme://$host$portPart/***"
             }
+        }
+        sanitized = headerSecretRegex.replace(sanitized) { match ->
+            "${match.groupValues[1]}: [REDACTED]"
+        }
+        sanitized = secretParamRegex.replace(sanitized) { match ->
+            "${match.groupValues[1]}=[REDACTED]"
         }
         if (sanitized.length > maxLength) {
             sanitized = sanitized.substring(0, maxLength - 3) + "..."

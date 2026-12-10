@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
+import java.util.UUID
 
 data class WorkerSubConfig(
     val id: String = "",
@@ -16,6 +17,7 @@ data class WorkerSubConfig(
     val tzOffsetMinutesOverride: Int? = null,
     val dayStartMinuteOverride: Int? = null,
     val lastAttemptAtMs: Long? = null,
+    val lastSuccessAtMs: Long? = null,
 )
 
 data class WorkerConfigPayload(
@@ -31,7 +33,60 @@ data class WorkerConfigPayload(
 data class WorkerSubState(
     val lastAttemptAtMs: Long? = null,
     val lastOkAtMs: Long? = null,
+    val lastSuccessAtMs: Long? = null,
+    val lastNonTransientAtMs: Long? = null,
+    val lastHttpStatus: Int? = null,
+    val lastStatus: String? = null,
+    val lastErrorMessage: String? = null,
+    val retryPending: Boolean = false,
+    val retryAttemptCount: Int = 0,
+    val nextRetryAtMs: Long? = null,
+    val lastUploadBytes: Long? = null,
+    val lastDownloadBytes: Long? = null,
+    val lastTotalBytes: Long? = null,
+    val lastExpireEpochSec: Long? = null,
 )
+
+data class WorkerRuntimeMeta(
+    val scheduledIntervalMinutes: Int? = null,
+    val scheduledEnabled: Boolean? = null,
+    val lastScheduledAtMs: Long? = null,
+    val lastWorkerStartAtMs: Long? = null,
+    val lastWorkerEndAtMs: Long? = null,
+    val lastWorkerResult: String? = null,
+    val lastHttpSuccessAtMs: Long? = null,
+    val lastAttemptAtMs: Long? = null,
+    val lastSnapshotSavedAtMs: Long? = null,
+    val lastErrorMessage: String? = null,
+    val lastErrorAtMs: Long? = null,
+    val lastBootRestoredAtMs: Long? = null,
+)
+
+data class SyncLogRecord(
+    val id: String = UUID.randomUUID().toString(),
+    val timestampMs: Long = System.currentTimeMillis(),
+    val eventType: String = "anomaly",
+    val level: String = "success",
+    val source: String = "worker",
+    val subscriptionId: String? = null,
+    val subscriptionName: String? = null,
+    val message: String = "",
+    val details: String? = null,
+    val durationMs: Long? = null,
+) {
+    fun toChannelMap(): Map<String, Any?> = mapOf(
+        "id" to id,
+        "timestampMs" to timestampMs,
+        "eventType" to eventType,
+        "level" to level,
+        "source" to source,
+        "subscriptionId" to subscriptionId,
+        "subscriptionName" to subscriptionName,
+        "message" to message,
+        "details" to details,
+        "durationMs" to durationMs,
+    )
+}
 
 data class PendingSnapshotRecord(
     val subscriptionId: String = "",
@@ -72,8 +127,11 @@ class StatsWorkerStore(private val baseDir: File) {
 
     private val configFile = File(baseDir, CONFIG_FILE_NAME)
     private val stateFile = File(baseDir, STATE_FILE_NAME)
+    private val runtimeFile = File(baseDir, RUNTIME_FILE_NAME)
     private val pendingFile = File(baseDir, PENDING_FILE_NAME)
     private val inflightFile = File(baseDir, INFLIGHT_FILE_NAME)
+    private val logFile = File(baseDir, SYNC_LOGS_FILE_NAME)
+    private val logInflightFile = File(baseDir, SYNC_LOGS_INFLIGHT_FILE_NAME)
 
     fun writeConfig(config: WorkerConfigPayload) {
         synchronized(storeLock) {
@@ -96,15 +154,58 @@ class StatsWorkerStore(private val baseDir: File) {
         }.getOrNull() ?: WorkerConfigPayload()
     }
 
-    fun getEffectiveLastAttemptMs(sub: WorkerSubConfig): Long? = synchronized(storeLock) {
-        val stateMap = readStateLocked()
-        val stateAttempt = stateMap[sub.id]?.lastAttemptAtMs
-        val configAttempt = sub.lastAttemptAtMs
-        return@synchronized when {
-            stateAttempt != null && configAttempt != null -> maxOf(stateAttempt, configAttempt)
-            stateAttempt != null -> stateAttempt
-            else -> configAttempt
+    fun readRuntimeMeta(): WorkerRuntimeMeta = synchronized(storeLock) {
+        if (!runtimeFile.exists()) {
+            return@synchronized WorkerRuntimeMeta()
         }
+        return@synchronized runCatching {
+            gson.fromJson(runtimeFile.readText(Charsets.UTF_8), WorkerRuntimeMeta::class.java)
+        }.getOrNull() ?: WorkerRuntimeMeta()
+    }
+
+    fun updateRuntimeMeta(transform: (WorkerRuntimeMeta) -> WorkerRuntimeMeta): WorkerRuntimeMeta {
+        return synchronized(storeLock) {
+            val next = transform(readRuntimeMetaLocked())
+            runCatching {
+                atomicWriteText(runtimeFile, gson.toJson(next))
+            }
+            next
+        }
+    }
+
+    fun getSubState(id: String): WorkerSubState? = synchronized(storeLock) {
+        readStateLocked()[id]
+    }
+
+    fun getAllSubStates(): Map<String, WorkerSubState> = synchronized(storeLock) {
+        readStateLocked()
+    }
+
+    fun getEffectiveLastAttemptMs(sub: WorkerSubConfig): Long? = synchronized(storeLock) {
+        val stateAttempt = readStateLocked()[sub.id]?.lastAttemptAtMs
+        return@synchronized maxNullableOrNull(stateAttempt, sub.lastAttemptAtMs)
+    }
+
+    fun getEffectiveLastSuccessMs(sub: WorkerSubConfig): Long? = synchronized(storeLock) {
+        val st = readStateLocked()[sub.id]
+        val fromState = maxNullableOrNull(st?.lastSuccessAtMs, st?.lastOkAtMs)
+        return@synchronized maxNullableOrNull(fromState, sub.lastSuccessAtMs)
+    }
+
+    fun getEffectiveLastNonTransientMs(sub: WorkerSubConfig): Long? = synchronized(storeLock) {
+        val st = readStateLocked()[sub.id]
+        val fromSuccess = getEffectiveLastSuccessMs(sub)
+        return@synchronized maxNullableOrNull(st?.lastNonTransientAtMs, fromSuccess)
+    }
+
+    fun getNextRetryAtMs(): Long? = synchronized(storeLock) {
+        readStateLocked().values
+            .filter { it.retryPending && it.nextRetryAtMs != null }
+            .minOfOrNull { it.nextRetryAtMs!! }
+    }
+
+    fun getPendingCount(): Int = synchronized(storeLock) {
+        countNonBlankLines(pendingFile) + countNonBlankLines(inflightFile)
     }
 
     fun hasRecentOkSnapshot(
@@ -112,48 +213,114 @@ class StatsWorkerStore(private val baseDir: File) {
         withinMs: Long = 30_000L,
         nowMs: Long = System.currentTimeMillis(),
     ): Boolean = synchronized(storeLock) {
-        val lastOk = readStateLocked()[subscriptionId]?.lastOkAtMs ?: return@synchronized false
+        val st = readStateLocked()[subscriptionId] ?: return@synchronized false
+        val lastOk = maxNullableOrNull(st.lastSuccessAtMs, st.lastOkAtMs)
+            ?: return@synchronized false
         return@synchronized (nowMs - lastOk) <= withinMs && lastOk <= nowMs + 5_000L
     }
 
     fun appendPendingSnapshot(record: PendingSnapshotRecord) {
+        val isHttpOk = record.status == "ok" || record.status == "partial_header"
+        val isTransient = record.status == "network_error" ||
+            record.status == "timeout" ||
+            (record.status == "http_error" &&
+                (record.httpStatus == 408 || record.httpStatus == 429 || (record.httpStatus ?: 0) >= 500))
+        recordSubscriptionOutcome(
+            record = record,
+            isHttpSuccess = record.httpStatus in 200..299,
+            isCounterSuccess = isHttpOk,
+            isTransientFailure = isTransient,
+            retryPending = false,
+            retryAttemptCount = 0,
+            nextRetryAtMs = null,
+            appendSnapshot = true,
+        )
+    }
+
+    fun recordSubscriptionOutcome(
+        record: PendingSnapshotRecord,
+        isHttpSuccess: Boolean,
+        isCounterSuccess: Boolean,
+        isTransientFailure: Boolean,
+        retryPending: Boolean,
+        retryAttemptCount: Int,
+        nextRetryAtMs: Long?,
+        appendSnapshot: Boolean = true,
+    ) {
         synchronized(storeLock) {
             baseDir.mkdirs()
-            val line = gson.toJson(record) + "\n"
-            pendingFile.appendText(line, Charsets.UTF_8)
+            if (appendSnapshot) {
+                val line = gson.toJson(record) + "\n"
+                pendingFile.appendText(line, Charsets.UTF_8)
+            }
 
             val stateMap = readStateLocked().toMutableMap()
             val prev = stateMap[record.subscriptionId]
-            val isOk = record.status == "ok" || record.status == "partial_header"
             val nextAttempt = maxNullable(prev?.lastAttemptAtMs, record.recordedAtMs)
-            val nextOk = if (isOk) maxNullable(prev?.lastOkAtMs, record.recordedAtMs) else prev?.lastOkAtMs
+            val prevSuccess = maxNullableOrNull(prev?.lastSuccessAtMs, prev?.lastOkAtMs)
+            val nextSuccess = if (isCounterSuccess) {
+                maxNullable(prevSuccess, record.recordedAtMs)
+            } else {
+                prevSuccess
+            }
+            val nextNonTransient = if (!isTransientFailure) {
+                maxNullable(prev?.lastNonTransientAtMs, record.recordedAtMs)
+            } else {
+                prev?.lastNonTransientAtMs
+            }
+
             stateMap[record.subscriptionId] = WorkerSubState(
                 lastAttemptAtMs = nextAttempt,
-                lastOkAtMs = nextOk,
+                lastOkAtMs = nextSuccess,
+                lastSuccessAtMs = nextSuccess,
+                lastNonTransientAtMs = nextNonTransient,
+                lastHttpStatus = record.httpStatus,
+                lastStatus = record.status,
+                lastErrorMessage = if (isCounterSuccess) null else record.errorMessage,
+                retryPending = retryPending,
+                retryAttemptCount = retryAttemptCount,
+                nextRetryAtMs = nextRetryAtMs,
+                lastUploadBytes = if (record.uploadBytes != null) record.uploadBytes else prev?.lastUploadBytes,
+                lastDownloadBytes = if (record.downloadBytes != null) record.downloadBytes else prev?.lastDownloadBytes,
+                lastTotalBytes = if (record.totalBytes != null) record.totalBytes else prev?.lastTotalBytes,
+                lastExpireEpochSec = if (record.expireEpochSec != null) record.expireEpochSec else prev?.lastExpireEpochSec,
             )
             atomicWriteText(stateFile, gson.toJson(stateMap))
+
+            val meta = readRuntimeMetaLocked()
+            val nextMeta = meta.copy(
+                lastAttemptAtMs = maxNullable(meta.lastAttemptAtMs, record.recordedAtMs),
+                lastHttpSuccessAtMs = if (isHttpSuccess) {
+                    maxNullable(meta.lastHttpSuccessAtMs, record.recordedAtMs)
+                } else {
+                    meta.lastHttpSuccessAtMs
+                },
+                lastSnapshotSavedAtMs = if (appendSnapshot && isCounterSuccess) {
+                    maxNullable(meta.lastSnapshotSavedAtMs, record.recordedAtMs)
+                } else {
+                    meta.lastSnapshotSavedAtMs
+                },
+                lastErrorMessage = if (!isCounterSuccess && !record.errorMessage.isNullOrBlank()) {
+                    record.errorMessage
+                } else if (isCounterSuccess) {
+                    null
+                } else {
+                    meta.lastErrorMessage
+                },
+                lastErrorAtMs = if (!isCounterSuccess) {
+                    maxNullable(meta.lastErrorAtMs, record.recordedAtMs)
+                } else if (isCounterSuccess) {
+                    null
+                } else {
+                    meta.lastErrorAtMs
+                },
+            )
+            atomicWriteText(runtimeFile, gson.toJson(nextMeta))
         }
     }
 
     fun takePendingSnapshots(): List<Map<String, Any?>> = synchronized(storeLock) {
-        if (pendingFile.exists()) {
-            val newLines = runCatching { pendingFile.readText(Charsets.UTF_8) }.getOrNull().orEmpty()
-            if (newLines.isNotBlank()) {
-                baseDir.mkdirs()
-                if (!inflightFile.exists()) {
-                    if (!pendingFile.renameTo(inflightFile)) {
-                        inflightFile.appendText(newLines, Charsets.UTF_8)
-                        pendingFile.delete()
-                    }
-                } else {
-                    inflightFile.appendText(newLines, Charsets.UTF_8)
-                    pendingFile.delete()
-                }
-            } else {
-                pendingFile.delete()
-            }
-        }
-
+        drainJsonlIntoInflight(pendingFile, inflightFile)
         if (!inflightFile.exists()) {
             return@synchronized emptyList()
         }
@@ -180,6 +347,120 @@ class StatsWorkerStore(private val baseDir: File) {
         }
     }
 
+    fun appendLog(record: SyncLogRecord, secretUrl: String? = null) {
+        runCatching {
+            synchronized(storeLock) {
+                baseDir.mkdirs()
+                val safeMsg = StatsHeaderParser.sanitizeErrorMessage(
+                    record.message,
+                    secretUrl = secretUrl,
+                    maxLength = 260,
+                )
+                val safeDetails = record.details?.let {
+                    StatsHeaderParser.sanitizeErrorMessage(
+                        it,
+                        secretUrl = secretUrl,
+                        maxLength = 400,
+                    )
+                }
+                val sanitized = record.copy(
+                    message = safeMsg,
+                    details = safeDetails,
+                )
+                logFile.appendText(gson.toJson(sanitized) + "\n", Charsets.UTF_8)
+                trimLogsIfNeededLocked()
+            }
+        }
+    }
+
+    fun readLogs(): List<Map<String, Any?>> = synchronized(storeLock) {
+        val all = mutableListOf<SyncLogRecord>()
+        for (file in listOf(logInflightFile, logFile)) {
+            if (!file.exists()) continue
+            val lines = runCatching { file.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
+            for (line in lines) {
+                if (line.isBlank()) continue
+                runCatching { gson.fromJson(line, SyncLogRecord::class.java) }
+                    .getOrNull()
+                    ?.let(all::add)
+            }
+        }
+        return@synchronized all.sortedBy { it.timestampMs }.map { it.toChannelMap() }
+    }
+
+    fun takeLogs(): List<Map<String, Any?>> = synchronized(storeLock) {
+        drainJsonlIntoInflight(logFile, logInflightFile)
+        if (!logInflightFile.exists()) {
+            return@synchronized emptyList()
+        }
+        val records = mutableListOf<Map<String, Any?>>()
+        val lines = runCatching { logInflightFile.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
+        for (line in lines) {
+            if (line.isBlank()) continue
+            val parsed = runCatching {
+                gson.fromJson(line, SyncLogRecord::class.java)
+            }.getOrNull() ?: continue
+            records.add(parsed.toChannelMap())
+        }
+        return@synchronized records
+    }
+
+    fun ackLogs() {
+        synchronized(storeLock) {
+            if (logInflightFile.exists()) {
+                logInflightFile.delete()
+            }
+        }
+    }
+
+    fun clearLogs() {
+        synchronized(storeLock) {
+            runCatching {
+                if (logFile.exists()) logFile.delete()
+                if (logInflightFile.exists()) logInflightFile.delete()
+            }
+        }
+    }
+
+    private fun trimLogsIfNeededLocked() {
+        if (!logFile.exists()) return
+        val length = logFile.length()
+        val lines = runCatching { logFile.readLines(Charsets.UTF_8) }
+            .getOrDefault(emptyList())
+            .filter { it.isNotBlank() }
+        if (lines.size <= MAX_LOG_ENTRIES && length <= MAX_LOG_BYTES) {
+            return
+        }
+        val keep = lines.takeLast(TRIM_TARGET_ENTRIES)
+        atomicWriteText(logFile, if (keep.isEmpty()) "" else keep.joinToString("\n") + "\n")
+    }
+
+    private fun drainJsonlIntoInflight(source: File, inflight: File) {
+        if (!source.exists()) return
+        val newLines = runCatching { source.readText(Charsets.UTF_8) }.getOrNull().orEmpty()
+        if (newLines.isNotBlank()) {
+            baseDir.mkdirs()
+            if (!inflight.exists()) {
+                if (!source.renameTo(inflight)) {
+                    inflight.appendText(newLines, Charsets.UTF_8)
+                    source.delete()
+                }
+            } else {
+                inflight.appendText(newLines, Charsets.UTF_8)
+                source.delete()
+            }
+        } else {
+            source.delete()
+        }
+    }
+
+    private fun countNonBlankLines(file: File): Int {
+        if (!file.exists()) return 0
+        return runCatching {
+            file.readLines(Charsets.UTF_8).count { it.isNotBlank() }
+        }.getOrDefault(0)
+    }
+
     private fun readStateLocked(): Map<String, WorkerSubState> {
         if (!stateFile.exists()) {
             return emptyMap()
@@ -188,6 +469,15 @@ class StatsWorkerStore(private val baseDir: File) {
             val text = stateFile.readText(Charsets.UTF_8)
             gson.fromJson<Map<String, WorkerSubState>>(text, stateMapType) ?: emptyMap()
         }.getOrDefault(emptyMap())
+    }
+
+    private fun readRuntimeMetaLocked(): WorkerRuntimeMeta {
+        if (!runtimeFile.exists()) {
+            return WorkerRuntimeMeta()
+        }
+        return runCatching {
+            gson.fromJson(runtimeFile.readText(Charsets.UTF_8), WorkerRuntimeMeta::class.java)
+        }.getOrNull() ?: WorkerRuntimeMeta()
     }
 
     private fun atomicWriteText(target: File, content: String) {
@@ -204,11 +494,26 @@ class StatsWorkerStore(private val baseDir: File) {
         return if (a != null) maxOf(a, b) else b
     }
 
+    private fun maxNullableOrNull(a: Long?, b: Long?): Long? {
+        return when {
+            a != null && b != null -> maxOf(a, b)
+            a != null -> a
+            else -> b
+        }
+    }
+
     companion object {
         private const val CONFIG_FILE_NAME = "stats_worker_config.json"
         private const val STATE_FILE_NAME = "stats_worker_state.json"
+        private const val RUNTIME_FILE_NAME = "stats_worker_runtime.json"
         private const val PENDING_FILE_NAME = "stats_pending_snapshots.jsonl"
         private const val INFLIGHT_FILE_NAME = "stats_pending_inflight.jsonl"
+        private const val SYNC_LOGS_FILE_NAME = "stats_sync_logs.jsonl"
+        private const val SYNC_LOGS_INFLIGHT_FILE_NAME = "stats_sync_logs_inflight.jsonl"
+
+        const val MAX_LOG_ENTRIES = 250
+        const val TRIM_TARGET_ENTRIES = 200
+        const val MAX_LOG_BYTES = 262_144L
 
         private val storeLock = Any()
         private val gson = Gson()

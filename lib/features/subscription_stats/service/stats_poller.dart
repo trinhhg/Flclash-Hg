@@ -4,6 +4,7 @@ import 'dart:io';
 
 import '../models/header_snapshot.dart';
 import '../models/stats_global_settings.dart';
+import '../models/sync_log_entry.dart';
 import '../models/tracked_subscription.dart';
 import '../parser/subscription_header_parser.dart';
 import '../storage/stats_database.dart';
@@ -35,7 +36,38 @@ class SubscriptionStatsPoller {
   static const int _dedupWindowMs = 30000;
   static const int _dueLeewayMs = 60000;
 
+  int _logSeq = 0;
+
   static int _defaultNowMs() => DateTime.now().toUtc().millisecondsSinceEpoch;
+
+  Future<void> _logEvent({
+    required SyncLogEventType eventType,
+    required SyncLogLevel level,
+    required String source,
+    TrackedSubscription? subscription,
+    required String message,
+    String? details,
+    int? durationMs,
+    int? timestampMs,
+  }) {
+    final ts = timestampMs ?? _nowUtcMsProvider();
+    final seq = ++_logSeq;
+    return database.insertSyncLog(
+      SyncLogEntry(
+        id: 'dart:$ts:$seq:${eventType.storageValue}',
+        timestampMs: ts,
+        eventType: eventType,
+        level: level,
+        source: source,
+        subscriptionId: subscription?.id,
+        subscriptionName: subscription?.name,
+        message: message,
+        details: details,
+        durationMs: durationMs,
+      ),
+      secretUrl: subscription?.url,
+    );
+  }
 
   Future<HeaderSnapshot> pollSubscription(
     TrackedSubscription subscription, {
@@ -124,7 +156,15 @@ class SubscriptionStatsPoller {
       expireEpochSec: parsed.expireEpochSec,
       errorMessage: _headerDiagnosticMessage(parsed),
     );
+    final previousValid = await database.getLatestValidSnapshot(linked.id);
     final insertedId = await database.insertSnapshot(snapshot);
+    await _recordHeaderDiagnosticLogs(
+      subscription: linked,
+      snapshot: snapshot,
+      previousValid: previousValid,
+      source: 'profile_update',
+      durationMs: (nowMs - reqMs).clamp(0, 600000),
+    );
     return snapshot.copyWith(id: insertedId);
   }
 
@@ -169,6 +209,18 @@ class SubscriptionStatsPoller {
     }
 
     final settings = await database.getGlobalSettings();
+    final previousValid = await database.getLatestValidSnapshot(
+      subscription.id,
+    );
+    await _logEvent(
+      eventType: SyncLogEventType.httpStarted,
+      level: SyncLogLevel.success,
+      source: triggerSource.storageValue,
+      subscription: subscription,
+      message: 'Bắt đầu tải header subscription-userinfo',
+      details: 'useLocalProxy=${subscription.useLocalProxy}',
+      timestampMs: nowMs,
+    );
     final fetched = await _fetchHeader(subscription);
     final snapshot = _buildSnapshot(
       subscription: subscription,
@@ -177,7 +229,158 @@ class SubscriptionStatsPoller {
       fetched: fetched,
     );
     final insertedId = await database.insertSnapshot(snapshot);
+    final durationMs = (snapshot.recordedAtMs - snapshot.requestedAtMs).clamp(
+      0,
+      600000,
+    );
+    await _recordHeaderDiagnosticLogs(
+      subscription: subscription,
+      snapshot: snapshot,
+      previousValid: previousValid,
+      source: triggerSource.storageValue,
+      durationMs: durationMs,
+    );
     return snapshot.copyWith(id: insertedId);
+  }
+
+  Future<void> _recordHeaderDiagnosticLogs({
+    required TrackedSubscription subscription,
+    required HeaderSnapshot snapshot,
+    required HeaderSnapshot? previousValid,
+    required String source,
+    required int durationMs,
+  }) async {
+    final code = snapshot.httpStatus;
+    final isHttp2xx = code != null && code >= 200 && code < 300;
+    if (!isHttp2xx &&
+        (snapshot.status == SnapshotStatus.httpError ||
+            snapshot.status == SnapshotStatus.networkError ||
+            snapshot.status == SnapshotStatus.timeout)) {
+      final isRevoked =
+          code == 401 || code == 403 || code == 404 || code == 410;
+      await _logEvent(
+        eventType: SyncLogEventType.httpFailed,
+        level: SyncLogLevel.error,
+        source: source,
+        subscription: subscription,
+        message: isRevoked
+            ? 'HTTP $code — Subscription có thể đã hết hạn hoặc bị thu hồi'
+            : (snapshot.errorMessage ?? 'Yêu cầu HTTP thất bại'),
+        durationMs: durationMs,
+        timestampMs: snapshot.recordedAtMs,
+      );
+      return;
+    }
+
+    if (isHttp2xx) {
+      await _logEvent(
+        eventType: SyncLogEventType.httpSucceeded,
+        level: SyncLogLevel.success,
+        source: source,
+        subscription: subscription,
+        message: 'HTTP $code thành công',
+        durationMs: durationMs,
+        timestampMs: snapshot.recordedAtMs,
+      );
+    }
+
+    if (snapshot.status == SnapshotStatus.missingHeader ||
+        snapshot.status == SnapshotStatus.invalidHeader) {
+      await _logEvent(
+        eventType: SyncLogEventType.headerInvalid,
+        level: snapshot.status == SnapshotStatus.missingHeader
+            ? SyncLogLevel.warning
+            : SyncLogLevel.error,
+        source: source,
+        subscription: subscription,
+        message: snapshot.status == SnapshotStatus.missingHeader
+            ? 'Thiếu header subscription-userinfo, không suy diễn thành 0'
+            : 'Header subscription-userinfo sai định dạng',
+        details: snapshot.errorMessage,
+        timestampMs: snapshot.recordedAtMs,
+      );
+      return;
+    }
+
+    if (snapshot.status == SnapshotStatus.partialHeader) {
+      await _logEvent(
+        eventType: SyncLogEventType.headerInvalid,
+        level: SyncLogLevel.warning,
+        source: source,
+        subscription: subscription,
+        message: 'Header thiếu một số trường, chỉ giữ giá trị đọc được',
+        details: snapshot.errorMessage,
+        timestampMs: snapshot.recordedAtMs,
+      );
+    } else {
+      await _logEvent(
+        eventType: SyncLogEventType.headerValid,
+        level: SyncLogLevel.success,
+        source: source,
+        subscription: subscription,
+        message: 'Header subscription-userinfo hợp lệ',
+        timestampMs: snapshot.recordedAtMs,
+      );
+    }
+
+    if (previousValid != null) {
+      final resetUp =
+          previousValid.uploadBytes != null &&
+          snapshot.uploadBytes != null &&
+          snapshot.uploadBytes! < previousValid.uploadBytes!;
+      final resetDown =
+          previousValid.downloadBytes != null &&
+          snapshot.downloadBytes != null &&
+          snapshot.downloadBytes! < previousValid.downloadBytes!;
+      if (resetUp || resetDown) {
+        await _logEvent(
+          eventType: SyncLogEventType.counterResetDetected,
+          level: SyncLogLevel.warning,
+          source: source,
+          subscription: subscription,
+          message: 'Phát hiện bộ đếm nhà cung cấp reset (không tính delta âm)',
+          timestampMs: snapshot.recordedAtMs,
+        );
+      } else if (previousValid.uploadBytes == snapshot.uploadBytes &&
+          previousValid.downloadBytes == snapshot.downloadBytes &&
+          previousValid.totalBytes == snapshot.totalBytes &&
+          previousValid.expireEpochSec == snapshot.expireEpochSec) {
+        await _logEvent(
+          eventType: SyncLogEventType.snapshotUnchanged,
+          level: SyncLogLevel.success,
+          source: source,
+          subscription: subscription,
+          message: 'Số liệu counter không thay đổi so với lần trước',
+          timestampMs: snapshot.recordedAtMs,
+        );
+      }
+    }
+
+    if (snapshot.expireEpochSec != null &&
+        snapshot.expireEpochSec! > 0 &&
+        snapshot.expireEpochSec! * 1000 <= snapshot.recordedAtMs) {
+      await _logEvent(
+        eventType: SyncLogEventType.anomaly,
+        level: SyncLogLevel.warning,
+        source: source,
+        subscription: subscription,
+        message: 'Subscription đã quá hạn theo trường expire từ header',
+        timestampMs: snapshot.recordedAtMs,
+      );
+    }
+
+    if (snapshot.isUsableForTraffic) {
+      await _logEvent(
+        eventType: SyncLogEventType.snapshotSaved,
+        level: SyncLogLevel.success,
+        source: source,
+        subscription: subscription,
+        message:
+            'Đã lưu snapshot vào lịch sử (${snapshot.status.storageValue})',
+        durationMs: durationMs,
+        timestampMs: snapshot.recordedAtMs,
+      );
+    }
   }
 
   Future<_FetchOutcome> _fetchHeader(TrackedSubscription subscription) async {

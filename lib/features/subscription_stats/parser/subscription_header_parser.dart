@@ -15,7 +15,11 @@ class SubscriptionHeaderParser {
     caseSensitive: false,
   );
   static final RegExp _secretParamPattern = RegExp(
-    r'\b(token|owo|key|password|secret)=([^&\s,;)]+)',
+    r'\b(token|owo|key|apikey|auth|password|secret)=([^&\s,;)]+)',
+    caseSensitive: false,
+  );
+  static final RegExp _headerSecretPattern = RegExp(
+    r'(authorization|subscription-userinfo)\s*:\s*[^\r\n]+',
     caseSensitive: false,
   );
   static final RegExp _sqlDumpPattern = RegExp(
@@ -137,6 +141,10 @@ class SubscriptionHeaderParser {
       final portPart = uri.hasPort ? ':${uri.port}' : '';
       return '${uri.scheme}://${uri.host}$portPart/***';
     });
+    sanitized = sanitized.replaceAllMapped(
+      _headerSecretPattern,
+      (match) => '${match.group(1)}: [REDACTED]',
+    );
     sanitized = sanitized.replaceAllMapped(
       _secretParamPattern,
       (match) => '${match.group(1)}=***',

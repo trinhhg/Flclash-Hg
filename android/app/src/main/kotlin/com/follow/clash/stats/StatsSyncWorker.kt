@@ -1,6 +1,9 @@
 package com.follow.clash.stats
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
+import android.os.PowerManager
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -14,8 +17,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
@@ -25,86 +26,20 @@ class StatsSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        syncMutex.withLock {
-            val store = StatsWorkerStore(applicationContext)
-            val config = store.readConfig()
-
-            val targetId = inputData.getString(KEY_SUBSCRIPTION_ID)
-            val isManual = inputData.getBoolean(KEY_FORCE, false)
-            val triggerSource = inputData.getString(KEY_TRIGGER_SOURCE) ?: "workmanager"
-
-            if (!isManual && !config.autoSyncEnabled) {
-                return@withLock Result.success()
-            }
-
-            val targets = if (targetId != null) {
-                config.subscriptions.filter { it.id == targetId }
-            } else {
-                config.subscriptions.filter { it.enabled }
-            }
-
-            if (targets.isEmpty()) {
-                return@withLock Result.success()
-            }
-
-            var hasTransientFailure = false
-            for (sub in targets) {
-                val nowMs = System.currentTimeMillis()
-                if (!isManual) {
-                    if (store.hasRecentOkSnapshot(sub.id, withinMs = DEDUP_WINDOW_MS, nowMs = nowMs)) {
-                        continue
-                    }
-                    val lastAttemptMs = store.getEffectiveLastAttemptMs(sub)
-                    val intervalMs = sub.intervalMinutes.coerceAtLeast(15).toLong() * 60_000L
-                    if (lastAttemptMs != null && nowMs - lastAttemptMs < intervalMs - DUE_LEEWAY_MS) {
-                        continue
-                    }
-                }
-
-                val result = StatsHttpFetcher.fetchHeader(
-                    rawUrl = sub.url,
-                    userAgent = sub.userAgent ?: config.defaultUserAgent,
-                    useLocalProxy = sub.useLocalProxy,
-                    localProxyPort = config.localProxyPort,
-                )
-
-                val tzOffset = sub.tzOffsetMinutesOverride ?: config.tzOffsetMinutes
-                val dayStart = sub.dayStartMinuteOverride ?: config.dayStartMinute
-                val dayKey = StatsTimeMath.dayKeyFor(result.recordedAtMs, tzOffset, dayStart)
-                val hourSlot = StatsTimeMath.hourSlotFor(result.recordedAtMs, tzOffset, dayStart)
-                val parsed = result.parsedHeader
-
-                store.appendPendingSnapshot(
-                    PendingSnapshotRecord(
-                        subscriptionId = sub.id,
-                        requestedAtMs = result.requestedAtMs,
-                        recordedAtMs = result.recordedAtMs,
-                        statDayKey = dayKey,
-                        statHourSlot = hourSlot,
-                        triggerSource = triggerSource,
-                        status = result.status,
-                        httpStatus = result.httpStatus,
-                        rawHeader = parsed?.rawHeader,
-                        uploadBytes = parsed?.uploadBytes,
-                        downloadBytes = parsed?.downloadBytes,
-                        totalBytes = parsed?.totalBytes,
-                        expireEpochSec = parsed?.expireEpochSec,
-                        errorMessage = result.errorMessage,
-                    ),
-                )
-
-                SubscriptionStatsPlugin.notifySnapshotUpdated(sub.id)
-
-                if (result.isTransientFailure) {
-                    hasTransientFailure = true
-                }
-            }
-
-            if (hasTransientFailure && runAttemptCount < MAX_RETRY_ATTEMPTS) {
-                Result.retry()
-            } else {
-                Result.success()
-            }
+        val store = StatsWorkerStore(applicationContext)
+        val outcome = StatsSyncEngine.run(
+            store = store,
+            targetId = inputData.getString(KEY_SUBSCRIPTION_ID),
+            isManual = inputData.getBoolean(KEY_FORCE, false),
+            triggerSource = inputData.getString(KEY_TRIGGER_SOURCE) ?: "workmanager",
+            runAttemptCount = runAttemptCount,
+            onSnapshotSaved = { subId ->
+                SubscriptionStatsPlugin.notifySnapshotUpdated(subId)
+            },
+        )
+        when (outcome) {
+            SyncRunOutcome.RETRY -> Result.retry()
+            SyncRunOutcome.SUCCESS -> Result.success()
         }
     }
 
@@ -116,52 +51,165 @@ class StatsSyncWorker(
         private const val KEY_FORCE = "force"
         private const val KEY_TRIGGER_SOURCE = "trigger_source"
 
-        private const val DEDUP_WINDOW_MS = 30_000L
-        private const val DUE_LEEWAY_MS = 60_000L
-        private const val MAX_RETRY_ATTEMPTS = 3
-
-        private val syncMutex = Mutex()
-
         fun syncPeriodicSchedule(
             context: Context,
             enabled: Boolean,
             intervalMinutes: Int,
             configJson: String? = null,
+            reason: String = "sync_schedule",
         ) {
+            val store = StatsWorkerStore(context)
             if (!configJson.isNullOrBlank()) {
-                StatsWorkerStore(context).writeConfigJson(configJson)
+                runCatching {
+                    store.writeConfigJson(configJson)
+                }.onFailure { err ->
+                    store.appendLog(
+                        SyncLogRecord(
+                            eventType = "storage_error",
+                            level = "error",
+                            source = "scheduler",
+                            message = "Không thể ghi cấu hình cho WorkManager",
+                            details = err.message ?: err.javaClass.simpleName,
+                        ),
+                    )
+                }
             }
 
+            val config = store.readConfig()
             val workManager = WorkManager.getInstance(context)
-            if (!enabled) {
-                workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
+            val infos = runCatching {
+                workManager.getWorkInfosForUniqueWork(PERIODIC_WORK_NAME).get()
+            }.getOrDefault(emptyList())
+            val activeInfo = infos.firstOrNull { !it.state.isFinished }
+            val existingActive = activeInfo != null && activeInfo.state != WorkInfo.State.CANCELLED
+            val runtime = store.readRuntimeMeta()
+
+            val plan = StatsSchedulePlanner.plan(
+                enabled = enabled,
+                intervalMinutes = intervalMinutes,
+                existingActive = existingActive,
+                previousScheduledIntervalMinutes = runtime.scheduledIntervalMinutes,
+                config = config,
+                store = store,
+            )
+
+            when (plan.action) {
+                ScheduleAction.NOOP_ALREADY_CANCELLED -> Unit
+                ScheduleAction.CANCEL_NEEDED -> {
+                    workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
+                    store.updateRuntimeMeta {
+                        it.copy(
+                            scheduledEnabled = false,
+                            scheduledIntervalMinutes = null,
+                            lastScheduledAtMs = System.currentTimeMillis(),
+                        )
+                    }
+                    store.appendLog(
+                        SyncLogRecord(
+                            eventType = "schedule_cancelled",
+                            level = "warning",
+                            source = "scheduler",
+                            message = "Đã hủy lịch WorkManager định kỳ ($reason)",
+                            details = "reason=$reason",
+                        ),
+                    )
+                }
+                ScheduleAction.NOOP_KEEP_EXISTING -> {
+                    store.updateRuntimeMeta {
+                        it.copy(scheduledEnabled = true)
+                    }
+                }
+                ScheduleAction.ENQUEUE_KEEP, ScheduleAction.ENQUEUE_UPDATE -> {
+                    val clampedMinutes = plan.clampedIntervalMinutes.toLong()
+                    val policy = if (plan.action == ScheduleAction.ENQUEUE_UPDATE) {
+                        ExistingPeriodicWorkPolicy.UPDATE
+                    } else {
+                        ExistingPeriodicWorkPolicy.KEEP
+                    }
+                    val constraints = Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build()
+                    val input = Data.Builder()
+                        .putString(KEY_TRIGGER_SOURCE, "workmanager")
+                        .putBoolean(KEY_FORCE, false)
+                        .build()
+                    val request = PeriodicWorkRequestBuilder<StatsSyncWorker>(
+                        clampedMinutes,
+                        TimeUnit.MINUTES,
+                    )
+                        .setInitialDelay(plan.initialDelayMinutes, TimeUnit.MINUTES)
+                        .setConstraints(constraints)
+                        .setInputData(input)
+                        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
+                        .build()
+
+                    workManager.enqueueUniquePeriodicWork(PERIODIC_WORK_NAME, policy, request)
+                    val now = System.currentTimeMillis()
+                    store.updateRuntimeMeta {
+                        it.copy(
+                            scheduledEnabled = true,
+                            scheduledIntervalMinutes = plan.clampedIntervalMinutes,
+                            lastScheduledAtMs = now,
+                        )
+                    }
+                    store.appendLog(
+                        SyncLogRecord(
+                            timestampMs = now,
+                            eventType = "schedule_created_or_updated",
+                            level = "success",
+                            source = "scheduler",
+                            message = if (policy == ExistingPeriodicWorkPolicy.UPDATE) {
+                                "Đã cập nhật lịch WorkManager thành mỗi ${plan.clampedIntervalMinutes} phút"
+                            } else {
+                                "Đã tạo lịch WorkManager mỗi ${plan.clampedIntervalMinutes} phút (chờ ${plan.initialDelayMinutes} phút)"
+                            },
+                            details = "policy=${policy.name}, reason=$reason, plan=${plan.reason}",
+                        ),
+                    )
+                }
+            }
+        }
+
+        fun ensurePeriodicScheduleAfterBoot(context: Context, triggerAction: String) {
+            val store = StatsWorkerStore(context)
+            val config = store.readConfig()
+            val enabledSubs = config.subscriptions.filter { it.enabled }
+            val active = config.autoSyncEnabled && enabledSubs.isNotEmpty()
+            val minInterval = enabledSubs.minOfOrNull { it.intervalMinutes }
+                ?.coerceAtLeast(15)
+                ?: config.defaultIntervalMinutes.coerceAtLeast(15)
+
+            val now = System.currentTimeMillis()
+            store.updateRuntimeMeta { it.copy(lastBootRestoredAtMs = now) }
+
+            if (!active) {
+                store.appendLog(
+                    SyncLogRecord(
+                        timestampMs = now,
+                        eventType = "boot_schedule_restored",
+                        level = "warning",
+                        source = "boot",
+                        message = "Thiết bị vừa khởi động lại ($triggerAction); tự động đồng bộ đang tắt",
+                    ),
+                )
                 return
             }
 
-            val clampedMinutes = intervalMinutes.coerceAtLeast(15).toLong()
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build()
-
-            val input = Data.Builder()
-                .putString(KEY_TRIGGER_SOURCE, "workmanager")
-                .putBoolean(KEY_FORCE, false)
-                .build()
-
-            val request = PeriodicWorkRequestBuilder<StatsSyncWorker>(
-                clampedMinutes,
-                TimeUnit.MINUTES,
+            syncPeriodicSchedule(
+                context = context,
+                enabled = true,
+                intervalMinutes = minInterval,
+                configJson = null,
+                reason = "boot_$triggerAction",
             )
-                .setInitialDelay(clampedMinutes, TimeUnit.MINUTES)
-                .setConstraints(constraints)
-                .setInputData(input)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
-                .build()
-
-            workManager.enqueueUniquePeriodicWork(
-                PERIODIC_WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
-                request,
+            store.appendLog(
+                SyncLogRecord(
+                    timestampMs = now,
+                    eventType = "boot_schedule_restored",
+                    level = "success",
+                    source = "boot",
+                    message = "Đã kiểm tra và đảm bảo lịch WorkManager sau $triggerAction (${minInterval} phút)",
+                ),
             )
         }
 
@@ -202,15 +250,49 @@ class StatsSyncWorker(
         }
 
         fun getScheduleStatus(context: Context): Map<String, Any?> {
-            val infos = WorkManager.getInstance(context)
-                .getWorkInfosForUniqueWork(PERIODIC_WORK_NAME)
-                .get()
+            val store = StatsWorkerStore(context)
+            val infos = runCatching {
+                WorkManager.getInstance(context)
+                    .getWorkInfosForUniqueWork(PERIODIC_WORK_NAME)
+                    .get()
+            }.getOrDefault(emptyList())
             val active = infos.firstOrNull { !it.state.isFinished } ?: infos.firstOrNull()
+            val runtime = store.readRuntimeMeta()
+            val rawNext = active?.nextScheduleTimeMillis
+            val validNext = if (rawNext != null && rawNext > 0L && rawNext < Long.MAX_VALUE / 2) {
+                rawNext
+            } else {
+                null
+            }
+
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            val batteryIgnored = powerManager?.isIgnoringBatteryOptimizations(context.packageName)
+            val powerSaveMode = powerManager?.isPowerSaveMode
+            val backgroundRestricted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                context.getSystemService(ActivityManager::class.java)?.isBackgroundRestricted
+            } else {
+                null
+            }
+
             return mapOf(
                 "scheduled" to (active != null && active.state != WorkInfo.State.CANCELLED),
                 "state" to (active?.state?.name ?: "NONE"),
                 "runAttemptCount" to (active?.runAttemptCount ?: 0),
-                "nextScheduleTimeMillis" to active?.nextScheduleTimeMillis,
+                "nextScheduleTimeMillis" to validNext,
+                "lastWorkerStartAtMs" to runtime.lastWorkerStartAtMs,
+                "lastWorkerEndAtMs" to runtime.lastWorkerEndAtMs,
+                "lastWorkerResult" to runtime.lastWorkerResult,
+                "lastHttpSuccessAtMs" to runtime.lastHttpSuccessAtMs,
+                "lastAttemptAtMs" to runtime.lastAttemptAtMs,
+                "lastSnapshotSavedAtMs" to runtime.lastSnapshotSavedAtMs,
+                "lastErrorMessage" to runtime.lastErrorMessage,
+                "lastErrorAtMs" to runtime.lastErrorAtMs,
+                "lastBootRestoredAtMs" to runtime.lastBootRestoredAtMs,
+                "nextRetryAtMs" to store.getNextRetryAtMs(),
+                "pendingCount" to store.getPendingCount(),
+                "batteryOptimizationIgnored" to batteryIgnored,
+                "powerSaveMode" to powerSaveMode,
+                "backgroundRestricted" to backgroundRestricted,
             )
         }
     }

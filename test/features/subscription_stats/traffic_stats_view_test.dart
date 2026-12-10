@@ -252,6 +252,19 @@ void main() {
           ),
         );
 
+        await db.insertSyncLog(
+          SyncLogEntry(
+            id: 'log-err-1',
+            timestampMs: nowMs,
+            eventType: SyncLogEventType.httpFailed,
+            level: SyncLogLevel.error,
+            source: 'worker',
+            subscriptionId: 'profile:2002',
+            subscriptionName: '10 TB',
+            message: 'HTTP 502 error in test',
+          ),
+        );
+
         await tester.pumpWidget(
           TestApp(
             locale: const Locale('vi'),
@@ -268,6 +281,58 @@ void main() {
         expect(find.text('2012 GB / 10 TB'), findsOneWidget);
         expect(find.textContaining('8228 GB'), findsOneWidget);
         expect(find.textContaining('Vĩnh viễn'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Trạng thái đồng bộ'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Trạng thái đồng bộ'), findsOneWidget);
+        expect(find.text('Worker chạy gần nhất'), findsOneWidget);
+        expect(find.text('HTTP thành công'), findsOneWidget);
+        expect(find.textContaining('Dự kiến chạy tiếp theo'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Nhật ký đồng bộ'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Nhật ký đồng bộ'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Mở rộng'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.textContaining('HTTP 502 error in test'),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('HTTP 502 error in test'), findsOneWidget);
+        expect(find.text('Lỗi'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Xóa nhật ký'),
+          -150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xóa nhật ký'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xác nhận'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('HTTP 502 error in test'), findsNothing);
+        // History and quota summary MUST remain intact after clearing logs
+        await tester.scrollUntilVisible(
+          find.text('2012 GB / 10 TB'),
+          -250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('2012 GB / 10 TB'), findsOneWidget);
       },
     );
   });

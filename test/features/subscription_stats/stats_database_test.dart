@@ -254,5 +254,59 @@ void main() {
         expect((await db2.getSnapshots('persist-1')).length, 1);
       },
     );
+
+    test(
+      'persists sync_logs across reopen, enforces 300 cap, sanitizes URLs, and clearSyncLogs preserves snapshots',
+      () async {
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        final tempDir = await Directory.systemTemp.createTemp(
+          'flclash_stats_logs_',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        final dbFile = File(p.join(tempDir.path, 'subscription_stats.sqlite'));
+        final db1 = StatsDatabase.onFile(dbFile);
+        final sub = makeSub(id: 'sub-logs');
+        await db1.upsertSubscription(sub);
+        await db1.insertSnapshot(
+          makeSnapshot(subscriptionId: 'sub-logs', recordedAtMs: 25000),
+        );
+
+        final batch = <SyncLogEntry>[
+          for (var i = 1; i <= StatsDatabase.maxSyncLogs + 25; i++)
+            SyncLogEntry(
+              id: 'id-$i',
+              timestampMs: 1000 + i,
+              eventType: SyncLogEventType.httpSucceeded,
+              level: SyncLogLevel.success,
+              source: 'worker',
+              subscriptionId: 'sub-logs',
+              subscriptionName: 'Origin Node',
+              message:
+                  'Sync #$i https://provider.example.com/sub?token=secret123',
+            ),
+        ];
+        await db1.insertSyncLogsBatch(
+          batch,
+          secretUrl: 'https://provider.example.com/sub?token=secret123',
+        );
+        await db1.close();
+
+        final db2 = StatsDatabase.onFile(dbFile);
+        addTearDown(db2.close);
+        final logs = await db2.getSyncLogs();
+        expect(logs.length, StatsDatabase.maxSyncLogs);
+        expect(logs.first.timestampMs, 1000 + StatsDatabase.maxSyncLogs + 25);
+        expect(logs.first.message, isNot(contains('secret123')));
+
+        await db2.clearSyncLogs();
+        expect(await db2.getSyncLogs(), isEmpty);
+        expect((await db2.getSnapshots('sub-logs')).length, 1);
+      },
+    );
   });
 }

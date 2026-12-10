@@ -4333,4 +4333,128 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trafficStatsDisplayModeHybrid => 'Hybrid';
+
+  @override
+  String get trafficStatsSyncStatusTitle => '同步状态';
+
+  @override
+  String get trafficStatsAutoSyncState => '自动同步';
+
+  @override
+  String get trafficStatsWmEnqueued => 'Enqueued';
+
+  @override
+  String get trafficStatsWmRunning => 'Running';
+
+  @override
+  String get trafficStatsWmSucceeded => 'Succeeded';
+
+  @override
+  String get trafficStatsWmFailed => 'Failed';
+
+  @override
+  String get trafficStatsWmCancelled => 'Cancelled';
+
+  @override
+  String get trafficStatsWmUnknown => '未知';
+
+  @override
+  String get trafficStatsLastWorkerRun => '最近 Worker 运行';
+
+  @override
+  String get trafficStatsLastHttpSuccess => '最近 HTTP 成功';
+
+  @override
+  String get trafficStatsLastAttempt => '最近尝试';
+
+  @override
+  String get trafficStatsDataRefreshed => '统计数据';
+
+  @override
+  String get trafficStatsNextRunLabel => '下次计划运行';
+
+  @override
+  String trafficStatsNextRunEstimated(Object time) {
+    return '$time (估算)';
+  }
+
+  @override
+  String get trafficStatsNextRetryLabel => '下次重试';
+
+  @override
+  String get trafficStatsTrackedSubsCount => '已跟踪订阅';
+
+  @override
+  String trafficStatsPendingQueue(Object count) {
+    return '$count 待入库';
+  }
+
+  @override
+  String get trafficStatsSyncedToUi => '已更新';
+
+  @override
+  String get trafficStatsNotRunYet => '尚未运行';
+
+  @override
+  String get trafficStatsNoDataYet => '暂无';
+
+  @override
+  String get trafficStatsBatteryRiskNotice =>
+      '检测到电池优化或后台限制，Android/OEM 省电机制可能延迟后台任务。可在设置中按需放开后台限制。强行停止会彻底暂停 WorkManager，直到下次手动打开应用。';
+
+  @override
+  String get trafficStatsLogsTitle => '同步日志';
+
+  @override
+  String get trafficStatsLogsEmpty => '暂无同步日志记录。';
+
+  @override
+  String get trafficStatsLogsFilterAll => '全部';
+
+  @override
+  String get trafficStatsLogsFilterSuccess => '成功';
+
+  @override
+  String get trafficStatsLogsFilterWarning => '警告';
+
+  @override
+  String get trafficStatsLogsFilterError => '错误';
+
+  @override
+  String get trafficStatsLogsCopy => '复制日志';
+
+  @override
+  String get trafficStatsLogsCopied => '已复制同步日志';
+
+  @override
+  String get trafficStatsLogsClear => '清空日志';
+
+  @override
+  String get trafficStatsLogsClearConfirm => '清空全部同步诊断日志？订阅流量统计历史不会被删除。';
+
+  @override
+  String get trafficStatsLogsDetail => '事件详情';
+
+  @override
+  String get trafficStatsLogsViewAll => '查看全部日志';
+
+  @override
+  String trafficStatsLogsCount(Object count) {
+    return '$count 条记录';
+  }
+
+  @override
+  String get trafficStatsLogEvent => '事件类型';
+
+  @override
+  String get trafficStatsLogTime => '时间';
+
+  @override
+  String get trafficStatsLogSource => '来源';
+
+  @override
+  String get trafficStatsLogDuration => '耗时';
+
+  @override
+  String get trafficStatsLogDetailsField => '详情';
 }

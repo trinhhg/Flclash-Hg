@@ -193,5 +193,45 @@ void main() {
         expect(unlinked, isNull);
       },
     );
+
+    test(
+      'records diagnostic logs for success, reset, unchanged, and HTTP failure without secret leaks',
+      () async {
+        final sub = makeSub();
+        await db.upsertSubscription(sub);
+        var nowMs = DateTime.utc(2026, 12, 10, 0, 0).millisecondsSinceEpoch;
+        final poller = SubscriptionStatsPoller(
+          database: db,
+          nowUtcMsProvider: () => nowMs,
+        );
+
+        nextHeaderValue = 'upload=1000; download=2000; total=10000; expire=0';
+        await poller.pollSubscription(sub, force: true);
+
+        nowMs += 60000;
+        await poller.pollSubscription(sub, force: true);
+
+        nowMs += 60000;
+        nextHeaderValue = 'upload=100; download=200; total=10000; expire=0';
+        await poller.pollSubscription(sub, force: true);
+
+        nowMs += 60000;
+        nextStatusCode = 403;
+        nextHeaderValue = null;
+        await poller.pollSubscription(sub, force: true);
+
+        final logs = await db.getSyncLogs();
+        final eventTypes = logs.map((e) => e.eventType).toSet();
+        expect(eventTypes, contains(SyncLogEventType.httpStarted));
+        expect(eventTypes, contains(SyncLogEventType.httpSucceeded));
+        expect(eventTypes, contains(SyncLogEventType.snapshotSaved));
+        expect(eventTypes, contains(SyncLogEventType.snapshotUnchanged));
+        expect(eventTypes, contains(SyncLogEventType.counterResetDetected));
+        expect(eventTypes, contains(SyncLogEventType.httpFailed));
+        for (final entry in logs) {
+          expect(entry.message, isNot(contains('token=secret')));
+        }
+      },
+    );
   });
 }

@@ -56,6 +56,7 @@ class SubscriptionStatsPlugin :
                 val enabled = call.argument<Boolean>("enabled") ?: true
                 val intervalMinutes = call.argument<Int>("intervalMinutes") ?: 60
                 val configJson = call.argument<String>("configJson")
+                val reason = call.argument<String>("reason") ?: "flutter_sync"
                 GlobalState.launch(Dispatchers.IO) {
                     runCatching {
                         StatsSyncWorker.syncPeriodicSchedule(
@@ -63,6 +64,7 @@ class SubscriptionStatsPlugin :
                             enabled = enabled,
                             intervalMinutes = intervalMinutes,
                             configJson = configJson,
+                            reason = reason,
                         )
                     }.onSuccess {
                         mainHandler.post { result.success(null) }
@@ -131,6 +133,48 @@ class SubscriptionStatsPlugin :
                     }.onFailure { err ->
                         mainHandler.post {
                             result.error("ACK_PENDING_ERROR", err.message, null)
+                        }
+                    }
+                }
+            }
+
+            "takeSyncLogs" -> {
+                GlobalState.launch(Dispatchers.IO) {
+                    runCatching {
+                        StatsWorkerStore(context).takeLogs()
+                    }.onSuccess { logs ->
+                        mainHandler.post { result.success(logs) }
+                    }.onFailure { err ->
+                        mainHandler.post {
+                            result.error("TAKE_LOGS_ERROR", err.message, null)
+                        }
+                    }
+                }
+            }
+
+            "ackSyncLogs" -> {
+                GlobalState.launch(Dispatchers.IO) {
+                    runCatching {
+                        StatsWorkerStore(context).ackLogs()
+                    }.onSuccess {
+                        mainHandler.post { result.success(null) }
+                    }.onFailure { err ->
+                        mainHandler.post {
+                            result.error("ACK_LOGS_ERROR", err.message, null)
+                        }
+                    }
+                }
+            }
+
+            "clearSyncLogs" -> {
+                GlobalState.launch(Dispatchers.IO) {
+                    runCatching {
+                        StatsWorkerStore(context).clearLogs()
+                    }.onSuccess {
+                        mainHandler.post { result.success(null) }
+                    }.onFailure { err ->
+                        mainHandler.post {
+                            result.error("CLEAR_LOGS_ERROR", err.message, null)
                         }
                     }
                 }

@@ -16,6 +16,7 @@ import '../models/tracked_subscription.dart';
 import '../models/traffic_report.dart';
 import '../providers/stats_providers.dart';
 import '../widgets/period_summary_card.dart';
+import '../widgets/sync_diagnostics_cards.dart';
 import 'snapshot_history_view.dart';
 import 'stats_settings_sheet.dart';
 import 'subscription_editor_sheet.dart';
@@ -294,6 +295,18 @@ class _TrafficStatsBody extends StatelessWidget {
             ),
           ],
         ),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        child: SyncStatusCard(
+          status: state.syncStatus,
+          timeConfig: timeConfig,
+          onOpenSettings: onOpenSettings,
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        child: SyncLogsCard(logs: state.syncLogs, timeConfig: timeConfig),
+      ),
     ];
 
     return PrismListView(

@@ -1,0 +1,366 @@
+package com.follow.clash.stats
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+
+class StatsSyncEngineTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private fun sub(
+        id: String = "sub-1",
+        name: String = "Origin 10TB",
+        url: String = "https://panel.example.com/sub?token=supersecret123",
+        intervalMinutes: Int = 60,
+        lastSuccessAtMs: Long? = null,
+        lastAttemptAtMs: Long? = null,
+    ) = WorkerSubConfig(
+        id = id,
+        name = name,
+        url = url,
+        enabled = true,
+        intervalMinutes = intervalMinutes,
+        lastAttemptAtMs = lastAttemptAtMs,
+        lastSuccessAtMs = lastSuccessAtMs,
+    )
+
+    private fun okFetch(
+        atMs: Long,
+        upload: Long = 1_000L,
+        download: Long = 2_000L,
+        total: Long = 10_000L,
+        expire: Long? = 0L,
+    ): HeaderFetchResult {
+        return HeaderFetchResult(
+            requestedAtMs = atMs - 50,
+            recordedAtMs = atMs,
+            status = "ok",
+            httpStatus = 200,
+            parsedHeader = ParsedHeaderResult(
+                status = "ok",
+                rawHeader = "upload=$upload; download=$download; total=$total; expire=${expire ?: ""}",
+                uploadBytes = upload,
+                downloadBytes = download,
+                totalBytes = total,
+                expireEpochSec = expire,
+                missingFields = emptyList(),
+                invalidFields = emptyList(),
+            ),
+            errorMessage = null,
+            isTransientFailure = false,
+        )
+    }
+
+    @Test
+    fun `schedule planner avoids resetting active unchanged schedule and updates on interval change`() {
+        val store = StatsWorkerStore(tempFolder.root)
+        val config = WorkerConfigPayload(subscriptions = listOf(sub()))
+
+        val createPlan = StatsSchedulePlanner.plan(
+            enabled = true,
+            intervalMinutes = 60,
+            existingActive = false,
+            previousScheduledIntervalMinutes = null,
+            config = config,
+            store = store,
+            nowMs = 1_000_000L,
+        )
+        assertEquals(ScheduleAction.ENQUEUE_KEEP, createPlan.action)
+
+        val noopPlan = StatsSchedulePlanner.plan(
+            enabled = true,
+            intervalMinutes = 60,
+            existingActive = true,
+            previousScheduledIntervalMinutes = 60,
+            config = config,
+            store = store,
+            nowMs = 2_000_000L,
+        )
+        assertEquals(ScheduleAction.NOOP_KEEP_EXISTING, noopPlan.action)
+
+        val changePlan = StatsSchedulePlanner.plan(
+            enabled = true,
+            intervalMinutes = 30,
+            existingActive = true,
+            previousScheduledIntervalMinutes = 60,
+            config = config,
+            store = store,
+            nowMs = 2_000_000L,
+        )
+        assertEquals(ScheduleAction.ENQUEUE_UPDATE, changePlan.action)
+        assertEquals(30, changePlan.clampedIntervalMinutes)
+
+        val cancelPlan = StatsSchedulePlanner.plan(
+            enabled = false,
+            intervalMinutes = 30,
+            existingActive = true,
+            previousScheduledIntervalMinutes = 30,
+            config = config,
+            store = store,
+        )
+        assertEquals(ScheduleAction.CANCEL_NEEDED, cancelPlan.action)
+    }
+
+    @Test
+    fun `retry after transient network error is NOT blocked by periodic leeway and succeeds independently of VPN`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val t0 = 10_000_000L
+        store.writeConfig(
+            WorkerConfigPayload(
+                autoSyncEnabled = true,
+                localProxyPort = null, // VPN completely OFF
+                subscriptions = listOf(sub(lastSuccessAtMs = t0 - 3_600_000L)),
+            ),
+        )
+
+        var nowMs = t0
+        val outcome1 = StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { nowMs },
+            fetcher = { s, _ ->
+                HeaderFetchResult(
+                    requestedAtMs = nowMs - 20,
+                    recordedAtMs = nowMs,
+                    status = "network_error",
+                    httpStatus = null,
+                    parsedHeader = null,
+                    errorMessage = StatsHeaderParser.sanitizeErrorMessage("Connect failed ${s.url}", secretUrl = s.url),
+                    isTransientFailure = true,
+                )
+            },
+        )
+        assertEquals(SyncRunOutcome.RETRY, outcome1)
+        val stateAfterFail = store.getSubState("sub-1")
+        assertNotNull(stateAfterFail)
+        assertTrue(stateAfterFail!!.retryPending)
+        assertNull(stateAfterFail.lastSuccessAtMs)
+
+        // WorkManager retries only 5 minutes later (way earlier than 60m interval - 15m leeway!)
+        nowMs = t0 + 5 * 60_000L
+        val fetchCalls = AtomicInteger(0)
+        val outcome2 = StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 1,
+            clock = { nowMs },
+            fetcher = { _, _ ->
+                fetchCalls.incrementAndGet()
+                okFetch(nowMs, upload = 3_000L, download = 7_000L)
+            },
+        )
+        assertEquals(SyncRunOutcome.SUCCESS, outcome2)
+        assertEquals(1, fetchCalls.get())
+
+        val stateAfterRetry = store.getSubState("sub-1")!!
+        assertFalse(stateAfterRetry.retryPending)
+        assertEquals(nowMs, stateAfterRetry.lastSuccessAtMs)
+        assertEquals(2, store.takePendingSnapshots().size)
+        store.ackPendingSnapshots()
+    }
+
+    @Test
+    fun `early periodic flex execution within 15 min leeway still executes without silent skip`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val t0 = 10_000_000L
+        store.writeConfig(
+            WorkerConfigPayload(
+                subscriptions = listOf(sub(intervalMinutes = 60, lastSuccessAtMs = t0)),
+            ),
+        )
+        // 50 minutes elapsed (< 60m, within 15m flex leeway)
+        val tEarly = t0 + 50 * 60_000L
+        val calls = AtomicInteger(0)
+        val outcome = StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { tEarly },
+            fetcher = { _, _ ->
+                calls.incrementAndGet()
+                okFetch(tEarly)
+            },
+        )
+        assertEquals(SyncRunOutcome.SUCCESS, outcome)
+        assertEquals(1, calls.get())
+    }
+
+    @Test
+    fun `handles missing header, invalid header, counter unchanged, counter reset, revoked 403, and multiple subs safely`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val t0 = 20_000_000L
+        store.writeConfig(
+            WorkerConfigPayload(
+                subscriptions = listOf(
+                    sub(id = "s-missing", name = "MissingSub"),
+                    sub(id = "s-invalid", name = "InvalidSub"),
+                    sub(id = "s-reset", name = "ResetSub"),
+                    sub(id = "s-revoked", name = "RevokedSub"),
+                ),
+            ),
+        )
+
+        var nowMs = t0
+        // Seed ResetSub with initial high counter
+        store.appendPendingSnapshot(
+            PendingSnapshotRecord(
+                subscriptionId = "s-reset",
+                requestedAtMs = t0 - 10_000_000L,
+                recordedAtMs = t0 - 9_000_000L,
+                statDayKey = "2026-12-09",
+                statHourSlot = 10,
+                status = "ok",
+                httpStatus = 200,
+                uploadBytes = 5_000L,
+                downloadBytes = 9_000L,
+                totalBytes = 50_000L,
+            ),
+        )
+        store.takePendingSnapshots()
+        store.ackPendingSnapshots()
+
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { nowMs },
+            fetcher = { s, _ ->
+                when (s.id) {
+                    "s-missing" -> HeaderFetchResult(
+                        requestedAtMs = nowMs - 10,
+                        recordedAtMs = nowMs,
+                        status = "missing_header",
+                        httpStatus = 200,
+                        parsedHeader = StatsHeaderParser.parse(null),
+                        errorMessage = "Missing subscription-userinfo header",
+                        isTransientFailure = false,
+                    )
+                    "s-invalid" -> HeaderFetchResult(
+                        requestedAtMs = nowMs - 10,
+                        recordedAtMs = nowMs,
+                        status = "invalid_header",
+                        httpStatus = 200,
+                        parsedHeader = StatsHeaderParser.parse("upload=abc; download=-5"),
+                        errorMessage = "Invalid subscription-userinfo header",
+                        isTransientFailure = false,
+                    )
+                    "s-reset" -> okFetch(nowMs, upload = 200L, download = 400L)
+                    else -> HeaderFetchResult(
+                        requestedAtMs = nowMs - 10,
+                        recordedAtMs = nowMs,
+                        status = "http_error",
+                        httpStatus = 403,
+                        parsedHeader = null,
+                        errorMessage = "HTTP 403",
+                        isTransientFailure = false,
+                    )
+                }
+            },
+        )
+
+        val pending = store.takePendingSnapshots()
+        assertEquals(4, pending.size)
+        val missingSnap = pending.first { it["subscriptionId"] == "s-missing" }
+        assertNull(missingSnap["uploadBytes"])
+        assertNull(missingSnap["downloadBytes"])
+
+        val logs = store.readLogs()
+        val events = logs.map { it["eventType"] as String }.toSet()
+        assertTrue(events.contains("counter_reset_detected"))
+        assertTrue(events.contains("header_invalid"))
+        assertTrue(events.contains("http_failed"))
+        assertTrue(events.contains("snapshot_saved"))
+
+        // Verify unchanged detection on next cycle
+        nowMs = t0 + 3_600_000L
+        StatsSyncEngine.run(
+            store = store,
+            targetId = "s-reset",
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { nowMs },
+            fetcher = { _, _ -> okFetch(nowMs, upload = 200L, download = 400L) },
+        )
+        assertTrue(store.readLogs().any { it["eventType"] == "snapshot_unchanged" })
+        // Secret token MUST NEVER appear in any log message or details
+        val serializedLogs = store.readLogs().joinToString("\n")
+        assertFalse(serializedLogs.contains("supersecret123"))
+    }
+
+    @Test
+    fun `concurrent worker runs serialize cleanly and dedup within 30 seconds`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val nowMs = 50_000_000L
+        store.writeConfig(WorkerConfigPayload(subscriptions = listOf(sub())))
+        val fetchCount = AtomicInteger(0)
+
+        val job1 = async {
+            StatsSyncEngine.run(
+                store = store,
+                targetId = null,
+                isManual = false,
+                triggerSource = "workmanager",
+                runAttemptCount = 0,
+                clock = { nowMs },
+                fetcher = { _, _ ->
+                    fetchCount.incrementAndGet()
+                    Thread.sleep(20)
+                    okFetch(nowMs)
+                },
+            )
+        }
+        delay(5)
+        val job2 = async {
+            StatsSyncEngine.run(
+                store = store,
+                targetId = null,
+                isManual = false,
+                triggerSource = "workmanager",
+                runAttemptCount = 0,
+                clock = { nowMs + 100 },
+                fetcher = { _, _ ->
+                    fetchCount.incrementAndGet()
+                    okFetch(nowMs + 100)
+                },
+            )
+        }
+        job1.await()
+        job2.await()
+
+        assertEquals(1, fetchCount.get())
+    }
+
+    @Test
+    fun `legacy stats_worker_state JSON without new fields deserializes cleanly`() {
+        val store = StatsWorkerStore(tempFolder.root)
+        File(tempFolder.root, "stats_worker_state.json").writeText(
+            """{"sub-legacy":{"lastAttemptAtMs":12345,"lastOkAtMs":12000}}""",
+        )
+        val st = store.getSubState("sub-legacy")
+        assertNotNull(st)
+        assertEquals(12345L, st!!.lastAttemptAtMs)
+        assertEquals(12000L, store.getEffectiveLastSuccessMs(sub(id = "sub-legacy")))
+        assertFalse(st.retryPending)
+    }
+}

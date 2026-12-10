@@ -4603,4 +4603,129 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trafficStatsDisplayModeHybrid => 'Hybrid';
+
+  @override
+  String get trafficStatsSyncStatusTitle => 'Trạng thái đồng bộ';
+
+  @override
+  String get trafficStatsAutoSyncState => 'Tự động đồng bộ';
+
+  @override
+  String get trafficStatsWmEnqueued => 'Enqueued';
+
+  @override
+  String get trafficStatsWmRunning => 'Running';
+
+  @override
+  String get trafficStatsWmSucceeded => 'Succeeded';
+
+  @override
+  String get trafficStatsWmFailed => 'Failed';
+
+  @override
+  String get trafficStatsWmCancelled => 'Cancelled';
+
+  @override
+  String get trafficStatsWmUnknown => 'Không xác định';
+
+  @override
+  String get trafficStatsLastWorkerRun => 'Worker chạy gần nhất';
+
+  @override
+  String get trafficStatsLastHttpSuccess => 'HTTP thành công';
+
+  @override
+  String get trafficStatsLastAttempt => 'Lần thử gần nhất';
+
+  @override
+  String get trafficStatsDataRefreshed => 'Dữ liệu thống kê';
+
+  @override
+  String get trafficStatsNextRunLabel => 'Dự kiến chạy tiếp theo';
+
+  @override
+  String trafficStatsNextRunEstimated(Object time) {
+    return '$time (ước tính)';
+  }
+
+  @override
+  String get trafficStatsNextRetryLabel => 'Retry kế tiếp';
+
+  @override
+  String get trafficStatsTrackedSubsCount => 'Đang theo dõi';
+
+  @override
+  String trafficStatsPendingQueue(Object count) {
+    return '$count chờ nạp';
+  }
+
+  @override
+  String get trafficStatsSyncedToUi => 'Đã đọc vào bảng';
+
+  @override
+  String get trafficStatsNotRunYet => 'Chưa chạy';
+
+  @override
+  String get trafficStatsNoDataYet => 'Chưa có';
+
+  @override
+  String get trafficStatsBatteryRiskNotice =>
+      'Thiết bị đang bật hạn chế nền hoặc tối ưu pin, nên Doze/OEM có thể trì hoãn lịch chạy nền (không có nghĩa Worker chắc chắn bị chặn). Bạn có thể mở Cài đặt theo dõi để nới lỏng nếu cần. Lưu ý: Force Stop (Buộc dừng) sẽ ngừng hẳn WorkManager cho tới khi mở lại app, khác với việc hệ thống tự giải phóng RAM.';
+
+  @override
+  String get trafficStatsLogsTitle => 'Nhật ký đồng bộ';
+
+  @override
+  String get trafficStatsLogsEmpty => 'Chưa có bản ghi nhật ký đồng bộ nào.';
+
+  @override
+  String get trafficStatsLogsFilterAll => 'Tất cả';
+
+  @override
+  String get trafficStatsLogsFilterSuccess => 'Thành công';
+
+  @override
+  String get trafficStatsLogsFilterWarning => 'Cảnh báo';
+
+  @override
+  String get trafficStatsLogsFilterError => 'Lỗi';
+
+  @override
+  String get trafficStatsLogsCopy => 'Sao chép nhật ký';
+
+  @override
+  String get trafficStatsLogsCopied => 'Đã sao chép nhật ký đồng bộ';
+
+  @override
+  String get trafficStatsLogsClear => 'Xóa nhật ký';
+
+  @override
+  String get trafficStatsLogsClearConfirm =>
+      'Xóa toàn bộ nhật ký chẩn đoán đồng bộ? Dữ liệu lịch sử lưu lượng thống kê sẽ KHÔNG bị xóa.';
+
+  @override
+  String get trafficStatsLogsDetail => 'Chi tiết sự kiện';
+
+  @override
+  String get trafficStatsLogsViewAll => 'Xem tất cả nhật ký';
+
+  @override
+  String trafficStatsLogsCount(Object count) {
+    return '$count bản ghi';
+  }
+
+  @override
+  String get trafficStatsLogEvent => 'Loại sự kiện';
+
+  @override
+  String get trafficStatsLogTime => 'Thời gian';
+
+  @override
+  String get trafficStatsLogSource => 'Nguồn thực thi';
+
+  @override
+  String get trafficStatsLogDuration => 'Thời gian chạy';
+
+  @override
+  String get trafficStatsLogDetailsField => 'Chi tiết kỹ thuật';
 }

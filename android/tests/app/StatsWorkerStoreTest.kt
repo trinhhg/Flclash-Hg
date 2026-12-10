@@ -81,4 +81,67 @@ class StatsWorkerStoreTest {
         assertEquals(3000L, store.getEffectiveLastAttemptMs(WorkerSubConfig(id = "sub-1")))
         assertNull(store.getEffectiveLastAttemptMs(WorkerSubConfig(id = "sub-2")))
     }
+
+    @Test
+    fun `enforces rolling sync log cap, sanitizes secrets, and clearLogs preserves snapshots and config`() {
+        val store = StatsWorkerStore(tempFolder.root)
+        val config = WorkerConfigPayload(
+            subscriptions = listOf(
+                WorkerSubConfig(
+                    id = "sub-1",
+                    name = "Origin",
+                    url = "https://secret.example.com/sub?token=my_secret_token",
+                ),
+            ),
+        )
+        store.writeConfig(config)
+        store.appendPendingSnapshot(
+            PendingSnapshotRecord(
+                subscriptionId = "sub-1",
+                requestedAtMs = 1000L,
+                recordedAtMs = 2000L,
+                statDayKey = "2026-12-10",
+                statHourSlot = 10,
+                status = "ok",
+                httpStatus = 200,
+                uploadBytes = 10L,
+                downloadBytes = 20L,
+            ),
+        )
+
+        for (i in 1..270) {
+            store.appendLog(
+                SyncLogRecord(
+                    id = "log-$i",
+                    timestampMs = 10_000L + i,
+                    eventType = "http_failed",
+                    level = "error",
+                    source = "worker",
+                    subscriptionId = "sub-1",
+                    message = "Failed #$i https://secret.example.com/sub?token=my_secret_token",
+                    details = "Authorization: Bearer super_jwt_value",
+                ),
+                secretUrl = "https://secret.example.com/sub?token=my_secret_token",
+            )
+        }
+
+        val logs = store.readLogs()
+        assertTrue(logs.size <= StatsWorkerStore.MAX_LOG_ENTRIES)
+        val joined = logs.joinToString("\n")
+        assertFalse(joined.contains("my_secret_token"))
+        assertFalse(joined.contains("super_jwt_value"))
+
+        val drained = store.takeLogs()
+        assertEquals(logs.size, drained.size)
+        store.ackLogs()
+        assertTrue(store.takeLogs().isEmpty())
+
+        store.appendLog(SyncLogRecord(id = "log-after", timestampMs = 99_999L, message = "Extra"))
+        store.clearLogs()
+        assertTrue(store.readLogs().isEmpty())
+
+        // Config and pending snapshots remain completely intact after clearLogs()
+        assertEquals(config, store.readConfig())
+        assertEquals(1, store.takePendingSnapshots().size)
+    }
 }
