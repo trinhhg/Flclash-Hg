@@ -92,6 +92,9 @@ class SubscriptionStatsState {
     }
     final clampedInterval = math.max(15, minInterval);
     final rawNext = _mapInt(scheduleStatus['nextScheduleTimeMillis']);
+    final nextAlarmAtMs = _mapInt(scheduleStatus['nextAlarmAtMs']);
+    final exactAlarmActive = scheduleStatus['exactAlarmActive'] as bool?;
+    final canExactAlarms = scheduleStatus['canScheduleExactAlarms'] as bool?;
     final lastHttpFromWorker = _mapInt(scheduleStatus['lastHttpSuccessAtMs']);
     final lastAttemptFromWorker = _mapInt(scheduleStatus['lastAttemptAtMs']);
     final lastSavedFromWorker = _mapInt(
@@ -103,10 +106,19 @@ class SubscriptionStatsState {
     final lastAttempt = _maxNullable(lastAttemptFromWorker, lastAttemptLocal);
     final lastSaved = _maxNullable(lastSavedFromWorker, lastHttpLocal);
 
-    final bool hasExactNext = rawNext != null && rawNext > 0;
+    final bool useAlarmSchedule =
+        settings.exactAlarmEnabled &&
+        nextAlarmAtMs != null &&
+        nextAlarmAtMs > 0 &&
+        (rawNext == null || rawNext <= 0 || nextAlarmAtMs <= rawNext);
+    final bool hasExactNext =
+        useAlarmSchedule || (rawNext != null && rawNext > 0);
     final int? nextScheduleMs;
     final bool nextIsEstimated;
-    if (hasExactNext) {
+    if (useAlarmSchedule) {
+      nextScheduleMs = nextAlarmAtMs;
+      nextIsEstimated = exactAlarmActive != true;
+    } else if (hasExactNext) {
       nextScheduleMs = rawNext;
       nextIsEstimated = false;
     } else if (settings.autoSyncEnabled && enabledCount > 0) {
@@ -154,6 +166,8 @@ class SubscriptionStatsState {
           (scheduleStatus['batteryOptimizationIgnored'] as bool?),
       powerSaveMode: scheduleStatus['powerSaveMode'] as bool?,
       backgroundRestricted: scheduleStatus['backgroundRestricted'] as bool?,
+      exactAlarmActive: exactAlarmActive,
+      canScheduleExactAlarms: canExactAlarms,
     );
   }
 
@@ -504,6 +518,11 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
 
   Future<void> _catchUpDueSubscriptions() async {
     try {
+      final scheduler = subscriptionStatsScheduler;
+      if (scheduler != null) {
+        await scheduler.triggerImmediateSync(force: false);
+        return;
+      }
       final results = await _poller.pollAllEnabled(
         triggerSource: SnapshotTriggerSource.foreground,
         force: false,
@@ -915,6 +934,20 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         false;
   }
 
+  Future<bool> requestExactAlarmPermission() async {
+    return await subscriptionStatsScheduler?.requestExactAlarmPermission() ??
+        false;
+  }
+
+  Future<Map<String, Object?>> sendTestNotification() async {
+    final result = await subscriptionStatsScheduler?.sendTestNotification();
+    if (!_disposed) {
+      await reload();
+    }
+    return result ??
+        const <String, Object?>{'sent': false, 'status': 'skipped'};
+  }
+
   Future<void> _syncScheduler({
     StatsGlobalSettings? overrideSettings,
     String reason = 'flutter_sync',
@@ -943,6 +976,8 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
 
     final latestAttempts = <String, int>{};
     final latestSuccesses = <String, int>{};
+    final latestUploads = <String, int>{};
+    final latestDownloads = <String, int>{};
     for (final sub in enabledSubs) {
       final latest = await _db.getLatestSnapshot(sub.id);
       if (latest != null) {
@@ -951,11 +986,18 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       final latestValid = await _db.getLatestValidSnapshot(sub.id);
       if (latestValid != null) {
         latestSuccesses[sub.id] = latestValid.recordedAtMs;
+        if (latestValid.uploadBytes != null) {
+          latestUploads[sub.id] = latestValid.uploadBytes!;
+        }
+        if (latestValid.downloadBytes != null) {
+          latestDownloads[sub.id] = latestValid.downloadBytes!;
+        }
       }
     }
 
     final payload = <String, Object?>{
       'autoSyncEnabled': settings.autoSyncEnabled,
+      'exactAlarmEnabled': settings.exactAlarmEnabled,
       'defaultIntervalMinutes': settings.defaultIntervalMinutes < 15
           ? 15
           : settings.defaultIntervalMinutes,
@@ -981,6 +1023,8 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             'dayStartMinuteOverride': sub.dayStartMinuteOverride,
             'lastAttemptAtMs': latestAttempts[sub.id],
             'lastSuccessAtMs': latestSuccesses[sub.id],
+            'lastUploadBytes': latestUploads[sub.id],
+            'lastDownloadBytes': latestDownloads[sub.id],
           },
       ],
     };

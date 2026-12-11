@@ -16,7 +16,7 @@ Tài liệu này mô tả cấu trúc mã nguồn bản mod **Flclash Hg** để
    - `lib/features/subscription_stats/` (models, parser, `StatsDatabase` SQLite riêng `subscription_stats.sqlite`, `TrafficCalculator` UTC+8/UTC+7 & quy tắc qua 0h, poller, providers, UI `TrafficStatsView`, cài đặt, lịch sử, bảng trạng thái & nhật ký đồng bộ).
    - `test/features/subscription_stats/` (unit & widget tests toàn diện).
 2. **Android Kotlin**:
-   - `android/app/src/main/kotlin/com/follow/clash/stats/` (`StatsSyncEngine.kt`, `StatsSyncWorker.kt`, `StatsWorkerStore.kt`, `StatsHttpFetcher.kt`, `StatsHeaderParser.kt`, `StatsTimeMath.kt`, `StatsNotifier.kt`, `StatsBootReceiver.kt`, `SubscriptionStatsPlugin.kt`).
+   - `android/app/src/main/kotlin/com/follow/clash/stats/` (`StatsSyncEngine.kt`, `StatsSyncWorker.kt`, `StatsAlarmScheduler.kt`, `StatsAlarmReceiver.kt`, `StatsWorkerStore.kt`, `StatsHttpFetcher.kt`, `StatsHeaderParser.kt`, `StatsTimeMath.kt`, `StatsNotifier.kt`, `StatsBootReceiver.kt`, `SubscriptionStatsPlugin.kt`).
    - `android/tests/app/` (`StatsSyncEngineTest.kt`, `StatsWorkerStoreTest.kt`, `StatsHeaderParserTest.kt`).
 3. **Đa ngôn ngữ & CI**:
    - `arb/intl_vi.arb` (Việt hóa đầy đủ) và các khóa `trafficStats*` cuối 8 tệp `arb/intl_*.arb`.
@@ -26,9 +26,9 @@ Tài liệu này mô tả cấu trúc mã nguồn bản mod **Flclash Hg** để
 Chỉ sửa ít dòng tại các tệp sau để nối hook — khi rebase lên bản upstream mới chỉ cần kiểm tra đúng các tệp này:
 - **Android**:
   - `android/gradle/libs.versions.toml` (thêm `androidx-work-runtime`)
-  - `android/app/build.gradle.kts` (`applicationId`, `versionName = "${flutter.versionName} hg"`, đọc `storeFile` từ `local.properties`, thêm `androidx.work.runtime`)
+  - `android/app/build.gradle.kts` (`applicationId`, `versionName = "${flutter.versionName} hg"`, đọc `storeFile` từ `local.properties`, thêm `androidx.core` và `androidx.work.runtime`)
   - `android/app/src/main/res/values/strings.xml` (`app_name` = `Flclash Hg`)
-  - `android/app/src/main/AndroidManifest.xml` (`RECEIVE_BOOT_COMPLETED`, đăng ký `StatsBootReceiver`)
+  - `android/app/src/main/AndroidManifest.xml` (`RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`, `WAKE_LOCK`, đăng ký `StatsBootReceiver` và `StatsAlarmReceiver`)
   - `android/app/proguard-rules.pro` (`-keep class com.follow.clash.stats.** { *; }`)
   - `android/app/src/main/kotlin/com/follow/clash/MainActivity.kt` (đăng ký `SubscriptionStatsPlugin()`)
 - **Flutter**:

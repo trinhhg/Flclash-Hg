@@ -1652,5 +1652,22 @@
   "trafficStatsInvalidHours": "Must be at least 1 hour",
   "trafficStatsNotifyAutoSync": "Auto-sync push notification",
   "trafficStatsNotifyAutoSyncDesc": "Send a local notification when background auto-sync records new data.",
-  "trafficStatsLinkSelectedCount": "Link selected ({count})"
+  "trafficStatsLinkSelectedCount": "Link selected ({count})",
+  "trafficStatsExactAlarmTitle": "Exact sync mode (AlarmManager)",
+  "trafficStatsExactAlarmDesc": "Keep configured intervals accurate overnight during Deep Doze.",
+  "trafficStatsExactAlarmPermTitle": "Alarms & reminders permission",
+  "trafficStatsExactAlarmPermGranted": "Granted — exact alarms active",
+  "trafficStatsExactAlarmPermDenied": "Not granted — using fallback approximate alarm",
+  "trafficStatsExactAlarmPermAction": "Grant",
+  "trafficStatsSendTestNotification": "Send test notification",
+  "trafficStatsSendTestNotificationDesc": "Verify channel setup and lockscreen display right now.",
+  "trafficStatsTestNotificationSent": "Test notification dispatched.",
+  "trafficStatsTestNotificationFailed": "Could not send notification: {reason}",
+  "@trafficStatsTestNotificationFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

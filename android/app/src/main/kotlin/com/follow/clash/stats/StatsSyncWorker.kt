@@ -27,32 +27,40 @@ class StatsSyncWorker(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val store = StatsWorkerStore(applicationContext)
-        val outcome = StatsSyncEngine.run(
-            store = store,
-            targetId = inputData.getString(KEY_SUBSCRIPTION_ID),
-            isManual = inputData.getBoolean(KEY_FORCE, false),
-            triggerSource = inputData.getString(KEY_TRIGGER_SOURCE) ?: "workmanager",
-            runAttemptCount = runAttemptCount,
-            onSnapshotSaved = { subId ->
-                SubscriptionStatsPlugin.notifySnapshotUpdated(subId)
-            },
-            onNotifyDelta = { sub, deltaBytes, prevMs, currMs, tzOffsetMinutes, config ->
-                StatsNotifier.notifyAutoSyncDelta(
-                    context = applicationContext,
-                    subscriptionId = sub.id,
-                    subscriptionName = sub.name,
-                    deltaBytes = deltaBytes,
-                    prevMs = prevMs,
-                    currMs = currMs,
-                    tzOffsetMinutes = tzOffsetMinutes,
-                    unitSystem = config.unitSystem,
-                    displayMode = config.displayMode,
-                )
-            },
-        )
-        when (outcome) {
-            SyncRunOutcome.RETRY -> Result.retry()
-            SyncRunOutcome.SUCCESS -> Result.success()
+        try {
+            val outcome = StatsSyncEngine.run(
+                store = store,
+                targetId = inputData.getString(KEY_SUBSCRIPTION_ID),
+                isManual = inputData.getBoolean(KEY_FORCE, false),
+                triggerSource = inputData.getString(KEY_TRIGGER_SOURCE) ?: "workmanager",
+                runAttemptCount = runAttemptCount,
+                onSnapshotSaved = { subId ->
+                    SubscriptionStatsPlugin.notifySnapshotUpdated(subId)
+                },
+                onNotifyDelta = { sub, deltaBytes, prevMs, currMs, tzOffsetMinutes, config ->
+                    StatsNotifier.notifyAutoSyncDelta(
+                        context = applicationContext,
+                        subscriptionId = sub.id,
+                        subscriptionName = sub.name,
+                        deltaBytes = deltaBytes,
+                        prevMs = prevMs,
+                        currMs = currMs,
+                        tzOffsetMinutes = tzOffsetMinutes,
+                        unitSystem = config.unitSystem,
+                        displayMode = config.displayMode,
+                        store = store,
+                        source = "worker",
+                    )
+                },
+            )
+            when (outcome) {
+                SyncRunOutcome.RETRY -> Result.retry()
+                SyncRunOutcome.SUCCESS -> Result.success()
+            }
+        } finally {
+            runCatching {
+                StatsAlarmScheduler.syncAlarm(applicationContext, store, reason = "post_worker_reschedule")
+            }
         }
     }
 
@@ -181,6 +189,7 @@ class StatsSyncWorker(
                     )
                 }
             }
+            StatsAlarmScheduler.syncAlarm(context, store, reason = reason)
         }
 
         fun ensurePeriodicScheduleAfterBoot(context: Context, triggerAction: String) {
@@ -196,13 +205,14 @@ class StatsSyncWorker(
             store.updateRuntimeMeta { it.copy(lastBootRestoredAtMs = now) }
 
             if (!active) {
+                StatsAlarmScheduler.syncAlarm(context, store, reason = "boot_$triggerAction")
                 store.appendLog(
                     SyncLogRecord(
                         timestampMs = now,
                         eventType = "boot_schedule_restored",
                         level = "warning",
                         source = "boot",
-                        message = "Thiết bị vừa khởi động lại ($triggerAction); tự động đồng bộ đang tắt",
+                        message = "Thiết bị vừa thay đổi trạng thái ($triggerAction); tự động đồng bộ đang tắt",
                     ),
                 )
                 return
@@ -287,6 +297,7 @@ class StatsSyncWorker(
                 null
             }
 
+            val config = store.readConfig()
             return mapOf(
                 "scheduled" to (active != null && active.state != WorkInfo.State.CANCELLED),
                 "state" to (active?.state?.name ?: "NONE"),
@@ -306,6 +317,12 @@ class StatsSyncWorker(
                 "batteryOptimizationIgnored" to batteryIgnored,
                 "powerSaveMode" to powerSaveMode,
                 "backgroundRestricted" to backgroundRestricted,
+                "exactAlarmEnabled" to config.exactAlarmEnabled,
+                "canScheduleExactAlarms" to StatsAlarmScheduler.canScheduleExactAlarms(context),
+                "nextAlarmAtMs" to runtime.nextAlarmAtMs,
+                "exactAlarmActive" to runtime.exactAlarmActive,
+                "notificationsEnabled" to StatsNotifier.areNotificationsEnabled(context),
+                "notificationChannelEnabled" to StatsNotifier.isChannelEnabled(context),
             )
         }
     }

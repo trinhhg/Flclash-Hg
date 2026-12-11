@@ -1372,5 +1372,15 @@
   "trafficStatsInvalidHours": "至少为 1 小时",
   "trafficStatsNotifyAutoSync": "自动同步推送通知",
   "trafficStatsNotifyAutoSyncDesc": "后台自动同步获取到变更时发送本地通知。",
-  "trafficStatsLinkSelectedCount": "关联已选 ({count})"
+  "trafficStatsLinkSelectedCount": "关联已选 ({count})",
+  "trafficStatsExactAlarmTitle": "精确同步模式（AlarmManager）",
+  "trafficStatsExactAlarmDesc": "即使在夜间熄屏 Deep Doze 期间也尽量按设定周期同步。",
+  "trafficStatsExactAlarmPermTitle": "闹钟和提醒权限",
+  "trafficStatsExactAlarmPermGranted": "已授权 — 精确闹钟已启用",
+  "trafficStatsExactAlarmPermDenied": "未授权 — 暂使用非精确闹钟",
+  "trafficStatsExactAlarmPermAction": "去授权",
+  "trafficStatsSendTestNotification": "发送测试通知",
+  "trafficStatsSendTestNotificationDesc": "立即测试通知权限、渠道与锁屏显示。",
+  "trafficStatsTestNotificationSent": "已发送测试通知。",
+  "trafficStatsTestNotificationFailed": "无法发送通知：{reason}"
 }

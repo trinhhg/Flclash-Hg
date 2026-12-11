@@ -235,6 +235,9 @@ class StatsDatabase extends GeneratedDatabase {
     final autoSync = map['auto_sync_enabled'] == null
         ? defaults.autoSyncEnabled
         : map['auto_sync_enabled'] == '1';
+    final exactAlarm = map['exact_alarm_enabled'] == null
+        ? defaults.exactAlarmEnabled
+        : map['exact_alarm_enabled'] == '1';
     final interval =
         int.tryParse(map['default_interval_minutes'] ?? '') ??
         defaults.defaultIntervalMinutes;
@@ -256,6 +259,7 @@ class StatsDatabase extends GeneratedDatabase {
 
     return defaults.copyWith(
       autoSyncEnabled: autoSync,
+      exactAlarmEnabled: exactAlarm,
       defaultIntervalMinutes: interval,
       tzOffsetMinutes: tz,
       dayStartMinute: dayStart,
@@ -273,6 +277,7 @@ class StatsDatabase extends GeneratedDatabase {
   Future<void> _saveGlobalSettingsInternal(StatsGlobalSettings settings) async {
     final entries = <String, String>{
       'auto_sync_enabled': settings.autoSyncEnabled ? '1' : '0',
+      'exact_alarm_enabled': settings.exactAlarmEnabled ? '1' : '0',
       'default_interval_minutes': '${settings.defaultIntervalMinutes}',
       'tz_offset_minutes': '${settings.tzOffsetMinutes}',
       'day_start_minute': '${settings.dayStartMinute}',

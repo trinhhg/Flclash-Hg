@@ -36,6 +36,12 @@ enum SyncLogEventType {
   storageError('storage_error'),
   autoSyncToggled('auto_sync_toggled'),
   bootScheduleRestored('boot_schedule_restored'),
+  alarmScheduled('alarm_scheduled'),
+  alarmFired('alarm_fired'),
+  alarmCancelled('alarm_cancelled'),
+  notificationSent('notification_sent'),
+  notificationSkipped('notification_skipped'),
+  notificationFailed('notification_failed'),
   anomaly('anomaly');
 
   const SyncLogEventType(this.storageValue);
@@ -162,6 +168,8 @@ class SyncStatusSnapshot {
     this.batteryOptimizationIgnored,
     this.powerSaveMode,
     this.backgroundRestricted,
+    this.exactAlarmActive,
+    this.canScheduleExactAlarms,
   });
 
   final bool autoSyncEnabled;
@@ -186,6 +194,8 @@ class SyncStatusSnapshot {
   final bool? batteryOptimizationIgnored;
   final bool? powerSaveMode;
   final bool? backgroundRestricted;
+  final bool? exactAlarmActive;
+  final bool? canScheduleExactAlarms;
 
   bool get hasBatteryOrBackgroundRisk =>
       batteryOptimizationIgnored == false ||

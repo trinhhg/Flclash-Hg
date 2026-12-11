@@ -435,8 +435,7 @@ class StatsSyncEngineTest {
             },
             onNotifyDelta = { s, d, prevMs, currMs, tz, cfg ->
                 notified.add(
-                    StatsNotifier.formatSyncNotificationText(
-                        subscriptionName = s.name,
+                    StatsNotifier.formatSyncNotificationBody(
                         deltaBytes = d,
                         prevMs = prevMs,
                         currMs = currMs,
@@ -450,7 +449,92 @@ class StatsSyncEngineTest {
 
         assertEquals(1, notified.size)
         val msg = notified.first()
-        assertTrue(msg.startsWith("Kitty Network, since last update 1.46 GB, "))
-        assertTrue(msg.contains(" -> "))
+        assertEquals("12:47 -> 13:51, 1 tiếng 4 phút, +1.46 GB", msg)
+    }
+
+    @Test
+    fun `triggers notification using Flutter baseline when worker state has no prior counters`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val tPrev = 1_765_342_020_000L // 12:47 UTC+7
+        val tCurr = tPrev + 15 * 60_000L // 13:02 UTC+7
+        val subWithFlutterBaseline = sub(
+            id = "s-flutter-anchor",
+            name = "10 TB",
+            intervalMinutes = 15,
+            lastSuccessAtMs = tPrev,
+        ).copy(
+            notifyOnAutoSync = true,
+            lastUploadBytes = 50_000_000L,
+            lastDownloadBytes = 200_000_000L,
+        )
+
+        store.writeConfig(
+            WorkerConfigPayload(
+                tzOffsetMinutes = 420,
+                unitSystem = "binary1024",
+                displayMode = "hybrid",
+                subscriptions = listOf(subWithFlutterBaseline),
+            ),
+        )
+
+        val notified = mutableListOf<String>()
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "alarm",
+            runAttemptCount = 0,
+            clock = { tCurr },
+            fetcher = { _, _ ->
+                okFetch(
+                    tCurr,
+                    upload = 50_000_000L,
+                    download = 200_000_000L + 524_288_000L,
+                )
+            },
+            onNotifyDelta = { _, d, prevMs, currMs, tz, cfg ->
+                notified.add(
+                    StatsNotifier.formatSyncNotificationBody(
+                        deltaBytes = d,
+                        prevMs = prevMs,
+                        currMs = currMs,
+                        tzOffsetMinutes = tz,
+                        unitSystem = cfg.unitSystem,
+                        displayMode = cfg.displayMode,
+                    ),
+                )
+            },
+        )
+
+        assertEquals(1, notified.size)
+        assertEquals("12:47 -> 13:02, 15 phút, +500 MB", notified.first())
+        assertTrue(store.readLogs().any { it["source"] == "alarm" })
+    }
+
+    @Test
+    fun `computeNextAlarmAtMs picks earliest due interval and honors disabled flag`() {
+        val store = StatsWorkerStore(tempFolder.root)
+        val nowMs = 1_765_350_000_000L
+        val sub60 = sub(id = "s60", intervalMinutes = 60, lastSuccessAtMs = nowMs - 10 * 60_000L)
+        val sub15 = sub(id = "s15", intervalMinutes = 15, lastSuccessAtMs = nowMs - 5 * 60_000L)
+
+        val disabledCfg = WorkerConfigPayload(
+            autoSyncEnabled = true,
+            exactAlarmEnabled = false,
+            subscriptions = listOf(sub60, sub15),
+        )
+        assertNull(StatsAlarmScheduler.computeNextAlarmAtMs(disabledCfg, store, nowMs))
+
+        val enabledCfg = disabledCfg.copy(exactAlarmEnabled = true)
+        val nextAt = StatsAlarmScheduler.computeNextAlarmAtMs(enabledCfg, store, nowMs)
+        assertEquals(nowMs + 10 * 60_000L, nextAt)
+    }
+
+    @Test
+    fun `formatElapsedVi renders under-minute, minutes, hours, and hours+minutes cleanly`() {
+        assertEquals("Dưới 1 phút", StatsNotifier.formatElapsedVi(30_000L))
+        assertEquals("15 phút", StatsNotifier.formatElapsedVi(15 * 60_000L))
+        assertEquals("1 tiếng", StatsNotifier.formatElapsedVi(60 * 60_000L))
+        assertEquals("2 tiếng 17 phút", StatsNotifier.formatElapsedVi(137 * 60_000L))
     }
 }

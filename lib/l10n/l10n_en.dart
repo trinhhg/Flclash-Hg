@@ -4751,4 +4751,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String trafficStatsLinkSelectedCount(Object count) {
     return 'Link selected ($count)';
   }
+
+  @override
+  String get trafficStatsExactAlarmTitle => 'Exact sync mode (AlarmManager)';
+
+  @override
+  String get trafficStatsExactAlarmDesc =>
+      'Keep configured intervals accurate overnight during Deep Doze.';
+
+  @override
+  String get trafficStatsExactAlarmPermTitle => 'Alarms & reminders permission';
+
+  @override
+  String get trafficStatsExactAlarmPermGranted =>
+      'Granted — exact alarms active';
+
+  @override
+  String get trafficStatsExactAlarmPermDenied =>
+      'Not granted — using fallback approximate alarm';
+
+  @override
+  String get trafficStatsExactAlarmPermAction => 'Grant';
+
+  @override
+  String get trafficStatsSendTestNotification => 'Send test notification';
+
+  @override
+  String get trafficStatsSendTestNotificationDesc =>
+      'Verify channel setup and lockscreen display right now.';
+
+  @override
+  String get trafficStatsTestNotificationSent =>
+      'Test notification dispatched.';
+
+  @override
+  String trafficStatsTestNotificationFailed(String reason) {
+    return 'Could not send notification: $reason';
+  }
 }

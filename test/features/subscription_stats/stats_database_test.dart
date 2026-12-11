@@ -324,7 +324,9 @@ void main() {
 
         final dbFile = File(p.join(tempDir.path, 'subscription_stats.sqlite'));
         final db1 = StatsDatabase.onFile(dbFile);
+        expect((await db.getGlobalSettings()).exactAlarmEnabled, isTrue);
         const settings = StatsGlobalSettings(
+          exactAlarmEnabled: false,
           tzOffsetMinutes: 420,
           syncLogRetentionHours: 48,
         );
@@ -370,6 +372,7 @@ void main() {
         final importedCount = await dbImport.importFromJson(exported);
         expect(importedCount, 1);
         final restoredSettings = await dbImport.getGlobalSettings();
+        expect(restoredSettings.exactAlarmEnabled, isFalse);
         expect(restoredSettings.tzOffsetMinutes, 420);
         expect(restoredSettings.syncLogRetentionHours, 48);
         final restoredSubs = await dbImport.getAllSubscriptions();

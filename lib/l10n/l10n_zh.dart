@@ -4485,4 +4485,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String trafficStatsLinkSelectedCount(Object count) {
     return '关联已选 ($count)';
   }
+
+  @override
+  String get trafficStatsExactAlarmTitle => '精确同步模式（AlarmManager）';
+
+  @override
+  String get trafficStatsExactAlarmDesc => '即使在夜间熄屏 Deep Doze 期间也尽量按设定周期同步。';
+
+  @override
+  String get trafficStatsExactAlarmPermTitle => '闹钟和提醒权限';
+
+  @override
+  String get trafficStatsExactAlarmPermGranted => '已授权 — 精确闹钟已启用';
+
+  @override
+  String get trafficStatsExactAlarmPermDenied => '未授权 — 暂使用非精确闹钟';
+
+  @override
+  String get trafficStatsExactAlarmPermAction => '去授权';
+
+  @override
+  String get trafficStatsSendTestNotification => '发送测试通知';
+
+  @override
+  String get trafficStatsSendTestNotificationDesc => '立即测试通知权限、渠道与锁屏显示。';
+
+  @override
+  String get trafficStatsTestNotificationSent => '已发送测试通知。';
+
+  @override
+  String trafficStatsTestNotificationFailed(String reason) {
+    return '无法发送通知：$reason';
+  }
 }

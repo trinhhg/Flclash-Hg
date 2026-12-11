@@ -185,6 +185,24 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
     }
   }
 
+  Future<void> _sendTestNotification() async {
+    final appLocalizations = context.appLocalizations;
+    final res = await ref
+        .read(subscriptionStatsProvider.notifier)
+        .sendTestNotification();
+    if (!mounted) {
+      return;
+    }
+    final sent = res['sent'] == true;
+    final reason = (res['reason'] as String?) ?? appLocalizations.error;
+    dialogs.showBanner(
+      sent
+          ? appLocalizations.trafficStatsTestNotificationSent
+          : appLocalizations.trafficStatsTestNotificationFailed(reason),
+      level: sent ? BannerLevel.success : BannerLevel.warning,
+    );
+  }
+
   String _formatLogRetentionLabel(BuildContext context, int hours) {
     final appLocalizations = context.appLocalizations;
     if (hours >= 24 && hours % 24 == 0) {
@@ -354,6 +372,55 @@ class _StatsSettingsSheetState extends ConsumerState<StatsSettingsSheet> {
       if (system.isAndroid)
         generateSection(
           items: [
+            ListItem.toggle(
+              leading: const GlyphIcon(AppGlyphs.clock),
+              title: Text(appLocalizations.trafficStatsExactAlarmTitle),
+              subtitle: Text(appLocalizations.trafficStatsExactAlarmDesc),
+              value: settings.exactAlarmEnabled,
+              onChanged: (value) => unawaited(
+                _updateSettings(settings.copyWith(exactAlarmEnabled: value)),
+              ),
+            ),
+            if (settings.exactAlarmEnabled)
+              ListItem(
+                leading: const GlyphIcon(AppGlyphs.lock),
+                title: Text(appLocalizations.trafficStatsExactAlarmPermTitle),
+                subtitle: Text(
+                  state.scheduleStatus['canScheduleExactAlarms'] == true
+                      ? appLocalizations.trafficStatsExactAlarmPermGranted
+                      : appLocalizations.trafficStatsExactAlarmPermDenied,
+                ),
+                trailing: state.scheduleStatus['canScheduleExactAlarms'] == true
+                    ? GlyphIcon(
+                        AppGlyphs.checkCircle,
+                        color: context.colorScheme.success,
+                      )
+                    : TonalButton(
+                        size: TonalButtonSize.compact,
+                        label:
+                            appLocalizations.trafficStatsExactAlarmPermAction,
+                        onPressed: () => unawaited(
+                          ref
+                              .read(subscriptionStatsProvider.notifier)
+                              .requestExactAlarmPermission(),
+                        ),
+                      ),
+                onTap: state.scheduleStatus['canScheduleExactAlarms'] == true
+                    ? null
+                    : () => unawaited(
+                        ref
+                            .read(subscriptionStatsProvider.notifier)
+                            .requestExactAlarmPermission(),
+                      ),
+              ),
+            ListItem(
+              leading: const GlyphIcon(AppGlyphs.send),
+              title: Text(appLocalizations.trafficStatsSendTestNotification),
+              subtitle: Text(
+                appLocalizations.trafficStatsSendTestNotificationDesc,
+              ),
+              onTap: () => unawaited(_sendTestNotification()),
+            ),
             ListItem(
               leading: const GlyphIcon(AppGlyphs.bolt),
               title: Text(appLocalizations.trafficStatsBatteryOpt),

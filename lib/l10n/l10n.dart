@@ -8353,6 +8353,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link selected ({count})'**
   String trafficStatsLinkSelectedCount(Object count);
+
+  /// No description provided for @trafficStatsExactAlarmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact sync mode (AlarmManager)'**
+  String get trafficStatsExactAlarmTitle;
+
+  /// No description provided for @trafficStatsExactAlarmDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep configured intervals accurate overnight during Deep Doze.'**
+  String get trafficStatsExactAlarmDesc;
+
+  /// No description provided for @trafficStatsExactAlarmPermTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms & reminders permission'**
+  String get trafficStatsExactAlarmPermTitle;
+
+  /// No description provided for @trafficStatsExactAlarmPermGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted — exact alarms active'**
+  String get trafficStatsExactAlarmPermGranted;
+
+  /// No description provided for @trafficStatsExactAlarmPermDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not granted — using fallback approximate alarm'**
+  String get trafficStatsExactAlarmPermDenied;
+
+  /// No description provided for @trafficStatsExactAlarmPermAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant'**
+  String get trafficStatsExactAlarmPermAction;
+
+  /// No description provided for @trafficStatsSendTestNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test notification'**
+  String get trafficStatsSendTestNotification;
+
+  /// No description provided for @trafficStatsSendTestNotificationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify channel setup and lockscreen display right now.'**
+  String get trafficStatsSendTestNotificationDesc;
+
+  /// No description provided for @trafficStatsTestNotificationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification dispatched.'**
+  String get trafficStatsTestNotificationSent;
+
+  /// No description provided for @trafficStatsTestNotificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send notification: {reason}'**
+  String trafficStatsTestNotificationFailed(String reason);
 }
 
 class _AppLocalizationsDelegate

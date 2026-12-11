@@ -18,11 +18,14 @@ data class WorkerSubConfig(
     val dayStartMinuteOverride: Int? = null,
     val lastAttemptAtMs: Long? = null,
     val lastSuccessAtMs: Long? = null,
+    val lastUploadBytes: Long? = null,
+    val lastDownloadBytes: Long? = null,
     val notifyOnAutoSync: Boolean = false,
 )
 
 data class WorkerConfigPayload(
     val autoSyncEnabled: Boolean = true,
+    val exactAlarmEnabled: Boolean = true,
     val defaultIntervalMinutes: Int = 60,
     val tzOffsetMinutes: Int = StatsTimeMath.DEFAULT_TZ_OFFSET_MINUTES,
     val dayStartMinute: Int = StatsTimeMath.DEFAULT_DAY_START_MINUTE,
@@ -64,6 +67,8 @@ data class WorkerRuntimeMeta(
     val lastErrorMessage: String? = null,
     val lastErrorAtMs: Long? = null,
     val lastBootRestoredAtMs: Long? = null,
+    val nextAlarmAtMs: Long? = null,
+    val exactAlarmActive: Boolean? = null,
 )
 
 data class SyncLogRecord(

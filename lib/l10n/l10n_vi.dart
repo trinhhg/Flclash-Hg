@@ -4759,4 +4759,41 @@ class AppLocalizationsVi extends AppLocalizations {
   String trafficStatsLinkSelectedCount(Object count) {
     return 'Liên kết đã chọn ($count)';
   }
+
+  @override
+  String get trafficStatsExactAlarmTitle =>
+      'Chế độ đồng bộ chính xác (AlarmManager)';
+
+  @override
+  String get trafficStatsExactAlarmDesc =>
+      'Bám sát chu kỳ đồng bộ kể cả ban đêm khi máy tắt màn hình.';
+
+  @override
+  String get trafficStatsExactAlarmPermTitle => 'Quyền Báo thức & lời nhắc';
+
+  @override
+  String get trafficStatsExactAlarmPermGranted =>
+      'Đã cấp — báo thức chính xác đang hoạt động';
+
+  @override
+  String get trafficStatsExactAlarmPermDenied =>
+      'Chưa cấp — tạm dùng báo thức ước lượng';
+
+  @override
+  String get trafficStatsExactAlarmPermAction => 'Cấp quyền';
+
+  @override
+  String get trafficStatsSendTestNotification => 'Gửi thông báo thử';
+
+  @override
+  String get trafficStatsSendTestNotificationDesc =>
+      'Kiểm tra quyền, kênh thông báo và hiển thị ngoài màn hình.';
+
+  @override
+  String get trafficStatsTestNotificationSent => 'Đã gửi thông báo thử.';
+
+  @override
+  String trafficStatsTestNotificationFailed(String reason) {
+    return 'Không gửi được thông báo: $reason';
+  }
 }

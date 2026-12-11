@@ -126,6 +126,30 @@ class SubscriptionStatsScheduler {
     );
     return granted ?? false;
   }
+
+  Future<bool> requestExactAlarmPermission() async {
+    if (!Platform.isAndroid) {
+      return false;
+    }
+    final opened = await _methodChannel.invokeMethod<bool>(
+      'requestExactAlarmPermission',
+    );
+    return opened ?? false;
+  }
+
+  Future<Map<String, Object?>> sendTestNotification() async {
+    if (!Platform.isAndroid) {
+      return const <String, Object?>{
+        'sent': false,
+        'status': 'skipped',
+        'reason': 'Unsupported platform',
+      };
+    }
+    final result = await _methodChannel.invokeMapMethod<String, Object?>(
+      'sendTestNotification',
+    );
+    return result ?? const <String, Object?>{'sent': false, 'status': 'failed'};
+  }
 }
 
 final SubscriptionStatsScheduler? subscriptionStatsScheduler =

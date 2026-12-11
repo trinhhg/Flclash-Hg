@@ -156,6 +156,11 @@ object StatsSyncEngine {
         ) -> Unit = { _, _, _, _, _, _ -> },
     ): SyncRunOutcome = syncMutex.withLock {
         val startMs = clock()
+        val logSource = when {
+            isManual -> "manual"
+            triggerSource == "alarm" -> "alarm"
+            else -> "worker"
+        }
         store.updateRuntimeMeta { it.copy(lastWorkerStartAtMs = startMs) }
 
         val config = store.readConfig()
@@ -170,7 +175,7 @@ object StatsSyncEngine {
                 timestampMs = startMs,
                 eventType = "worker_started",
                 level = "success",
-                source = if (isManual) "manual" else "worker",
+                source = logSource,
                 subscriptionId = targetId,
                 message = "Worker bắt đầu chạy (${targets.size} mục tiêu)",
                 details = "trigger=$triggerSource, attempt=$runAttemptCount, manual=$isManual",
@@ -188,7 +193,7 @@ object StatsSyncEngine {
                         timestampMs = clock(),
                         eventType = "worker_skipped_not_due",
                         level = "warning",
-                        source = "worker",
+                        source = logSource,
                         message = "Tự động đồng bộ nền đang tắt, bỏ qua chu kỳ này",
                     ),
                 )
@@ -202,7 +207,7 @@ object StatsSyncEngine {
                         timestampMs = clock(),
                         eventType = "worker_no_valid_subscriptions",
                         level = "warning",
-                        source = if (isManual) "manual" else "worker",
+                        source = logSource,
                         subscriptionId = targetId,
                         message = "Không có cấu hình nào đang bật để đồng bộ",
                     ),
@@ -222,7 +227,7 @@ object StatsSyncEngine {
                                 timestampMs = nowMs,
                                 eventType = "worker_skipped_not_due",
                                 level = "warning",
-                                source = "worker",
+                                source = logSource,
                                 subscriptionId = sub.id,
                                 subscriptionName = sub.name,
                                 message = "Bỏ qua do mới cập nhật thành công dưới 30 giây trước",
@@ -247,7 +252,7 @@ object StatsSyncEngine {
                                     timestampMs = nowMs,
                                     eventType = "worker_skipped_not_due",
                                     level = "warning",
-                                    source = "worker",
+                                    source = logSource,
                                     subscriptionId = sub.id,
                                     subscriptionName = sub.name,
                                     message = "Đang chờ mốc retry (còn khoảng $remainMin phút)",
@@ -265,7 +270,7 @@ object StatsSyncEngine {
                                     timestampMs = nowMs,
                                     eventType = "worker_skipped_not_due",
                                     level = "warning",
-                                    source = "worker",
+                                    source = logSource,
                                     subscriptionId = sub.id,
                                     subscriptionName = sub.name,
                                     message = "Chưa đến chu kỳ kế tiếp (còn ~$remainMin phút)",
@@ -283,7 +288,7 @@ object StatsSyncEngine {
                         timestampMs = nowMs,
                         eventType = "http_started",
                         level = "success",
-                        source = if (isManual) "manual" else "worker",
+                        source = logSource,
                         subscriptionId = sub.id,
                         subscriptionName = sub.name,
                         message = "Bắt đầu gửi HTTP GET kiểm tra header",
@@ -361,7 +366,7 @@ object StatsSyncEngine {
                             timestampMs = result.recordedAtMs,
                             eventType = "http_failed",
                             level = "error",
-                            source = if (isManual) "manual" else "worker",
+                            source = logSource,
                             subscriptionId = sub.id,
                             subscriptionName = sub.name,
                             message = failMsg,
@@ -406,7 +411,7 @@ object StatsSyncEngine {
                         timestampMs = result.recordedAtMs,
                         eventType = "http_succeeded",
                         level = "success",
-                        source = if (isManual) "manual" else "worker",
+                        source = logSource,
                         subscriptionId = sub.id,
                         subscriptionName = sub.name,
                         message = "HTTP ${result.httpStatus} thành công",
@@ -422,7 +427,7 @@ object StatsSyncEngine {
                             timestampMs = result.recordedAtMs,
                             eventType = "header_invalid",
                             level = if (result.status == "missing_header") "warning" else "error",
-                            source = if (isManual) "manual" else "worker",
+                            source = logSource,
                             subscriptionId = sub.id,
                             subscriptionName = sub.name,
                             message = if (result.status == "missing_header") {
@@ -470,7 +475,7 @@ object StatsSyncEngine {
                             timestampMs = result.recordedAtMs,
                             eventType = "header_invalid",
                             level = "warning",
-                            source = if (isManual) "manual" else "worker",
+                            source = logSource,
                             subscriptionId = sub.id,
                             subscriptionName = sub.name,
                             message = "Header chỉ có một phần trường (không ghi đè số liệu thiếu bằng 0)",
@@ -484,7 +489,7 @@ object StatsSyncEngine {
                             timestampMs = result.recordedAtMs,
                             eventType = "header_valid",
                             level = "success",
-                            source = if (isManual) "manual" else "worker",
+                            source = logSource,
                             subscriptionId = sub.id,
                             subscriptionName = sub.name,
                             message = "Header subscription-userinfo hợp lệ",
@@ -497,8 +502,8 @@ object StatsSyncEngine {
                 val newDown = parsed.downloadBytes
                 val newTotal = parsed.totalBytes
                 val newExpire = parsed.expireEpochSec
-                val prevUp = prevState?.lastUploadBytes
-                val prevDown = prevState?.lastDownloadBytes
+                val prevUp = prevState?.lastUploadBytes ?: sub.lastUploadBytes
+                val prevDown = prevState?.lastDownloadBytes ?: sub.lastDownloadBytes
                 val prevSuccessMs = store.getEffectiveLastSuccessMs(sub)
 
                 val resetDetected = (prevUp != null && newUp != null && newUp < prevUp) ||
@@ -509,7 +514,7 @@ object StatsSyncEngine {
                             timestampMs = result.recordedAtMs,
                             eventType = "counter_reset_detected",
                             level = "warning",
-                            source = if (isManual) "manual" else "worker",
+                            source = logSource,
                             subscriptionId = sub.id,
                             subscriptionName = sub.name,
                             message = "Phát hiện bộ đếm nhà cung cấp reset (không tính delta âm)",
@@ -528,7 +533,7 @@ object StatsSyncEngine {
                             timestampMs = result.recordedAtMs,
                             eventType = "snapshot_unchanged",
                             level = "success",
-                            source = if (isManual) "manual" else "worker",
+                            source = logSource,
                             subscriptionId = sub.id,
                             subscriptionName = sub.name,
                             message = "Dữ liệu counter từ nhà cung cấp không thay đổi so với lần trước",
@@ -543,7 +548,7 @@ object StatsSyncEngine {
                             timestampMs = result.recordedAtMs,
                             eventType = "anomaly",
                             level = "warning",
-                            source = if (isManual) "manual" else "worker",
+                            source = logSource,
                             subscriptionId = sub.id,
                             subscriptionName = sub.name,
                             message = "Gói subscription đã quá hạn theo trường expire từ header",
@@ -583,7 +588,7 @@ object StatsSyncEngine {
                         timestampMs = clock(),
                         eventType = "snapshot_saved",
                         level = "success",
-                        source = if (isManual) "manual" else "worker",
+                        source = logSource,
                         subscriptionId = sub.id,
                         subscriptionName = sub.name,
                         message = "Đã lưu snapshot chờ đồng bộ vào lịch sử (${result.status})",
@@ -626,7 +631,7 @@ object StatsSyncEngine {
                         timestampMs = endMs,
                         eventType = "worker_retry",
                         level = "warning",
-                        source = if (isManual) "manual" else "worker",
+                        source = logSource,
                         message = "Worker yêu cầu WorkManager thử lại (attempt ${runAttemptCount + 1}/$MAX_RETRY_ATTEMPTS)",
                         durationMs = totalDuration,
                     ),
@@ -640,7 +645,7 @@ object StatsSyncEngine {
                     timestampMs = endMs,
                     eventType = "worker_finished",
                     level = if (anyError) "warning" else "success",
-                    source = if (isManual) "manual" else "worker",
+                    source = logSource,
                     message = "Worker hoàn tất ($processedCount/${targets.size} mục tiêu đã xử lý)",
                     durationMs = totalDuration,
                 ),
@@ -654,7 +659,7 @@ object StatsSyncEngine {
                     timestampMs = stopMs,
                     eventType = "worker_stopped_or_failed",
                     level = "warning",
-                    source = if (isManual) "manual" else "worker",
+                    source = logSource,
                     message = "Worker bị hệ thống Android dừng giữa chừng",
                     details = ce.javaClass.simpleName,
                 ),
@@ -668,7 +673,7 @@ object StatsSyncEngine {
                     timestampMs = errMs,
                     eventType = "worker_stopped_or_failed",
                     level = "error",
-                    source = if (isManual) "manual" else "worker",
+                    source = logSource,
                     message = "Worker gặp lỗi ngoại lệ không mong muốn",
                     details = t.message ?: t.javaClass.simpleName,
                 ),

@@ -1372,5 +1372,15 @@
   "trafficStatsInvalidHours": "Phải từ 1 giờ trở lên",
   "trafficStatsNotifyAutoSync": "Thông báo đẩy khi tự đồng bộ",
   "trafficStatsNotifyAutoSyncDesc": "Gửi thông báo thay đổi dung lượng so với lần trước cho cấu hình này.",
-  "trafficStatsLinkSelectedCount": "Liên kết đã chọn ({count})"
+  "trafficStatsLinkSelectedCount": "Liên kết đã chọn ({count})",
+  "trafficStatsExactAlarmTitle": "Chế độ đồng bộ chính xác (AlarmManager)",
+  "trafficStatsExactAlarmDesc": "Bám sát chu kỳ đồng bộ kể cả ban đêm khi máy tắt màn hình.",
+  "trafficStatsExactAlarmPermTitle": "Quyền Báo thức & lời nhắc",
+  "trafficStatsExactAlarmPermGranted": "Đã cấp — báo thức chính xác đang hoạt động",
+  "trafficStatsExactAlarmPermDenied": "Chưa cấp — tạm dùng báo thức ước lượng",
+  "trafficStatsExactAlarmPermAction": "Cấp quyền",
+  "trafficStatsSendTestNotification": "Gửi thông báo thử",
+  "trafficStatsSendTestNotificationDesc": "Kiểm tra quyền, kênh thông báo và hiển thị ngoài màn hình.",
+  "trafficStatsTestNotificationSent": "Đã gửi thông báo thử.",
+  "trafficStatsTestNotificationFailed": "Không gửi được thông báo: {reason}"
 }

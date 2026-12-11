@@ -1424,5 +1424,22 @@
       }
     }
   },
-  "trafficStatsWeeklyAvg": "Weekly avg"
+  "trafficStatsWeeklyAvg": "Weekly avg",
+  "trafficStatsExactAlarmTitle": "Exact sync mode (AlarmManager)",
+  "trafficStatsExactAlarmDesc": "Keep configured intervals accurate overnight during Deep Doze.",
+  "trafficStatsExactAlarmPermTitle": "Alarms & reminders permission",
+  "trafficStatsExactAlarmPermGranted": "Granted — exact alarms active",
+  "trafficStatsExactAlarmPermDenied": "Not granted — using fallback approximate alarm",
+  "trafficStatsExactAlarmPermAction": "Grant",
+  "trafficStatsSendTestNotification": "Send test notification",
+  "trafficStatsSendTestNotificationDesc": "Verify channel setup and lockscreen display right now.",
+  "trafficStatsTestNotificationSent": "Test notification dispatched.",
+  "trafficStatsTestNotificationFailed": "Could not send notification: {reason}",
+  "@trafficStatsTestNotificationFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

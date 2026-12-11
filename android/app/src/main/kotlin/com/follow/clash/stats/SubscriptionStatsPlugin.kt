@@ -44,6 +44,7 @@ class SubscriptionStatsPlugin :
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
+        StatsNotifier.ensureChannel(context)
         methodChannel = MethodChannel(
             binding.binaryMessenger,
             "${Components.PACKAGE_NAME}/subscription_stats",
@@ -88,6 +89,7 @@ class SubscriptionStatsPlugin :
     }
 
     private fun requestNotificationPermission(result: MethodChannel.Result) {
+        StatsNotifier.ensureChannel(context)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             result.success(true)
             return
@@ -249,6 +251,30 @@ class SubscriptionStatsPlugin :
             }
 
             "requestNotificationPermission" -> requestNotificationPermission(result)
+
+            "requestExactAlarmPermission" -> {
+                val opened = StatsAlarmScheduler.openExactAlarmSettings(context)
+                result.success(opened)
+            }
+
+            "sendTestNotification" -> {
+                GlobalState.launch(Dispatchers.IO) {
+                    runCatching {
+                        val res = StatsNotifier.sendTestNotification(context, StatsWorkerStore(context))
+                        mapOf(
+                            "sent" to res.sent,
+                            "status" to res.status,
+                            "reason" to res.reason,
+                        )
+                    }.onSuccess { payload ->
+                        mainHandler.post { result.success(payload) }
+                    }.onFailure { err ->
+                        mainHandler.post {
+                            result.error("TEST_NOTIFICATION_ERROR", err.message, null)
+                        }
+                    }
+                }
+            }
 
             else -> result.notImplemented()
         }

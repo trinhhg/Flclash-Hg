@@ -3,6 +3,7 @@ import 'stats_time_config.dart';
 class StatsGlobalSettings {
   const StatsGlobalSettings({
     this.autoSyncEnabled = true,
+    this.exactAlarmEnabled = true,
     this.defaultIntervalMinutes = 60,
     this.tzOffsetMinutes = StatsTimeConfig.defaultTzOffsetMinutes,
     this.dayStartMinute = StatsTimeConfig.defaultDayStartMinute,
@@ -19,6 +20,7 @@ class StatsGlobalSettings {
     final rawRetention = json['defaultRetentionDays'];
     final rawLogRetentionHours = json['syncLogRetentionHours'];
     final rawAutoSync = json['autoSyncEnabled'];
+    final rawExactAlarm = json['exactAlarmEnabled'];
     final rawUnit = json['unitSystem'];
     final rawDisplayMode = json['displayMode'];
 
@@ -47,6 +49,7 @@ class StatsGlobalSettings {
 
     return StatsGlobalSettings(
       autoSyncEnabled: rawAutoSync is bool ? rawAutoSync : true,
+      exactAlarmEnabled: rawExactAlarm is bool ? rawExactAlarm : true,
       defaultIntervalMinutes: interval,
       tzOffsetMinutes: tz,
       dayStartMinute: dayStart,
@@ -65,6 +68,7 @@ class StatsGlobalSettings {
   static const int defaultLogRetentionHours = 168;
 
   final bool autoSyncEnabled;
+  final bool exactAlarmEnabled;
   final int defaultIntervalMinutes;
   final int tzOffsetMinutes;
   final int dayStartMinute;
@@ -82,6 +86,7 @@ class StatsGlobalSettings {
 
   StatsGlobalSettings copyWith({
     bool? autoSyncEnabled,
+    bool? exactAlarmEnabled,
     int? defaultIntervalMinutes,
     int? tzOffsetMinutes,
     int? dayStartMinute,
@@ -99,6 +104,7 @@ class StatsGlobalSettings {
     );
     return StatsGlobalSettings(
       autoSyncEnabled: autoSyncEnabled ?? this.autoSyncEnabled,
+      exactAlarmEnabled: exactAlarmEnabled ?? this.exactAlarmEnabled,
       defaultIntervalMinutes: nextInterval < minIntervalMinutes
           ? minIntervalMinutes
           : nextInterval,
@@ -114,6 +120,7 @@ class StatsGlobalSettings {
   Map<String, Object?> toJson() {
     return <String, Object?>{
       'autoSyncEnabled': autoSyncEnabled,
+      'exactAlarmEnabled': exactAlarmEnabled,
       'defaultIntervalMinutes': defaultIntervalMinutes,
       'tzOffsetMinutes': tzOffsetMinutes,
       'dayStartMinute': dayStartMinute,
@@ -131,6 +138,7 @@ class StatsGlobalSettings {
     }
     return other is StatsGlobalSettings &&
         other.autoSyncEnabled == autoSyncEnabled &&
+        other.exactAlarmEnabled == exactAlarmEnabled &&
         other.defaultIntervalMinutes == defaultIntervalMinutes &&
         other.tzOffsetMinutes == tzOffsetMinutes &&
         other.dayStartMinute == dayStartMinute &&
@@ -143,6 +151,7 @@ class StatsGlobalSettings {
   @override
   int get hashCode => Object.hash(
     autoSyncEnabled,
+    exactAlarmEnabled,
     defaultIntervalMinutes,
     tzOffsetMinutes,
     dayStartMinute,

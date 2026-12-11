@@ -11,18 +11,18 @@ class StatsBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
         val appContext = context?.applicationContext ?: return
         val action = intent?.action ?: return
-        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
-            return
+        val shortAction = when (action) {
+            Intent.ACTION_BOOT_COMPLETED -> "BOOT_COMPLETED"
+            Intent.ACTION_MY_PACKAGE_REPLACED -> "PACKAGE_REPLACED"
+            Intent.ACTION_TIME_CHANGED -> "TIME_SET"
+            Intent.ACTION_TIMEZONE_CHANGED -> "TIMEZONE_CHANGED"
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> "EXACT_ALARM_PERMISSION"
+            else -> return
         }
         val pendingResult = goAsync()
         GlobalState.launch(Dispatchers.IO) {
             try {
                 runCatching {
-                    val shortAction = if (action == Intent.ACTION_BOOT_COMPLETED) {
-                        "BOOT_COMPLETED"
-                    } else {
-                        "PACKAGE_REPLACED"
-                    }
                     StatsSyncWorker.ensurePeriodicScheduleAfterBoot(appContext, shortAction)
                 }
             } finally {
