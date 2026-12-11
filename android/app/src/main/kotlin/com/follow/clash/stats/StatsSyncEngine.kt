@@ -525,8 +525,8 @@ object StatsSyncEngine {
                     prevDown != null &&
                     newUp == prevUp &&
                     newDown == prevDown &&
-                    newTotal == prevState.lastTotalBytes &&
-                    newExpire == prevState.lastExpireEpochSec
+                    newTotal == prevState?.lastTotalBytes &&
+                    newExpire == prevState?.lastExpireEpochSec
                 ) {
                     store.appendLog(
                         SyncLogRecord(

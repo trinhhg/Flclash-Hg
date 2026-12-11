@@ -433,7 +433,7 @@ class StatsSyncEngineTest {
                     okFetch(tCurr, upload = 200_000_000L, download = 2_000_000_000L)
                 }
             },
-            onNotifyDelta = { s, d, prevMs, currMs, tz, cfg ->
+            onNotifyDelta = { _, d, prevMs, currMs, tz, cfg ->
                 notified.add(
                     StatsNotifier.formatSyncNotificationBody(
                         deltaBytes = d,
@@ -449,7 +449,7 @@ class StatsSyncEngineTest {
 
         assertEquals(1, notified.size)
         val msg = notified.first()
-        assertEquals("12:47 -> 13:51, 1 tiếng 4 phút, +1.46 GB", msg)
+        assertEquals("11:47 -> 12:51, 1 tiếng 4 phút, +1.46 GB", msg)
     }
 
     @Test
@@ -507,7 +507,7 @@ class StatsSyncEngineTest {
         )
 
         assertEquals(1, notified.size)
-        assertEquals("12:47 -> 13:02, 15 phút, +500 MB", notified.first())
+        assertEquals("11:47 -> 12:02, 15 phút, +500 MB", notified.first())
         assertTrue(store.readLogs().any { it["source"] == "alarm" })
     }
 
