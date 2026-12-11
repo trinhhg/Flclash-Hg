@@ -1382,5 +1382,6 @@
   "trafficStatsSendTestNotification": "发送测试通知",
   "trafficStatsSendTestNotificationDesc": "立即测试通知权限、渠道与锁屏显示。",
   "trafficStatsTestNotificationSent": "已发送测试通知。",
-  "trafficStatsTestNotificationFailed": "无法发送通知：{reason}"
+  "trafficStatsTestNotificationFailed": "无法发送通知：{reason}",
+  "trafficStatsTodayTag": "今天"
 }

@@ -323,6 +323,16 @@ class StatsSyncWorker(
                 "exactAlarmActive" to runtime.exactAlarmActive,
                 "notificationsEnabled" to StatsNotifier.areNotificationsEnabled(context),
                 "notificationChannelEnabled" to StatsNotifier.isChannelEnabled(context),
+                "subStates" to store.getAllSubStates().mapValues { (_, st) ->
+                    mapOf(
+                        "lastAttemptAtMs" to st.lastAttemptAtMs,
+                        "lastSuccessAtMs" to (st.lastSuccessAtMs ?: st.lastOkAtMs),
+                        "lastStatus" to st.lastStatus,
+                        "lastErrorMessage" to st.lastErrorMessage,
+                        "retryPending" to st.retryPending,
+                        "nextRetryAtMs" to st.nextRetryAtMs,
+                    )
+                },
             )
         }
     }

@@ -257,44 +257,73 @@ class _TrafficStatsBody extends StatelessWidget {
       if (recentSnapshots.isNotEmpty)
         Padding(
           padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-          child: generateSection(
-            atTop: true,
-            title: appLocalizations.trafficStatsHistory,
-            items: [
-              for (var i = 0; i < recentSnapshots.length; i++)
-                SnapshotRowTile(
-                  position: ItemPosition.get(i, recentSnapshots.length + 1),
-                  snapshot: recentSnapshots[i],
-                  delta: deltaByKey[snapshotDeltaLookupKey(recentSnapshots[i])],
-                  isBaseline:
-                      snapshotDeltaLookupKey(recentSnapshots[i]) == baselineKey,
-                  timeConfig: timeConfig,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InfoHeader(
+                padding: const EdgeInsets.only(bottom: 8),
+                info: Info(label: appLocalizations.trafficStatsHistory),
+              ),
+              for (final group in groupSnapshotsByDay(
+                recentSnapshots,
+                timeConfig,
+              )) ...[
+                HistoryDayBadgeHeader(
+                  dayKey: group.dayKey,
+                  sampleCount: group.snapshots.length,
+                  isToday: group.dayKey == report.todayDayKey,
+                  dailySummary: <String, DailyTrafficSummary>{
+                    for (final d in report.dailySummaries) d.dayKey: d,
+                  }[group.dayKey],
                   unitSystem: unitSystem,
                   displayMode: displayMode,
                 ),
-              ListItem(
-                leading: const GlyphIcon(AppGlyphs.clock),
-                title: Text(appLocalizations.trafficStatsViewAllHistory),
-                trailing: Text(
-                  appLocalizations.trafficStatsSamplesCount(snapshots.length),
-                  style: DashboardText.label(context),
-                ),
-                onTap: () {
-                  unawaited(
-                    pushNestedPage<void>(
-                      context,
-                      SnapshotHistoryView(
-                        subscriptionName: subscription.name,
-                        snapshots: snapshots,
-                        deltaBySnapshotKey: deltaByKey,
-                        baselineSnapshotKey: baselineKey,
-                        timeConfig: timeConfig,
-                        unitSystem: unitSystem,
-                        displayMode: displayMode,
+                const SizedBox(height: 6),
+                for (var i = 0; i < group.snapshots.length; i++)
+                  SnapshotRowTile(
+                    position: ItemPosition.get(i, group.snapshots.length),
+                    snapshot: group.snapshots[i],
+                    delta:
+                        deltaByKey[snapshotDeltaLookupKey(group.snapshots[i])],
+                    isBaseline:
+                        snapshotDeltaLookupKey(group.snapshots[i]) ==
+                        baselineKey,
+                    timeConfig: timeConfig,
+                    unitSystem: unitSystem,
+                    displayMode: displayMode,
+                  ),
+                const SizedBox(height: 8),
+              ],
+              ItemPositionProvider(
+                position: ItemPosition.get(0, 1),
+                child: ListItem(
+                  leading: const GlyphIcon(AppGlyphs.clock),
+                  title: Text(appLocalizations.trafficStatsViewAllHistory),
+                  trailing: Text(
+                    appLocalizations.trafficStatsSamplesCount(snapshots.length),
+                    style: DashboardText.label(context),
+                  ),
+                  onTap: () {
+                    unawaited(
+                      pushNestedPage<void>(
+                        context,
+                        SnapshotHistoryView(
+                          subscriptionName: subscription.name,
+                          snapshots: snapshots,
+                          deltaBySnapshotKey: deltaByKey,
+                          baselineSnapshotKey: baselineKey,
+                          timeConfig: timeConfig,
+                          unitSystem: unitSystem,
+                          displayMode: displayMode,
+                          dailySummariesByKey: <String, DailyTrafficSummary>{
+                            for (final d in report.dailySummaries) d.dayKey: d,
+                          },
+                          todayDayKey: report.todayDayKey,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ],
           ),
@@ -302,14 +331,19 @@ class _TrafficStatsBody extends StatelessWidget {
       Padding(
         padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
         child: SyncStatusCard(
-          status: state.syncStatus,
+          status: state.selectedSyncStatus,
           timeConfig: timeConfig,
           onOpenSettings: onOpenSettings,
         ),
       ),
       Padding(
         padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-        child: SyncLogsCard(logs: state.syncLogs, timeConfig: timeConfig),
+        child: SyncLogsCard(
+          logs: state.syncLogsFor(subscription.id),
+          timeConfig: timeConfig,
+          subscriptionId: subscription.id,
+          subscriptionName: subscription.name,
+        ),
       ),
     ];
 

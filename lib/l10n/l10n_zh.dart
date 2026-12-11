@@ -4517,4 +4517,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String trafficStatsTestNotificationFailed(String reason) {
     return '无法发送通知：$reason';
   }
+
+  @override
+  String get trafficStatsTodayTag => '今天';
 }

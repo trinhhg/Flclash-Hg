@@ -23,7 +23,8 @@ data class NotificationDispatchResult(
 )
 
 object StatsNotifier {
-    const val CHANNEL_ID = "flclash_stats_updates"
+    const val CHANNEL_ID = "flclash_stats_alerts"
+    private const val LEGACY_CHANNEL_ID = "flclash_stats_updates"
     private const val CHANNEL_NAME = "Subscription Traffic Sync"
     private val UNITS = arrayOf("B", "KB", "MB", "GB", "TB")
 
@@ -32,6 +33,7 @@ object StatsNotifier {
             return
         }
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         val existing = manager.getNotificationChannel(CHANNEL_ID)
         if (existing != null) {
             return
@@ -39,7 +41,7 @@ object StatsNotifier {
         val channel = NotificationChannel(
             CHANNEL_ID,
             CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_DEFAULT,
+            NotificationManager.IMPORTANCE_HIGH,
         ).apply {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             enableVibration(true)
@@ -184,8 +186,12 @@ object StatsNotifier {
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setOnlyAlertOnce(false)
+                .setShowWhen(true)
+                .setWhen(System.currentTimeMillis())
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)

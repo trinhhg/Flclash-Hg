@@ -1,6 +1,33 @@
 import 'stats_global_settings.dart';
 import 'stats_time_config.dart';
 
+String normalizeSubscriptionUrl(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) {
+    return '';
+  }
+  final parsed = Uri.tryParse(trimmed);
+  if (parsed == null || parsed.host.isEmpty) {
+    return trimmed;
+  }
+  final scheme = parsed.scheme.toLowerCase();
+  final host = parsed.host.toLowerCase();
+  final isDefaultPort =
+      !parsed.hasPort ||
+      (scheme == 'https' && parsed.port == 443) ||
+      (scheme == 'http' && parsed.port == 80);
+  final path = parsed.path == '/' ? '' : parsed.path;
+  final rebuilt = Uri(
+    scheme: scheme,
+    userInfo: parsed.userInfo.isEmpty ? null : parsed.userInfo,
+    host: host,
+    port: isDefaultPort ? null : parsed.port,
+    path: path,
+    query: parsed.hasQuery ? parsed.query : null,
+  );
+  return rebuilt.toString();
+}
+
 enum TrackedSubscriptionSource {
   linkedProfile,
   standaloneUrl;

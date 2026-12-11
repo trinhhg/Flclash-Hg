@@ -8413,6 +8413,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not send notification: {reason}'**
   String trafficStatsTestNotificationFailed(String reason);
+
+  /// No description provided for @trafficStatsTodayTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get trafficStatsTodayTag;
 }
 
 class _AppLocalizationsDelegate

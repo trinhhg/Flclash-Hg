@@ -171,6 +171,151 @@ class SubscriptionStatsState {
     );
   }
 
+  SyncStatusSnapshot syncStatusFor(TrackedSubscription sub) {
+    final enabledCount = subscriptions.where((s) => s.enabled).length;
+    final clampedInterval = math.max(15, sub.intervalMinutes);
+    final rawSubStates = scheduleStatus['subStates'];
+    Map<String, Object?>? subState;
+    if (rawSubStates is Map && rawSubStates[sub.id] is Map) {
+      subState = Map<String, Object?>.from(rawSubStates[sub.id] as Map);
+    }
+
+    final subReport = reportsBySubId[sub.id];
+    final subSnapshots = snapshotsBySubId[sub.id] ?? const <HeaderSnapshot>[];
+    final lastHttp = _maxNullable(
+      _mapInt(subState?['lastSuccessAtMs']),
+      subReport?.health.lastSuccessAtMs,
+    );
+
+    int? latestSnapMs;
+    int? latestValidSnapMs;
+    int? latestBgSnapMs;
+    String? latestSnapStatus;
+    for (final s in subSnapshots) {
+      latestSnapMs = _maxNullable(latestSnapMs, s.recordedAtMs);
+      if (s.isUsableForTraffic) {
+        latestValidSnapMs = _maxNullable(latestValidSnapMs, s.recordedAtMs);
+      }
+      if (s.triggerSource == SnapshotTriggerSource.workmanager ||
+          s.triggerSource == SnapshotTriggerSource.alarm) {
+        latestBgSnapMs = _maxNullable(latestBgSnapMs, s.recordedAtMs);
+      }
+      if (latestSnapMs == s.recordedAtMs) {
+        latestSnapStatus = s.status.storageValue.toUpperCase();
+      }
+    }
+
+    int? latestBgLogMs;
+    for (final entry in syncLogs) {
+      if (entry.subscriptionId == sub.id &&
+          (entry.source == 'worker' || entry.source == 'alarm')) {
+        latestBgLogMs = _maxNullable(latestBgLogMs, entry.timestampMs);
+      }
+    }
+
+    final lastAttempt = _maxNullable(
+      _mapInt(subState?['lastAttemptAtMs']),
+      latestSnapMs,
+    );
+    final lastSaved = _maxNullable(
+      _mapInt(subState?['lastSuccessAtMs']),
+      latestValidSnapMs,
+    );
+    final lastWorkerStart = _maxNullable(
+      _maxNullable(latestBgLogMs, latestBgSnapMs),
+      _mapInt(subState?['lastAttemptAtMs']),
+    );
+    final stateStatus = (subState?['lastStatus'] as String?)
+        ?.trim()
+        .toUpperCase();
+    final lastWorkerResult = (stateStatus != null && stateStatus.isNotEmpty)
+        ? stateStatus
+        : latestSnapStatus;
+
+    final retryPending = subState?['retryPending'] == true;
+    final nextRetryAt = retryPending
+        ? _mapInt(subState?['nextRetryAtMs'])
+        : null;
+    final stateErr = subState?['lastErrorMessage'] as String?;
+    final effectiveError = (stateErr != null && stateErr.isNotEmpty)
+        ? stateErr
+        : subReport?.health.lastErrorMessage;
+
+    final rawNext = _mapInt(scheduleStatus['nextScheduleTimeMillis']);
+    final exactAlarmActive = scheduleStatus['exactAlarmActive'] as bool?;
+    final canExactAlarms = scheduleStatus['canScheduleExactAlarms'] as bool?;
+    final isSubAutoActive = settings.autoSyncEnabled && sub.enabled;
+
+    int? nextScheduleMs;
+    bool nextIsEstimated = true;
+    if (isSubAutoActive) {
+      if (nextRetryAt != null && nextRetryAt > 0) {
+        nextScheduleMs = nextRetryAt;
+        nextIsEstimated = exactAlarmActive != true;
+      } else {
+        final anchor = lastHttp ?? lastAttempt ?? lastUiRefreshedAtMs;
+        if (anchor != null) {
+          nextScheduleMs =
+              anchor + clampedInterval * StatsTimeConfig.msPerMinute;
+          nextIsEstimated =
+              !(settings.exactAlarmEnabled && exactAlarmActive == true);
+        } else if (rawNext != null && rawNext > 0) {
+          nextScheduleMs = rawNext;
+          nextIsEstimated = false;
+        }
+      }
+    }
+
+    return SyncStatusSnapshot(
+      autoSyncEnabled: isSubAutoActive,
+      intervalMinutes: clampedInterval,
+      workManagerState: (scheduleStatus['state'] as String?) ?? 'UNKNOWN',
+      trackedCount: subscriptions.length,
+      enabledCount: enabledCount,
+      subscriptionId: sub.id,
+      subscriptionName: sub.name,
+      notifyOnAutoSync: sub.notifyOnAutoSync,
+      lastWorkerStartAtMs: lastWorkerStart,
+      lastWorkerEndAtMs: lastWorkerStart,
+      lastWorkerResult: lastWorkerResult,
+      lastHttpSuccessAtMs: lastHttp,
+      lastAttemptAtMs: lastAttempt,
+      lastSnapshotSavedAtMs: lastSaved,
+      lastUiUpdatedAtMs: lastUiRefreshedAtMs,
+      nextScheduleTimeMillis: nextScheduleMs,
+      nextScheduleIsEstimated: nextIsEstimated,
+      nextRetryAtMs: nextRetryAt,
+      lastErrorMessage: effectiveError,
+      lastErrorAtMs: subReport?.health.lastErrorAtMs,
+      lastBootRestoredAtMs: _mapInt(scheduleStatus['lastBootRestoredAtMs']),
+      pendingCount: _mapInt(scheduleStatus['pendingCount']) ?? 0,
+      batteryOptimizationIgnored:
+          batteryOptimizationIgnored ??
+          (scheduleStatus['batteryOptimizationIgnored'] as bool?),
+      powerSaveMode: scheduleStatus['powerSaveMode'] as bool?,
+      backgroundRestricted: scheduleStatus['backgroundRestricted'] as bool?,
+      exactAlarmActive: exactAlarmActive,
+      canScheduleExactAlarms: canExactAlarms,
+    );
+  }
+
+  SyncStatusSnapshot get selectedSyncStatus {
+    final selected = selectedSubscription;
+    if (selected == null) {
+      return syncStatus;
+    }
+    return syncStatusFor(selected);
+  }
+
+  List<SyncLogEntry> syncLogsFor(String? subscriptionId) {
+    if (subscriptionId == null) {
+      return syncLogs;
+    }
+    return syncLogs
+        .where((entry) => entry.subscriptionId == subscriptionId)
+        .toList(growable: false);
+  }
+
   int? _latestHttpSuccessFromReports() {
     int? maxMs;
     for (final report in reportsBySubId.values) {
@@ -549,14 +694,19 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     final profilesById = <int, Profile>{
       for (final profile in appProfiles) profile.id: profile,
     };
+    final profilesByUrl = <String, Profile>{};
+    for (final profile in appProfiles) {
+      final normUrl = normalizeSubscriptionUrl(profile.url);
+      if (normUrl.isNotEmpty) {
+        profilesByUrl.putIfAbsent(normUrl, () => profile);
+      }
+    }
     final tracked = await _db.getAllSubscriptions();
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     for (final sub in tracked) {
-      final profileId = sub.profileId;
-      if (profileId == null) {
-        continue;
-      }
-      final profile = profilesById[profileId];
+      final profile =
+          (sub.profileId != null ? profilesById[sub.profileId!] : null) ??
+          profilesByUrl[normalizeSubscriptionUrl(sub.url)];
       if (profile == null) {
         continue;
       }
@@ -566,9 +716,18 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       final nextUrl = profile.url.trim().isNotEmpty
           ? profile.url.trim()
           : sub.url;
-      if (nextName != sub.name || nextUrl != sub.url) {
+      if (sub.profileId != profile.id ||
+          sub.source != TrackedSubscriptionSource.linkedProfile ||
+          nextName != sub.name ||
+          nextUrl != sub.url) {
         await _db.upsertSubscription(
-          sub.copyWith(name: nextName, url: nextUrl, updatedAtMs: nowMs),
+          sub.copyWith(
+            source: TrackedSubscriptionSource.linkedProfile,
+            profileId: profile.id,
+            name: nextName,
+            url: nextUrl,
+            updatedAtMs: nowMs,
+          ),
         );
       }
     }
@@ -661,24 +820,48 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     int? dayStartMinuteOverride,
   }) async {
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
-    final sub = TrackedSubscription(
-      id: 'url:${DateTime.now().microsecondsSinceEpoch}',
-      source: TrackedSubscriptionSource.standaloneUrl,
-      name: name.trim(),
-      url: url.trim(),
-      userAgent: userAgent?.trim().isEmpty == true ? null : userAgent?.trim(),
-      useLocalProxy: useLocalProxy,
-      enabled: true,
-      intervalMinutes: math.max(
-        15,
-        intervalMinutes ?? state.settings.defaultIntervalMinutes,
-      ),
-      tzOffsetMinutesOverride: tzOffsetMinutesOverride,
-      dayStartMinuteOverride: dayStartMinuteOverride,
-      retentionDays: state.settings.defaultRetentionDays,
-      createdAtMs: nowMs,
-      updatedAtMs: nowMs,
-    );
+    final trimmedUrl = url.trim();
+    final existing = await _db.findSubscriptionByNormalizedUrl(trimmedUrl);
+    final sub = existing != null
+        ? existing.copyWith(
+            name: name.trim().isNotEmpty ? name.trim() : existing.name,
+            url: trimmedUrl,
+            userAgent: userAgent?.trim().isEmpty == true
+                ? null
+                : (userAgent?.trim() ?? existing.userAgent),
+            clearUserAgent: userAgent != null && userAgent.trim().isEmpty,
+            useLocalProxy: useLocalProxy,
+            enabled: true,
+            intervalMinutes: math.max(
+              15,
+              intervalMinutes ?? existing.intervalMinutes,
+            ),
+            tzOffsetMinutesOverride:
+                tzOffsetMinutesOverride ?? existing.tzOffsetMinutesOverride,
+            dayStartMinuteOverride:
+                dayStartMinuteOverride ?? existing.dayStartMinuteOverride,
+            updatedAtMs: nowMs,
+          )
+        : TrackedSubscription(
+            id: 'url:${DateTime.now().microsecondsSinceEpoch}',
+            source: TrackedSubscriptionSource.standaloneUrl,
+            name: name.trim(),
+            url: trimmedUrl,
+            userAgent: userAgent?.trim().isEmpty == true
+                ? null
+                : userAgent?.trim(),
+            useLocalProxy: useLocalProxy,
+            enabled: true,
+            intervalMinutes: math.max(
+              15,
+              intervalMinutes ?? state.settings.defaultIntervalMinutes,
+            ),
+            tzOffsetMinutesOverride: tzOffsetMinutesOverride,
+            dayStartMinuteOverride: dayStartMinuteOverride,
+            retentionDays: state.settings.defaultRetentionDays,
+            createdAtMs: nowMs,
+            updatedAtMs: nowMs,
+          );
     await _db.upsertSubscription(sub);
     if (_disposed) {
       return sub;
@@ -712,15 +895,58 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       return const <TrackedSubscription>[];
     }
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final existingSubs = await _db.getAllSubscriptions();
+    final existingByProfileId = <int, TrackedSubscription>{
+      for (final sub in existingSubs)
+        if (sub.profileId != null) sub.profileId!: sub,
+    };
+    final existingByUrl = <String, TrackedSubscription>{};
+    for (final sub in existingSubs) {
+      final normUrl = normalizeSubscriptionUrl(sub.url);
+      if (normUrl.isNotEmpty) {
+        existingByUrl.putIfAbsent(normUrl, () => sub);
+      }
+    }
+
+    final seenBatchUrls = <String>{};
     final added = <TrackedSubscription>[];
+    final newlyCreated = <TrackedSubscription>[];
     for (final profile in profiles) {
+      final trimmedUrl = profile.url.trim();
+      final normUrl = normalizeSubscriptionUrl(trimmedUrl);
+      if (normUrl.isNotEmpty && !seenBatchUrls.add(normUrl)) {
+        continue;
+      }
+      final existing =
+          existingByProfileId[profile.id] ??
+          (normUrl.isNotEmpty ? existingByUrl[normUrl] : null);
+      if (existing != null) {
+        final rebound = existing.copyWith(
+          source: TrackedSubscriptionSource.linkedProfile,
+          profileId: profile.id,
+          name: profile.realLabel.trim().isNotEmpty
+              ? profile.realLabel.trim()
+              : existing.name,
+          url: trimmedUrl.isNotEmpty ? trimmedUrl : existing.url,
+          enabled: true,
+          updatedAtMs: nowMs,
+        );
+        await _db.upsertSubscription(rebound);
+        added.add(rebound);
+        if (normUrl.isNotEmpty) {
+          existingByUrl[normUrl] = rebound;
+        }
+        existingByProfileId[profile.id] = rebound;
+        continue;
+      }
+
       final id = 'profile:${profile.id}';
       final sub = TrackedSubscription(
         id: id,
         source: TrackedSubscriptionSource.linkedProfile,
         profileId: profile.id,
         name: profile.realLabel,
-        url: profile.url.trim(),
+        url: trimmedUrl,
         useLocalProxy: useLocalProxy,
         enabled: true,
         intervalMinutes: math.max(
@@ -733,8 +959,13 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       );
       await _db.upsertSubscription(sub);
       added.add(sub);
+      newlyCreated.add(sub);
+      if (normUrl.isNotEmpty) {
+        existingByUrl[normUrl] = sub;
+      }
+      existingByProfileId[profile.id] = sub;
     }
-    if (_disposed) {
+    if (added.isEmpty || _disposed) {
       return added;
     }
     state = state.copyWith(selectedSubscriptionId: added.first.id);
@@ -742,7 +973,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     await _syncScheduler(
       reason: added.length > 1 ? 'profiles_linked' : 'profile_linked',
     );
-    for (final sub in added) {
+    for (final sub in newlyCreated) {
       await syncNow(subscriptionId: sub.id);
     }
     return added;
@@ -805,21 +1036,44 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     await reload();
   }
 
-  Future<void> clearSyncLogs() async {
-    await _db.clearSyncLogs();
-    await subscriptionStatsScheduler?.clearSyncLogs();
+  Future<void> clearSyncLogs({String? subscriptionId}) async {
+    if (subscriptionId != null) {
+      await _drainNativeSyncLogs();
+    }
+    await _db.clearSyncLogs(subscriptionId: subscriptionId);
+    if (subscriptionId == null) {
+      await subscriptionStatsScheduler?.clearSyncLogs();
+    }
     await reload();
   }
 
-  String formatSyncLogsForCopy({SyncLogLevel? levelFilter}) {
-    final filtered = levelFilter == null
+  String formatSyncLogsForCopy({
+    String? subscriptionId,
+    SyncLogLevel? levelFilter,
+  }) {
+    final filteredBySub = subscriptionId == null
         ? state.syncLogs
-        : state.syncLogs.where((e) => e.level == levelFilter).toList();
+        : state.syncLogsFor(subscriptionId);
+    final filtered = levelFilter == null
+        ? filteredBySub
+        : filteredBySub.where((e) => e.level == levelFilter).toList();
     final buffer = StringBuffer();
-    final status = state.syncStatus;
+    TrackedSubscription? targetSub;
+    if (subscriptionId != null) {
+      for (final s in state.subscriptions) {
+        if (s.id == subscriptionId) {
+          targetSub = s;
+          break;
+        }
+      }
+    }
+    final status = targetSub != null
+        ? state.syncStatusFor(targetSub)
+        : state.syncStatus;
+    final scopeHeader = targetSub != null ? 'Sub=${targetSub.name} | ' : '';
     buffer.writeln(
-      'WorkManager=${status.workManagerState} | AutoSync=${status.autoSyncEnabled} '
-      '| Interval=${status.intervalMinutes}m | Tracked=${status.enabledCount}/${status.trackedCount}',
+      '${scopeHeader}WorkManager=${status.workManagerState} | AutoSync=${status.autoSyncEnabled} '
+      '| Interval=${status.intervalMinutes}m',
     );
     buffer.writeln('--- Sync Logs (${filtered.length}) ---');
     for (final entry in filtered) {
@@ -920,9 +1174,79 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       throw const FormatException('Invalid backup JSON');
     }
     final count = await _db.importFromJson(Map<String, Object?>.from(decoded));
+    await _restoreProfilesFromStats();
     await _syncScheduler(reason: 'backup_imported');
     await reload();
     return count;
+  }
+
+  Future<void> _restoreProfilesFromStats() async {
+    final trackedSubs = await _db.getAllSubscriptions();
+    if (trackedSubs.isEmpty) {
+      return;
+    }
+    final existingProfiles = _readAppProfilesSafely();
+    final profilesByUrl = <String, Profile>{};
+    final takenIds = <int>{};
+    for (final profile in existingProfiles) {
+      takenIds.add(profile.id);
+      final normUrl = normalizeSubscriptionUrl(profile.url);
+      if (normUrl.isNotEmpty) {
+        profilesByUrl.putIfAbsent(normUrl, () => profile);
+      }
+    }
+
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    for (final sub in trackedSubs) {
+      final rawUrl = sub.url.trim();
+      if (rawUrl.isEmpty) {
+        continue;
+      }
+      final normUrl = normalizeSubscriptionUrl(rawUrl);
+      var matched = profilesByUrl[normUrl];
+      if (matched == null) {
+        try {
+          final latestValid = await _db.getLatestValidSnapshot(sub.id);
+          final base = Profile.normal(label: sub.name, url: rawUrl);
+          final preferredId =
+              sub.profileId != null && !takenIds.contains(sub.profileId!)
+              ? sub.profileId!
+              : base.id;
+          final restored = base.copyWith(
+            id: preferredId,
+            lastUpdateDate: latestValid == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(latestValid.recordedAtMs),
+            subscriptionInfo: latestValid == null
+                ? null
+                : SubscriptionInfo(
+                    upload: latestValid.uploadBytes ?? 0,
+                    download: latestValid.downloadBytes ?? 0,
+                    total: latestValid.totalBytes ?? 0,
+                    expire: latestValid.expireEpochSec ?? 0,
+                  ),
+          );
+          ref.read(profilesProvider.notifier).put(restored);
+          matched = restored;
+          takenIds.add(restored.id);
+          if (normUrl.isNotEmpty) {
+            profilesByUrl[normUrl] = restored;
+          }
+        } catch (_) {}
+      }
+
+      if (matched != null &&
+          (sub.profileId != matched.id ||
+              sub.source != TrackedSubscriptionSource.linkedProfile)) {
+        await _db.upsertSubscription(
+          sub.copyWith(
+            source: TrackedSubscriptionSource.linkedProfile,
+            profileId: matched.id,
+            updatedAtMs: nowMs,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> requestIgnoreBatteryOptimizations() async {

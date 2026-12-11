@@ -1382,5 +1382,6 @@
   "trafficStatsSendTestNotification": "Gửi thông báo thử",
   "trafficStatsSendTestNotificationDesc": "Kiểm tra quyền, kênh thông báo và hiển thị ngoài màn hình.",
   "trafficStatsTestNotificationSent": "Đã gửi thông báo thử.",
-  "trafficStatsTestNotificationFailed": "Không gửi được thông báo: {reason}"
+  "trafficStatsTestNotificationFailed": "Không gửi được thông báo: {reason}",
+  "trafficStatsTodayTag": "Hôm nay"
 }

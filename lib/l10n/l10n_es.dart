@@ -4835,4 +4835,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String trafficStatsTestNotificationFailed(String reason) {
     return 'Could not send notification: $reason';
   }
+
+  @override
+  String get trafficStatsTodayTag => 'Today';
 }

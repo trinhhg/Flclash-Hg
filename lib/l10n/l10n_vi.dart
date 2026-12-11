@@ -4796,4 +4796,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String trafficStatsTestNotificationFailed(String reason) {
     return 'Không gửi được thông báo: $reason';
   }
+
+  @override
+  String get trafficStatsTodayTag => 'Hôm nay';
 }

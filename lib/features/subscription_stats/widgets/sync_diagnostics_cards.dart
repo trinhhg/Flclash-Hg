@@ -158,13 +158,20 @@ class SyncStatusCard extends StatelessWidget {
                 color: colors.tone,
                 foregroundColor: scheme.onSurfaceVariant,
               ),
-              TonalChip(
-                label:
-                    '${l10n.trafficStatsTrackedSubsCount}: '
-                    '${status.enabledCount}/${status.trackedCount}',
-                color: colors.tone,
-                foregroundColor: scheme.onSurfaceVariant,
-              ),
+              if (status.subscriptionName != null)
+                TonalChip(
+                  label: status.subscriptionName!,
+                  color: colors.tone,
+                  foregroundColor: scheme.onSurface,
+                )
+              else
+                TonalChip(
+                  label:
+                      '${l10n.trafficStatsTrackedSubsCount}: '
+                      '${status.enabledCount}/${status.trackedCount}',
+                  color: colors.tone,
+                  foregroundColor: scheme.onSurfaceVariant,
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -379,11 +386,15 @@ class SyncLogsCard extends ConsumerStatefulWidget {
     super.key,
     required this.logs,
     required this.timeConfig,
+    this.subscriptionId,
+    this.subscriptionName,
     this.initiallyExpanded = false,
   });
 
   final List<SyncLogEntry> logs;
   final StatsTimeConfig timeConfig;
+  final String? subscriptionId;
+  final String? subscriptionName;
   final bool initiallyExpanded;
 
   @override
@@ -431,7 +442,10 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
     final l10n = context.appLocalizations;
     final text = ref
         .read(subscriptionStatsProvider.notifier)
-        .formatSyncLogsForCopy(levelFilter: _levelFilterForEnum());
+        .formatSyncLogsForCopy(
+          subscriptionId: widget.subscriptionId,
+          levelFilter: _levelFilterForEnum(),
+        );
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
       dialogs.showBanner(l10n.trafficStatsLogsCopied, level: BannerLevel.info);
@@ -446,7 +460,9 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
       destructive: true,
     );
     if (confirmed == true) {
-      await ref.read(subscriptionStatsProvider.notifier).clearSyncLogs();
+      await ref
+          .read(subscriptionStatsProvider.notifier)
+          .clearSyncLogs(subscriptionId: widget.subscriptionId);
     }
   }
 
@@ -562,6 +578,7 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
                         SyncLogsFullView(
                           logs: widget.logs,
                           timeConfig: widget.timeConfig,
+                          subscriptionName: widget.subscriptionName,
                         ),
                       ),
                     ),
@@ -686,10 +703,12 @@ class SyncLogsFullView extends StatefulWidget {
     super.key,
     required this.logs,
     required this.timeConfig,
+    this.subscriptionName,
   });
 
   final List<SyncLogEntry> logs;
   final StatsTimeConfig timeConfig;
+  final String? subscriptionName;
 
   @override
   State<SyncLogsFullView> createState() => _SyncLogsFullViewState();
@@ -731,7 +750,9 @@ class _SyncLogsFullViewState extends State<SyncLogsFullView> {
     };
 
     return BaseScaffold(
-      title: l10n.trafficStatsLogsTitle,
+      title: widget.subscriptionName != null
+          ? '${l10n.trafficStatsLogsTitle} · ${widget.subscriptionName}'
+          : l10n.trafficStatsLogsTitle,
       body: Builder(
         builder: (context) => PrismListView(
           controller: _scrollController,

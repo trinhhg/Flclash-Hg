@@ -151,6 +151,9 @@ class SyncStatusSnapshot {
     required this.workManagerState,
     required this.trackedCount,
     required this.enabledCount,
+    this.subscriptionId,
+    this.subscriptionName,
+    this.notifyOnAutoSync,
     this.lastWorkerStartAtMs,
     this.lastWorkerEndAtMs,
     this.lastWorkerResult,
@@ -177,6 +180,9 @@ class SyncStatusSnapshot {
   final String workManagerState;
   final int trackedCount;
   final int enabledCount;
+  final String? subscriptionId;
+  final String? subscriptionName;
+  final bool? notifyOnAutoSync;
   final int? lastWorkerStartAtMs;
   final int? lastWorkerEndAtMs;
   final String? lastWorkerResult;

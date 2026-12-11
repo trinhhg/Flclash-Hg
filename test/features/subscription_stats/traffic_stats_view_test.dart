@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_app.dart';
@@ -252,7 +256,7 @@ void main() {
           ),
         );
 
-        await db.insertSyncLog(
+        await db.insertSyncLogsBatch(<SyncLogEntry>[
           SyncLogEntry(
             id: 'log-err-1',
             timestampMs: nowMs,
@@ -263,7 +267,17 @@ void main() {
             subscriptionName: '10 TB',
             message: 'HTTP 502 error in test',
           ),
-        );
+          SyncLogEntry(
+            id: 'log-other-sub',
+            timestampMs: nowMs + 10,
+            eventType: SyncLogEventType.httpSucceeded,
+            level: SyncLogLevel.success,
+            source: 'worker',
+            subscriptionId: 'profile:9999',
+            subscriptionName: 'Other Sub',
+            message: 'Other sub log should stay hidden',
+          ),
+        ]);
 
         await tester.pumpWidget(
           TestApp(
@@ -311,6 +325,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('HTTP 502 error in test'), findsOneWidget);
+        expect(find.textContaining('Other sub log'), findsNothing);
         expect(find.text('Lỗi'), findsOneWidget);
 
         await tester.scrollUntilVisible(
@@ -326,7 +341,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('HTTP 502 error in test'), findsNothing);
-        // History and quota summary MUST remain intact after clearing logs
+        // History, day badge header, and other sub logs remain intact after clearing selected sub logs
+        final remainingIds = (await db.getSyncLogs()).map((e) => e.id).toList();
+        expect(remainingIds, contains('log-other-sub'));
+        expect(remainingIds, isNot(contains('log-err-1')));
         await tester.scrollUntilVisible(
           find.text('2012 GB / 10 TB'),
           -250,
@@ -334,6 +352,91 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('2012 GB / 10 TB'), findsOneWidget);
+        expect(
+          find.textContaining(
+            const StatsTimeConfig(tzOffsetMinutes: 420).dayKeyFor(nowMs),
+          ),
+          findsWidgets,
+        );
+      },
+    );
+
+    test(
+      'importBackupJson restores missing URL profile into profilesProvider and deduplicates linkProfiles by URL',
+      () async {
+        final db = StatsDatabase.memory();
+        addTearDown(db.close);
+        final profilesNotifier = TestProfiles(const <Profile>[]);
+        final container = ProviderContainer(
+          overrides: [
+            statsDatabaseProvider.overrideWithValue(db),
+            profilesProvider.overrideWith(() => profilesNotifier),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(subscriptionStatsProvider.notifier);
+        await controller.initialize();
+
+        final backup = jsonEncode(<String, Object?>{
+          'version': 1,
+          'exportedAtMs': 1796962728121,
+          'settings': const StatsGlobalSettings(
+            autoSyncEnabled: false,
+          ).toJson(),
+          'subscriptions': <Map<String, Object?>>[
+            <String, Object?>{
+              'id': 'profile:555',
+              'source': 'linkedProfile',
+              'profileId': 555,
+              'name': 'Restored Origin',
+              'url': 'https://example.org/api/v1/sub?token=abc',
+              'createdAtMs': 1000,
+              'updatedAtMs': 1000,
+            },
+          ],
+          'snapshots': <Map<String, Object?>>[
+            <String, Object?>{
+              'subscriptionId': 'profile:555',
+              'requestedAtMs': 2000,
+              'recordedAtMs': 2050,
+              'statDayKey': '2026-12-10',
+              'statHourSlot': 8,
+              'triggerSource': 'manual',
+              'status': 'ok',
+              'httpStatus': 200,
+              'uploadBytes': 100,
+              'downloadBytes': 200,
+              'totalBytes': 10000,
+              'expireEpochSec': 0,
+            },
+          ],
+        });
+
+        final importedCount = await controller.importBackupJson(backup);
+        expect(importedCount, 1);
+
+        final restoredProfiles = container.read(profilesProvider);
+        expect(restoredProfiles.length, 1);
+        expect(restoredProfiles.single.label, 'Restored Origin');
+        expect(
+          restoredProfiles.single.url,
+          'https://example.org/api/v1/sub?token=abc',
+        );
+
+        // Linking a newly added Profile that points to the exact same URL (different name/id)
+        // must NOT create a duplicate tracked subscription.
+        final duplicateProfile = Profile.normal(
+          label: 'Duplicate Name',
+          url: 'HTTPS://EXAMPLE.ORG/api/v1/sub?token=abc',
+        );
+        profilesNotifier.put(duplicateProfile);
+        await controller.linkProfiles(<Profile>[duplicateProfile]);
+        final trackedSubs = await db.getAllSubscriptions();
+        expect(trackedSubs.length, 1);
+        expect(trackedSubs.single.id, 'profile:555');
+        expect(trackedSubs.single.profileId, duplicateProfile.id);
+        expect((await db.getSnapshots('profile:555')).length, 1);
       },
     );
   });

@@ -1441,5 +1441,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "trafficStatsTodayTag": "Today"
 }

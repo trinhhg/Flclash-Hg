@@ -532,6 +532,7 @@ class StatsSyncEngineTest {
 
     @Test
     fun `formatElapsedVi renders under-minute, minutes, hours, and hours+minutes cleanly`() {
+        assertEquals("flclash_stats_alerts", StatsNotifier.CHANNEL_ID)
         assertEquals("Dưới 1 phút", StatsNotifier.formatElapsedVi(30_000L))
         assertEquals("15 phút", StatsNotifier.formatElapsedVi(15 * 60_000L))
         assertEquals("1 tiếng", StatsNotifier.formatElapsedVi(60 * 60_000L))

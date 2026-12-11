@@ -240,17 +240,32 @@ class _SubscriptionEditorSheetState
 Future<void> showLinkProfileDialog(BuildContext context, WidgetRef ref) async {
   final appLocalizations = context.appLocalizations;
   final profiles = ref.read(profilesProvider);
-  final trackedProfileIds = {
-    for (final sub in ref.read(subscriptionStatsProvider).subscriptions)
+  final trackedSubs = ref.read(subscriptionStatsProvider).subscriptions;
+  final trackedProfileIds = <int>{
+    for (final sub in trackedSubs)
       if (sub.profileId != null) sub.profileId!,
   };
-  final candidates = [
-    for (final profile in profiles)
-      if (profile.type == ProfileType.url &&
-          profile.url.trim().isNotEmpty &&
-          !trackedProfileIds.contains(profile.id))
-        profile,
-  ];
+  final trackedUrls = <String>{
+    for (final sub in trackedSubs)
+      if (normalizeSubscriptionUrl(sub.url).isNotEmpty)
+        normalizeSubscriptionUrl(sub.url),
+  };
+  final seenCandidateUrls = <String>{};
+  final candidates = <Profile>[];
+  for (final profile in profiles) {
+    if (profile.type != ProfileType.url || profile.url.trim().isEmpty) {
+      continue;
+    }
+    if (trackedProfileIds.contains(profile.id)) {
+      continue;
+    }
+    final normUrl = normalizeSubscriptionUrl(profile.url);
+    if (normUrl.isNotEmpty &&
+        (trackedUrls.contains(normUrl) || !seenCandidateUrls.add(normUrl))) {
+      continue;
+    }
+    candidates.add(profile);
+  }
 
   if (candidates.isEmpty) {
     await dialogs.showAlert(

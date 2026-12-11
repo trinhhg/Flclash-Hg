@@ -614,8 +614,31 @@ class StatsDatabase extends GeneratedDatabase {
     return rows.map(_mapSyncLog).toList(growable: false);
   }
 
-  Future<void> clearSyncLogs() async {
+  Future<void> clearSyncLogs({String? subscriptionId}) async {
+    if (subscriptionId != null && subscriptionId.isNotEmpty) {
+      await customStatement(
+        'DELETE FROM sync_logs WHERE subscription_id = ?',
+        <Object?>[subscriptionId],
+      );
+      return;
+    }
     await customStatement('DELETE FROM sync_logs');
+  }
+
+  Future<TrackedSubscription?> findSubscriptionByNormalizedUrl(
+    String url,
+  ) async {
+    final normalized = normalizeSubscriptionUrl(url);
+    if (normalized.isEmpty) {
+      return null;
+    }
+    final subs = await getAllSubscriptions();
+    for (final sub in subs) {
+      if (normalizeSubscriptionUrl(sub.url) == normalized) {
+        return sub;
+      }
+    }
+    return null;
   }
 
   SyncLogEntry _mapSyncLog(QueryRow row) {
@@ -798,13 +821,51 @@ class StatsDatabase extends GeneratedDatabase {
         );
       }
 
+      final existingSubs = await getAllSubscriptions();
+      final existingByUrl = <String, TrackedSubscription>{};
+      final existingIds = <String>{};
+      for (final sub in existingSubs) {
+        existingIds.add(sub.id);
+        final normUrl = normalizeSubscriptionUrl(sub.url);
+        if (normUrl.isNotEmpty) {
+          existingByUrl.putIfAbsent(normUrl, () => sub);
+        }
+      }
+      final idRemap = <String, String>{};
+
       if (rawSubs is List) {
         for (final item in rawSubs) {
           if (item is Map) {
             final sub = TrackedSubscription.fromJson(
               Map<String, Object?>.from(item),
             );
-            await upsertSubscription(sub);
+            final normUrl = normalizeSubscriptionUrl(sub.url);
+            final match = normUrl.isNotEmpty ? existingByUrl[normUrl] : null;
+            if (match != null && match.id != sub.id) {
+              idRemap[sub.id] = match.id;
+              final merged = match.copyWith(
+                name: sub.name.trim().isNotEmpty ? sub.name : match.name,
+                userAgent: sub.userAgent ?? match.userAgent,
+                useLocalProxy: sub.useLocalProxy,
+                enabled: sub.enabled,
+                notifyOnAutoSync: sub.notifyOnAutoSync,
+                intervalMinutes: sub.intervalMinutes,
+                tzOffsetMinutesOverride: sub.tzOffsetMinutesOverride,
+                dayStartMinuteOverride: sub.dayStartMinuteOverride,
+                retentionDays: sub.retentionDays,
+                updatedAtMs: sub.updatedAtMs > match.updatedAtMs
+                    ? sub.updatedAtMs
+                    : match.updatedAtMs,
+              );
+              await upsertSubscription(merged);
+              existingByUrl[normUrl] = merged;
+            } else {
+              await upsertSubscription(sub);
+              existingIds.add(sub.id);
+              if (normUrl.isNotEmpty) {
+                existingByUrl[normUrl] = sub;
+              }
+            }
           }
         }
       }
@@ -813,9 +874,17 @@ class StatsDatabase extends GeneratedDatabase {
       if (rawSnapshots is List) {
         for (final item in rawSnapshots) {
           if (item is Map) {
-            final snap = HeaderSnapshot.fromJson(
+            final rawSnap = HeaderSnapshot.fromJson(
               Map<String, Object?>.from(item),
             );
+            final targetSubId =
+                idRemap[rawSnap.subscriptionId] ?? rawSnap.subscriptionId;
+            if (!existingIds.contains(targetSubId)) {
+              continue;
+            }
+            final snap = targetSubId == rawSnap.subscriptionId
+                ? rawSnap
+                : rawSnap.copyWith(subscriptionId: targetSubId);
             final existing = await customSelect(
               'SELECT 1 FROM header_snapshots '
               'WHERE subscription_id = ? '

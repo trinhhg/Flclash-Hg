@@ -11,6 +11,90 @@ import '../models/traffic_report.dart';
 String snapshotDeltaLookupKey(HeaderSnapshot snapshot) =>
     '${snapshot.id ?? ''}:${snapshot.recordedAtMs}:${snapshot.triggerSource.storageValue}';
 
+class SnapshotDayGroup {
+  const SnapshotDayGroup({required this.dayKey, required this.snapshots});
+
+  final String dayKey;
+  final List<HeaderSnapshot> snapshots;
+}
+
+List<SnapshotDayGroup> groupSnapshotsByDay(
+  List<HeaderSnapshot> orderedSnapshots,
+  StatsTimeConfig timeConfig,
+) {
+  final groups = <SnapshotDayGroup>[];
+  for (final snapshot in orderedSnapshots) {
+    final dayKey = timeConfig.dayKeyFor(snapshot.recordedAtMs);
+    if (groups.isNotEmpty && groups.last.dayKey == dayKey) {
+      groups.last.snapshots.add(snapshot);
+    } else {
+      groups.add(
+        SnapshotDayGroup(dayKey: dayKey, snapshots: <HeaderSnapshot>[snapshot]),
+      );
+    }
+  }
+  return groups;
+}
+
+class HistoryDayBadgeHeader extends StatelessWidget {
+  const HistoryDayBadgeHeader({
+    super.key,
+    required this.dayKey,
+    required this.sampleCount,
+    this.isToday = false,
+    this.dailySummary,
+    this.unitSystem = TrafficUnitSystem.binary1024,
+    this.displayMode = TrafficDisplayMode.auto,
+  });
+
+  final String dayKey;
+  final int sampleCount;
+  final bool isToday;
+  final DailyTrafficSummary? dailySummary;
+  final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.appLocalizations;
+    final colors = DashboardColors.of(context);
+    final scheme = context.colorScheme;
+    final badgeLabel = isToday
+        ? '$dayKey · ${l10n.trafficStatsTodayTag}'
+        : dayKey;
+    final summary = dailySummary;
+    final countText = l10n.trafficStatsSamplesCount(sampleCount);
+    final summaryText = summary != null && summary.totalBytes > 0
+        ? '${TrafficFormatter.formatBytes(summary.totalBytes, unitSystem: unitSystem, displayMode: displayMode)} · $countText'
+        : countText;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 2),
+      child: Row(
+        spacing: 8,
+        children: [
+          TonalChip(
+            label: badgeLabel,
+            color: isToday ? scheme.primaryContainer : colors.tone,
+            foregroundColor: isToday
+                ? scheme.onPrimaryContainer
+                : scheme.onSurface,
+          ),
+          Expanded(
+            child: Text(
+              summaryText,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DashboardText.label(context).toTabular,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 String formatElapsedLabel(AppLocalizations l10n, int durationMs) {
   final parts = TrafficFormatter.elapsedDurationParts(durationMs);
   if (parts.lessThanOneMinute) {
@@ -35,6 +119,8 @@ class SnapshotHistoryView extends StatefulWidget {
     required this.timeConfig,
     required this.unitSystem,
     this.displayMode = TrafficDisplayMode.auto,
+    this.dailySummariesByKey = const <String, DailyTrafficSummary>{},
+    this.todayDayKey,
   });
 
   final String subscriptionName;
@@ -44,6 +130,8 @@ class SnapshotHistoryView extends StatefulWidget {
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
   final TrafficDisplayMode displayMode;
+  final Map<String, DailyTrafficSummary> dailySummariesByKey;
+  final String? todayDayKey;
 
   @override
   State<SnapshotHistoryView> createState() => _SnapshotHistoryViewState();
@@ -68,6 +156,7 @@ class _SnapshotHistoryViewState extends State<SnapshotHistoryView> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final ordered = widget.snapshots.reversed.toList(growable: false);
+    final groups = groupSnapshotsByDay(ordered, widget.timeConfig);
 
     return BaseScaffold(
       title:
@@ -75,22 +164,43 @@ class _SnapshotHistoryViewState extends State<SnapshotHistoryView> {
       body: Builder(
         builder: (context) => PrismListView(
           controller: _scrollController,
-          itemCount: ordered.length,
+          itemCount: groups.length,
+          gap: 12,
           padding: context.listInsets.page(
             top: context.contentTopPadding,
             bottom: 24 + context.bottomInset,
           ),
-          itemBuilder: (context, index) {
-            final snapshot = ordered[index];
-            final key = snapshotDeltaLookupKey(snapshot);
-            return SnapshotRowTile(
-              position: ItemPosition.get(index, ordered.length),
-              snapshot: snapshot,
-              delta: widget.deltaBySnapshotKey[key],
-              isBaseline: key == widget.baselineSnapshotKey,
-              timeConfig: widget.timeConfig,
-              unitSystem: widget.unitSystem,
-              displayMode: widget.displayMode,
+          itemBuilder: (context, groupIndex) {
+            final group = groups[groupIndex];
+            final daySnaps = group.snapshots;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                HistoryDayBadgeHeader(
+                  dayKey: group.dayKey,
+                  sampleCount: daySnaps.length,
+                  isToday: group.dayKey == widget.todayDayKey,
+                  dailySummary: widget.dailySummariesByKey[group.dayKey],
+                  unitSystem: widget.unitSystem,
+                  displayMode: widget.displayMode,
+                ),
+                const SizedBox(height: 6),
+                for (var i = 0; i < daySnaps.length; i++)
+                  SnapshotRowTile(
+                    position: ItemPosition.get(i, daySnaps.length),
+                    snapshot: daySnaps[i],
+                    delta:
+                        widget.deltaBySnapshotKey[snapshotDeltaLookupKey(
+                          daySnaps[i],
+                        )],
+                    isBaseline:
+                        snapshotDeltaLookupKey(daySnaps[i]) ==
+                        widget.baselineSnapshotKey,
+                    timeConfig: widget.timeConfig,
+                    unitSystem: widget.unitSystem,
+                    displayMode: widget.displayMode,
+                  ),
+              ],
             );
           },
         ),

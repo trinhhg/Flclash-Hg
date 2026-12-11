@@ -392,5 +392,122 @@ void main() {
         expect(upgradedSubs.single.notifyOnAutoSync, isFalse);
       },
     );
+
+    test(
+      'normalizeSubscriptionUrl, legacy v1 JSON import deduplication by URL, and per-sub clearSyncLogs',
+      () async {
+        expect(
+          normalizeSubscriptionUrl(
+            'HTTPS://Provider.Example.COM:443/api/v1/sub?OwO=AbC123#frag',
+          ),
+          'https://provider.example.com/api/v1/sub?OwO=AbC123',
+        );
+
+        await db.upsertSubscription(
+          const TrackedSubscription(
+            id: 'profile:100',
+            source: TrackedSubscriptionSource.linkedProfile,
+            profileId: 100,
+            name: 'Old Local Name',
+            url: 'https://panel.example.net/api/v1/owo?OwO=CaseToken123',
+            createdAtMs: 1000,
+            updatedAtMs: 1000,
+          ),
+        );
+
+        // Legacy v1 payload (without newer keys such as exactAlarmEnabled)
+        final legacyV1Payload = <String, Object?>{
+          'version': 1,
+          'exportedAtMs': 1796962728121,
+          'settings': <String, Object?>{
+            'autoSyncEnabled': true,
+            'defaultIntervalMinutes': 60,
+            'tzOffsetMinutes': 420,
+            'dayStartMinute': 0,
+            'unitSystem': 'binary1024',
+            'displayMode': 'hybrid',
+            'defaultRetentionDays': 180,
+            'syncLogRetentionHours': 168,
+          },
+          'subscriptions': <Map<String, Object?>>[
+            <String, Object?>{
+              'id': 'profile:999',
+              'source': 'linkedProfile',
+              'profileId': 999,
+              'name': 'Renamed Backup Name',
+              'url': 'https://panel.example.net/api/v1/owo?OwO=CaseToken123',
+              'userAgent': null,
+              'useLocalProxy': false,
+              'enabled': true,
+              'notifyOnAutoSync': true,
+              'intervalMinutes': 60,
+              'tzOffsetMinutesOverride': null,
+              'dayStartMinuteOverride': null,
+              'retentionDays': 180,
+              'createdAtMs': 1796895797523,
+              'updatedAtMs': 1796960596373,
+            },
+          ],
+          'snapshots': <Map<String, Object?>>[
+            <String, Object?>{
+              'id': 1,
+              'subscriptionId': 'profile:999',
+              'requestedAtMs': 1796895797575,
+              'recordedAtMs': 1796895797976,
+              'statDayKey': '2026-12-10',
+              'statHourSlot': 16,
+              'triggerSource': 'manual',
+              'status': 'partial_header',
+              'httpStatus': 200,
+              'rawHeader':
+                  'upload=1046344707988; download=10779762205522; total=21990232555520; expire=',
+              'uploadBytes': 1046344707988,
+              'downloadBytes': 10779762205522,
+              'totalBytes': 21990232555520,
+              'expireEpochSec': null,
+              'errorMessage': 'Partial header: missing=, invalid=expire',
+            },
+          ],
+        };
+
+        final imported = await db.importFromJson(legacyV1Payload);
+        expect(imported, 1);
+        final allSubs = await db.getAllSubscriptions();
+        expect(allSubs.length, 1);
+        expect(allSubs.single.id, 'profile:100');
+        expect(allSubs.single.name, 'Renamed Backup Name');
+        expect(allSubs.single.notifyOnAutoSync, isTrue);
+        final snaps = await db.getSnapshots('profile:100');
+        expect(snaps.length, 1);
+        expect(snaps.single.uploadBytes, 1046344707988);
+
+        await db.insertSyncLogsBatch(<SyncLogEntry>[
+          const SyncLogEntry(
+            id: 'l-a',
+            timestampMs: 1000,
+            eventType: SyncLogEventType.httpSucceeded,
+            level: SyncLogLevel.success,
+            source: 'worker',
+            subscriptionId: 'profile:100',
+            subscriptionName: 'Sub A',
+            message: 'Log for Sub A',
+          ),
+          const SyncLogEntry(
+            id: 'l-b',
+            timestampMs: 2000,
+            eventType: SyncLogEventType.httpSucceeded,
+            level: SyncLogLevel.success,
+            source: 'worker',
+            subscriptionId: 'profile:200',
+            subscriptionName: 'Sub B',
+            message: 'Log for Sub B',
+          ),
+        ]);
+        await db.clearSyncLogs(subscriptionId: 'profile:100');
+        final remaining = await db.getSyncLogs();
+        expect(remaining.map((e) => e.id).toList(), <String>['l-b']);
+        expect((await db.getSnapshots('profile:100')).length, 1);
+      },
+    );
   });
 }

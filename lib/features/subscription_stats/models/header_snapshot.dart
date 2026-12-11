@@ -1,5 +1,6 @@
 enum SnapshotTriggerSource {
   workmanager('workmanager'),
+  alarm('alarm'),
   foreground('foreground'),
   manual('manual'),
   profileUpdate('profile_update');
