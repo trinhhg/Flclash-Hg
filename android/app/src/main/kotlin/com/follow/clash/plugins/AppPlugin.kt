@@ -739,7 +739,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         invokeVpnPrepareCallback(false)
         invokeRequestNotificationCallback(false)
         invokeRequestLocalNetworkCallback(false)
-        invokeRequestInstalledAppsCallback(false)
         installPackageCallback.resolve(PackageInstaller.STATUS_FAILURE_ABORTED)
     }
 

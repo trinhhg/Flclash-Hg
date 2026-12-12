@@ -12,6 +12,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.Calendar
+import java.util.TimeZone
 import java.util.concurrent.atomic.AtomicInteger
 
 class StatsSyncEngineTest {
@@ -555,7 +557,7 @@ class StatsSyncEngineTest {
             },
         )
 
-        assertTrue(outcome.shouldRetryWorkManager)
+        assertEquals(SyncRunOutcome.RETRY, outcome)
         val logs = store.readLogs()
         assertTrue(
             logs.any {
@@ -578,9 +580,11 @@ class StatsSyncEngineTest {
     fun `respects quiet hours and dispatches smart alert and telegram reports including daily summary`() = runTest {
         val store = StatsWorkerStore(tempFolder.root)
         val gib = 1024L * 1024L * 1024L
-        // 2026-12-12 01:30 UTC+7 (18:30 UTC Dec 11) -> inside Quiet Hours 23:00..07:00
-        val tPrev = 1_765_470_000_000L
-        val tQuiet = tPrev + 60 * 60_000L
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(2026, 11, 11, 16, 20, 0) // Dec 11 16:20 UTC == Dec 11 23:20 UTC+7
+        cal.set(Calendar.MILLISECOND, 0)
+        val tPrev = cal.timeInMillis
+        val tQuiet = tPrev + 60 * 60_000L // Dec 12 00:20 UTC+7 (inside 23:00..07:00)
 
         val config = WorkerConfigPayload(
             tzOffsetMinutes = 420,
@@ -603,28 +607,10 @@ class StatsSyncEngineTest {
                     id = "s-quiet",
                     name = "Quiet Sub",
                     intervalMinutes = 15,
-                    lastSuccessAtMs = tPrev,
-                ).copy(
-                    notifyOnAutoSync = true,
-                    lastUploadBytes = 0L,
-                    lastDownloadBytes = 850L * gib,
-                    lastTotalBytes = 1000L * gib,
-                ),
+                ).copy(notifyOnAutoSync = true),
             ),
         )
         store.writeConfig(config)
-        store.upsertSubState(
-            "s-quiet",
-            WorkerSubState(
-                lastSuccessAtMs = tPrev,
-                lastUploadBytes = 0L,
-                lastDownloadBytes = 850L * gib,
-                lastTotalBytes = 1000L * gib,
-                dailyUsageDayKey = "2026-12-11",
-                dailyUsageBytes = 50L * gib,
-            ),
-        )
-        store.updateRuntimeMeta { it.copy(lastDailySummaryDayKey = "2026-12-11") }
 
         val deltaNotifs = mutableListOf<String>()
         val smartAlerts = mutableListOf<SmartAlertEvent>()
@@ -636,11 +622,37 @@ class StatsSyncEngineTest {
             isManual = false,
             triggerSource = "workmanager",
             runAttemptCount = 0,
+            clock = { tPrev },
+            delayFn = { _ -> },
+            fetcher = { _, _ ->
+                okFetch(
+                    atMs = tPrev,
+                    upload = 0L,
+                    download = 850L * gib,
+                    total = 1000L * gib,
+                )
+            },
+            telegramSender = { _, _, text ->
+                telegramMessages.add(text)
+                TelegramSendResult(ok = true, statusCode = 200)
+            },
+            onNotifyDelta = { sub, _, _, _, _, _ -> deltaNotifs.add(sub.name) },
+            onSmartAlert = { _, alert -> smartAlerts.add(alert) },
+        )
+
+        deltaNotifs.clear()
+        smartAlerts.clear()
+        telegramMessages.clear()
+
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
             clock = { tQuiet },
             delayFn = { _ -> },
             fetcher = { _, _ ->
-                // Crosses 90% threshold (critical!) + +60 GiB delta -> suppresses delta notification,
-                // allows critical smart alert, and sends Telegram reports & daily summary on day rollover
                 okFetch(
                     atMs = tQuiet,
                     upload = 0L,
@@ -656,13 +668,12 @@ class StatsSyncEngineTest {
             onSmartAlert = { _, alert -> smartAlerts.add(alert) },
         )
 
-        // Quiet hours blocks normal delta notification, allows critical 90% quota alert
         assertTrue(deltaNotifs.isEmpty())
         assertEquals(1, smartAlerts.size)
         assertEquals(SmartAlertKind.QUOTA_THRESHOLD, smartAlerts.single().kind)
-        // Telegram receives: auto-sync delta, critical smart alert, and daily summary for rolled-over day
         assertEquals(3, telegramMessages.size)
-        assertTrue(telegramMessages.any { it.contains("90%") || it.contains("91.0%") })
+        assertTrue(telegramMessages.any { it.contains("91.0%") })
+        assertTrue(telegramMessages.any { it.contains("2026-12-11") })
         assertEquals(
             "HTTP 401 token=[REDACTED_TOKEN]",
             StatsTelegramSender.sanitizeTelegramError(
