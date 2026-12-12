@@ -2,11 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:fl_clash/models/profile.dart';
 import 'package:fl_clash/plugins/battery.dart';
-import 'package:fl_clash/providers/config.dart';
-import 'package:fl_clash/providers/database.dart';
-import 'package:fl_clash/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/traffic_calculator.dart';
@@ -18,6 +14,7 @@ import '../models/tracked_subscription.dart';
 import '../models/traffic_report.dart';
 import '../parser/subscription_header_parser.dart';
 import '../plugins/stats_scheduler.dart';
+import '../service/stats_auto_backup.dart';
 import '../service/stats_poller.dart';
 import '../storage/stats_database.dart';
 
@@ -33,23 +30,14 @@ final statsCalculatorProvider = Provider<TrafficCalculator>((ref) {
   return const TrafficCalculator();
 });
 
+final statsAutoBackupProvider = Provider<StatsAutoBackupService>((ref) {
+  return StatsAutoBackupService();
+});
+
 final statsPollerProvider = Provider<SubscriptionStatsPoller>((ref) {
   return SubscriptionStatsPoller(
     database: ref.watch(statsDatabaseProvider),
-    userAgentProvider: () {
-      try {
-        return globalState.ua;
-      } catch (_) {
-        return 'FlclashHg/0.9.5';
-      }
-    },
-    localProxyPortProvider: () {
-      try {
-        return ref.read(patchClashConfigProvider).mixedPort;
-      } catch (_) {
-        return null;
-      }
-    },
+    userAgentProvider: () => StatsGlobalSettings.defaultCleanUserAgent,
   );
 });
 
@@ -62,6 +50,8 @@ class SubscriptionStatsState {
     this.selectedSubscriptionId,
     this.snapshotsBySubId = const <String, List<HeaderSnapshot>>{},
     this.reportsBySubId = const <String, TrafficReport>{},
+    this.portfolioSummary,
+    this.autoBackups = const <AutoBackupFileInfo>[],
     this.scheduleStatus = const <String, Object?>{},
     this.syncLogs = const <SyncLogEntry>[],
     this.lastUiRefreshedAtMs,
@@ -76,6 +66,8 @@ class SubscriptionStatsState {
   final String? selectedSubscriptionId;
   final Map<String, List<HeaderSnapshot>> snapshotsBySubId;
   final Map<String, TrafficReport> reportsBySubId;
+  final PortfolioSummary? portfolioSummary;
+  final List<AutoBackupFileInfo> autoBackups;
   final Map<String, Object?> scheduleStatus;
   final List<SyncLogEntry> syncLogs;
   final int? lastUiRefreshedAtMs;
@@ -383,6 +375,8 @@ class SubscriptionStatsState {
     bool clearSelected = false,
     Map<String, List<HeaderSnapshot>>? snapshotsBySubId,
     Map<String, TrafficReport>? reportsBySubId,
+    PortfolioSummary? portfolioSummary,
+    List<AutoBackupFileInfo>? autoBackups,
     Map<String, Object?>? scheduleStatus,
     List<SyncLogEntry>? syncLogs,
     int? lastUiRefreshedAtMs,
@@ -400,6 +394,8 @@ class SubscriptionStatsState {
           : (selectedSubscriptionId ?? this.selectedSubscriptionId),
       snapshotsBySubId: snapshotsBySubId ?? this.snapshotsBySubId,
       reportsBySubId: reportsBySubId ?? this.reportsBySubId,
+      portfolioSummary: portfolioSummary ?? this.portfolioSummary,
+      autoBackups: autoBackups ?? this.autoBackups,
       scheduleStatus: scheduleStatus ?? this.scheduleStatus,
       syncLogs: syncLogs ?? this.syncLogs,
       lastUiRefreshedAtMs: lastUiRefreshedAtMs ?? this.lastUiRefreshedAtMs,
@@ -437,6 +433,8 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
   TrafficCalculator get _calculator => ref.read(statsCalculatorProvider);
 
   SubscriptionStatsPoller get _poller => ref.read(statsPollerProvider);
+
+  StatsAutoBackupService get _autoBackup => ref.read(statsAutoBackupProvider);
 
   void _attachStreams() {
     if (_snapshotEventSub == null && subscriptionStatsScheduler != null) {
@@ -503,6 +501,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         nowMs: nowMs,
         retentionHours: state.settings.syncLogRetentionHours,
       );
+      await _maybeRunDailyAutoBackup(nowMs: nowMs);
     } catch (_) {}
     if (_disposed) {
       return;
@@ -526,10 +525,43 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     if (_disposed) {
       return;
     }
+    try {
+      await _maybeRunDailyAutoBackup(
+        nowMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+      );
+    } catch (_) {}
     if (state.settings.autoSyncEnabled &&
         state.subscriptions.any((sub) => sub.enabled)) {
       unawaited(_catchUpDueSubscriptions());
     }
+  }
+
+  Future<void> _maybeRunDailyAutoBackup({required int nowMs}) async {
+    final settings = await _db.getGlobalSettings();
+    if (!settings.autoBackupEnabled) {
+      return;
+    }
+    final subs = await _db.getAllSubscriptions();
+    if (subs.isEmpty) {
+      return;
+    }
+    final todayKey = settings.timeConfig.dayKeyFor(nowMs);
+    final lastDay = await _db.getLastAutoBackupDayKey();
+    if (lastDay == todayKey) {
+      return;
+    }
+    final jsonString = await exportBackupJson();
+    final info = await _autoBackup.writeDailyBackup(
+      jsonString,
+      dayKey: todayKey,
+      keepCount: settings.autoBackupKeepCount,
+    );
+    await _db.setLastAutoBackupDayKey(todayKey);
+    await _recordFlutterLog(
+      eventType: SyncLogEventType.autoBackupSaved,
+      level: SyncLogLevel.success,
+      message: 'Đã tự động sao lưu dữ liệu ngày $todayKey (${info.name})',
+    );
   }
 
   Future<void> _drainPendingSnapshots() async {
@@ -678,66 +710,10 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     } catch (_) {}
   }
 
-  List<Profile> _readAppProfilesSafely() {
-    try {
-      return ref.read(profilesProvider);
-    } catch (_) {
-      return const <Profile>[];
-    }
-  }
-
-  Future<void> _syncLinkedProfilesWithAppProfiles() async {
-    final appProfiles = _readAppProfilesSafely();
-    if (appProfiles.isEmpty) {
-      return;
-    }
-    final profilesById = <int, Profile>{
-      for (final profile in appProfiles) profile.id: profile,
-    };
-    final profilesByUrl = <String, Profile>{};
-    for (final profile in appProfiles) {
-      final normUrl = normalizeSubscriptionUrl(profile.url);
-      if (normUrl.isNotEmpty) {
-        profilesByUrl.putIfAbsent(normUrl, () => profile);
-      }
-    }
-    final tracked = await _db.getAllSubscriptions();
-    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
-    for (final sub in tracked) {
-      final profile =
-          (sub.profileId != null ? profilesById[sub.profileId!] : null) ??
-          profilesByUrl[normalizeSubscriptionUrl(sub.url)];
-      if (profile == null) {
-        continue;
-      }
-      final nextName = profile.realLabel.trim().isNotEmpty
-          ? profile.realLabel.trim()
-          : sub.name;
-      final nextUrl = profile.url.trim().isNotEmpty
-          ? profile.url.trim()
-          : sub.url;
-      if (sub.profileId != profile.id ||
-          sub.source != TrackedSubscriptionSource.linkedProfile ||
-          nextName != sub.name ||
-          nextUrl != sub.url) {
-        await _db.upsertSubscription(
-          sub.copyWith(
-            source: TrackedSubscriptionSource.linkedProfile,
-            profileId: profile.id,
-            name: nextName,
-            url: nextUrl,
-            updatedAtMs: nowMs,
-          ),
-        );
-      }
-    }
-  }
-
   Future<void> reload() async {
     try {
       await _drainPendingSnapshots();
       await _drainNativeSyncLogs();
-      await _syncLinkedProfilesWithAppProfiles();
       final settings = await _db.getGlobalSettings();
       await _db.pruneSyncLogs(retentionHours: settings.syncLogRetentionHours);
       final subscriptions = await _db.getAllSubscriptions();
@@ -758,6 +734,15 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         );
       }
 
+      final portfolioSummary = _calculator.buildPortfolioSummary(
+        subscriptions: subscriptions,
+        reportsBySubId: reportsBySubId,
+        settings: settings,
+        nowUtcMs: nowMs,
+      );
+      final autoBackups = await _autoBackup.listBackups().catchError(
+        (_) => const <AutoBackupFileInfo>[],
+      );
       final syncLogs = await _db.getSyncLogs();
       final scheduleStatus =
           await subscriptionStatsScheduler?.getScheduleStatus() ??
@@ -781,6 +766,8 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         clearSelected: selectedId == null,
         snapshotsBySubId: snapshotsBySubId,
         reportsBySubId: reportsBySubId,
+        portfolioSummary: portfolioSummary,
+        autoBackups: autoBackups,
         scheduleStatus: scheduleStatus,
         syncLogs: syncLogs,
         lastUiRefreshedAtMs: nowMs,
@@ -815,23 +802,38 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     required String url,
     String? userAgent,
     bool useLocalProxy = false,
+    bool enabled = true,
+    bool notifyOnAutoSync = false,
     int? intervalMinutes,
     int? tzOffsetMinutesOverride,
     int? dayStartMinuteOverride,
+    String? providerName,
+    double? costAmount,
+    String? costCurrency,
+    String? notes,
+    bool telegramEnabled = true,
+    bool smartAlertsEnabled = true,
+    List<int>? quotaAlertThresholdsOverride,
+    double? spikeAlertGbPerHourOverride,
+    bool syncImmediately = true,
   }) async {
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     final trimmedUrl = url.trim();
     final existing = await _db.findSubscriptionByNormalizedUrl(trimmedUrl);
+    final cleanName = name.trim().isNotEmpty
+        ? name.trim()
+        : (Uri.tryParse(trimmedUrl)?.host ?? 'Subscription');
     final sub = existing != null
         ? existing.copyWith(
-            name: name.trim().isNotEmpty ? name.trim() : existing.name,
+            name: cleanName,
             url: trimmedUrl,
             userAgent: userAgent?.trim().isEmpty == true
                 ? null
                 : (userAgent?.trim() ?? existing.userAgent),
             clearUserAgent: userAgent != null && userAgent.trim().isEmpty,
             useLocalProxy: useLocalProxy,
-            enabled: true,
+            enabled: enabled,
+            notifyOnAutoSync: notifyOnAutoSync,
             intervalMinutes: math.max(
               15,
               intervalMinutes ?? existing.intervalMinutes,
@@ -840,18 +842,31 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
                 tzOffsetMinutesOverride ?? existing.tzOffsetMinutesOverride,
             dayStartMinuteOverride:
                 dayStartMinuteOverride ?? existing.dayStartMinuteOverride,
+            providerName: providerName ?? existing.providerName,
+            costAmount: costAmount ?? existing.costAmount,
+            costCurrency: costCurrency ?? existing.costCurrency,
+            notes: notes ?? existing.notes,
+            telegramEnabled: telegramEnabled,
+            smartAlertsEnabled: smartAlertsEnabled,
+            quotaAlertThresholdsOverride:
+                quotaAlertThresholdsOverride ??
+                existing.quotaAlertThresholdsOverride,
+            spikeAlertGbPerHourOverride:
+                spikeAlertGbPerHourOverride ??
+                existing.spikeAlertGbPerHourOverride,
             updatedAtMs: nowMs,
           )
         : TrackedSubscription(
             id: 'url:${DateTime.now().microsecondsSinceEpoch}',
             source: TrackedSubscriptionSource.standaloneUrl,
-            name: name.trim(),
+            name: cleanName,
             url: trimmedUrl,
             userAgent: userAgent?.trim().isEmpty == true
                 ? null
                 : userAgent?.trim(),
             useLocalProxy: useLocalProxy,
-            enabled: true,
+            enabled: enabled,
+            notifyOnAutoSync: notifyOnAutoSync,
             intervalMinutes: math.max(
               15,
               intervalMinutes ?? state.settings.defaultIntervalMinutes,
@@ -861,6 +876,18 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             retentionDays: state.settings.defaultRetentionDays,
             createdAtMs: nowMs,
             updatedAtMs: nowMs,
+            providerName: providerName?.trim().isEmpty == true
+                ? null
+                : providerName?.trim(),
+            costAmount: costAmount,
+            costCurrency: costCurrency?.trim().isEmpty == true
+                ? null
+                : costCurrency?.trim(),
+            notes: notes?.trim().isEmpty == true ? null : notes?.trim(),
+            telegramEnabled: telegramEnabled,
+            smartAlertsEnabled: smartAlertsEnabled,
+            quotaAlertThresholdsOverride: quotaAlertThresholdsOverride,
+            spikeAlertGbPerHourOverride: spikeAlertGbPerHourOverride,
           );
     await _db.upsertSubscription(sub);
     if (_disposed) {
@@ -869,114 +896,71 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     state = state.copyWith(selectedSubscriptionId: sub.id);
     await reload();
     await _syncScheduler(reason: 'sub_added');
-    await syncNow(subscriptionId: sub.id);
+    if (syncImmediately) {
+      await syncNow(subscriptionId: sub.id);
+    }
     return sub;
   }
 
-  Future<TrackedSubscription> linkProfile(
-    Profile profile, {
-    int? intervalMinutes,
-    bool useLocalProxy = false,
-  }) async {
-    final linked = await linkProfiles(
-      <Profile>[profile],
-      intervalMinutes: intervalMinutes,
-      useLocalProxy: useLocalProxy,
-    );
-    return linked.first;
-  }
-
-  Future<List<TrackedSubscription>> linkProfiles(
-    List<Profile> profiles, {
-    int? intervalMinutes,
-    bool useLocalProxy = false,
-  }) async {
-    if (profiles.isEmpty) {
-      return const <TrackedSubscription>[];
+  Future<({int addedCount, int skippedCount})> addSubscriptionsBatch(
+    List<({String name, String url})> entries,
+  ) async {
+    if (entries.isEmpty) {
+      return (addedCount: 0, skippedCount: 0);
     }
-    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     final existingSubs = await _db.getAllSubscriptions();
-    final existingByProfileId = <int, TrackedSubscription>{
+    final existingUrls = <String>{
       for (final sub in existingSubs)
-        if (sub.profileId != null) sub.profileId!: sub,
+        if (normalizeSubscriptionUrl(sub.url).isNotEmpty)
+          normalizeSubscriptionUrl(sub.url),
     };
-    final existingByUrl = <String, TrackedSubscription>{};
-    for (final sub in existingSubs) {
-      final normUrl = normalizeSubscriptionUrl(sub.url);
-      if (normUrl.isNotEmpty) {
-        existingByUrl.putIfAbsent(normUrl, () => sub);
-      }
-    }
-
-    final seenBatchUrls = <String>{};
-    final added = <TrackedSubscription>[];
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     final newlyCreated = <TrackedSubscription>[];
-    for (final profile in profiles) {
-      final trimmedUrl = profile.url.trim();
-      final normUrl = normalizeSubscriptionUrl(trimmedUrl);
-      if (normUrl.isNotEmpty && !seenBatchUrls.add(normUrl)) {
-        continue;
-      }
-      final existing =
-          existingByProfileId[profile.id] ??
-          (normUrl.isNotEmpty ? existingByUrl[normUrl] : null);
-      if (existing != null) {
-        final rebound = existing.copyWith(
-          source: TrackedSubscriptionSource.linkedProfile,
-          profileId: profile.id,
-          name: profile.realLabel.trim().isNotEmpty
-              ? profile.realLabel.trim()
-              : existing.name,
-          url: trimmedUrl.isNotEmpty ? trimmedUrl : existing.url,
-          enabled: true,
-          updatedAtMs: nowMs,
-        );
-        await _db.upsertSubscription(rebound);
-        added.add(rebound);
-        if (normUrl.isNotEmpty) {
-          existingByUrl[normUrl] = rebound;
-        }
-        existingByProfileId[profile.id] = rebound;
-        continue;
-      }
+    var skipped = 0;
 
-      final id = 'profile:${profile.id}';
+    for (var i = 0; i < entries.length; i++) {
+      final entry = entries[i];
+      final rawUrl = entry.url.trim();
+      final uri = Uri.tryParse(rawUrl);
+      if (rawUrl.isEmpty ||
+          uri == null ||
+          !(uri.isScheme('http') || uri.isScheme('https')) ||
+          uri.host.isEmpty) {
+        skipped++;
+        continue;
+      }
+      final norm = normalizeSubscriptionUrl(rawUrl);
+      if (norm.isNotEmpty && !existingUrls.add(norm)) {
+        skipped++;
+        continue;
+      }
+      final cleanName = entry.name.trim().isNotEmpty
+          ? entry.name.trim()
+          : uri.host;
       final sub = TrackedSubscription(
-        id: id,
-        source: TrackedSubscriptionSource.linkedProfile,
-        profileId: profile.id,
-        name: profile.realLabel,
-        url: trimmedUrl,
-        useLocalProxy: useLocalProxy,
+        id: 'url:${DateTime.now().microsecondsSinceEpoch}_$i',
+        source: TrackedSubscriptionSource.standaloneUrl,
+        name: cleanName,
+        url: rawUrl,
         enabled: true,
-        intervalMinutes: math.max(
-          15,
-          intervalMinutes ?? state.settings.defaultIntervalMinutes,
-        ),
+        intervalMinutes: math.max(15, state.settings.defaultIntervalMinutes),
         retentionDays: state.settings.defaultRetentionDays,
-        createdAtMs: nowMs,
-        updatedAtMs: nowMs,
+        createdAtMs: nowMs + i,
+        updatedAtMs: nowMs + i,
       );
       await _db.upsertSubscription(sub);
-      added.add(sub);
       newlyCreated.add(sub);
-      if (normUrl.isNotEmpty) {
-        existingByUrl[normUrl] = sub;
+    }
+
+    if (newlyCreated.isNotEmpty && !_disposed) {
+      state = state.copyWith(selectedSubscriptionId: newlyCreated.first.id);
+      await reload();
+      await _syncScheduler(reason: 'batch_added');
+      for (final sub in newlyCreated) {
+        await syncNow(subscriptionId: sub.id);
       }
-      existingByProfileId[profile.id] = sub;
     }
-    if (added.isEmpty || _disposed) {
-      return added;
-    }
-    state = state.copyWith(selectedSubscriptionId: added.first.id);
-    await reload();
-    await _syncScheduler(
-      reason: added.length > 1 ? 'profiles_linked' : 'profile_linked',
-    );
-    for (final sub in newlyCreated) {
-      await syncNow(subscriptionId: sub.id);
-    }
-    return added;
+    return (addedCount: newlyCreated.length, skippedCount: skipped);
   }
 
   Future<void> updateSubscription(TrackedSubscription updated) async {
@@ -1103,6 +1087,20 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     return buffer.toString();
   }
 
+  String buildQuickReportText() {
+    final summary =
+        state.portfolioSummary ??
+        _calculator.buildPortfolioSummary(
+          subscriptions: state.subscriptions,
+          reportsBySubId: state.reportsBySubId,
+          settings: state.settings,
+        );
+    return _calculator.formatQuickPortfolioReport(
+      summary: summary,
+      settings: state.settings,
+    );
+  }
+
   Future<HeaderSnapshot?> syncNow({String? subscriptionId}) async {
     if (_disposed) {
       return null;
@@ -1110,7 +1108,6 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     state = state.copyWith(isSyncing: true, clearError: true);
     HeaderSnapshot? latest;
     try {
-      await _syncLinkedProfilesWithAppProfiles();
       if (subscriptionId != null) {
         final target = await _db.getSubscription(subscriptionId);
         if (target != null) {
@@ -1174,79 +1171,34 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       throw const FormatException('Invalid backup JSON');
     }
     final count = await _db.importFromJson(Map<String, Object?>.from(decoded));
-    await _restoreProfilesFromStats();
     await _syncScheduler(reason: 'backup_imported');
     await reload();
     return count;
   }
 
-  Future<void> _restoreProfilesFromStats() async {
-    final trackedSubs = await _db.getAllSubscriptions();
-    if (trackedSubs.isEmpty) {
-      return;
-    }
-    final existingProfiles = _readAppProfilesSafely();
-    final profilesByUrl = <String, Profile>{};
-    final takenIds = <int>{};
-    for (final profile in existingProfiles) {
-      takenIds.add(profile.id);
-      final normUrl = normalizeSubscriptionUrl(profile.url);
-      if (normUrl.isNotEmpty) {
-        profilesByUrl.putIfAbsent(normUrl, () => profile);
-      }
-    }
-
+  Future<AutoBackupFileInfo> runAutoBackupNow() async {
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
-    for (final sub in trackedSubs) {
-      final rawUrl = sub.url.trim();
-      if (rawUrl.isEmpty) {
-        continue;
-      }
-      final normUrl = normalizeSubscriptionUrl(rawUrl);
-      var matched = profilesByUrl[normUrl];
-      if (matched == null) {
-        try {
-          final latestValid = await _db.getLatestValidSnapshot(sub.id);
-          final base = Profile.normal(label: sub.name, url: rawUrl);
-          final preferredId =
-              sub.profileId != null && !takenIds.contains(sub.profileId!)
-              ? sub.profileId!
-              : base.id;
-          final restored = base.copyWith(
-            id: preferredId,
-            lastUpdateDate: latestValid == null
-                ? null
-                : DateTime.fromMillisecondsSinceEpoch(latestValid.recordedAtMs),
-            subscriptionInfo: latestValid == null
-                ? null
-                : SubscriptionInfo(
-                    upload: latestValid.uploadBytes ?? 0,
-                    download: latestValid.downloadBytes ?? 0,
-                    total: latestValid.totalBytes ?? 0,
-                    expire: latestValid.expireEpochSec ?? 0,
-                  ),
-          );
-          ref.read(profilesProvider.notifier).put(restored);
-          matched = restored;
-          takenIds.add(restored.id);
-          if (normUrl.isNotEmpty) {
-            profilesByUrl[normUrl] = restored;
-          }
-        } catch (_) {}
-      }
+    final settings = await _db.getGlobalSettings();
+    final todayKey = settings.timeConfig.dayKeyFor(nowMs);
+    final jsonString = await exportBackupJson();
+    final info = await _autoBackup.writeDailyBackup(
+      jsonString,
+      dayKey: todayKey,
+      keepCount: settings.autoBackupKeepCount,
+    );
+    await _db.setLastAutoBackupDayKey(todayKey);
+    await _recordFlutterLog(
+      eventType: SyncLogEventType.autoBackupSaved,
+      level: SyncLogLevel.success,
+      message: 'Đã lưu bản sao lưu thủ công (${info.name})',
+    );
+    await reload();
+    return info;
+  }
 
-      if (matched != null &&
-          (sub.profileId != matched.id ||
-              sub.source != TrackedSubscriptionSource.linkedProfile)) {
-        await _db.upsertSubscription(
-          sub.copyWith(
-            source: TrackedSubscriptionSource.linkedProfile,
-            profileId: matched.id,
-            updatedAtMs: nowMs,
-          ),
-        );
-      }
-    }
+  Future<int> importAutoBackupFile(String path) async {
+    final raw = await _autoBackup.readBackup(path);
+    return importBackupJson(raw.trim());
   }
 
   Future<void> requestIgnoreBatteryOptimizations() async {
@@ -1272,6 +1224,17 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         const <String, Object?>{'sent': false, 'status': 'skipped'};
   }
 
+  Future<Map<String, Object?>> sendTestTelegram({
+    required String botToken,
+    required String chatId,
+  }) async {
+    final result = await subscriptionStatsScheduler?.sendTestTelegram(
+      botToken: botToken,
+      chatId: chatId,
+    );
+    return result ?? const <String, Object?>{'ok': false, 'error': 'failed'};
+  }
+
   Future<void> _syncScheduler({
     StatsGlobalSettings? overrideSettings,
     String reason = 'flutter_sync',
@@ -1289,14 +1252,6 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         minInterval = sub.intervalMinutes;
       }
     }
-    String? ua;
-    int? proxyPort;
-    try {
-      ua = globalState.ua;
-    } catch (_) {}
-    try {
-      proxyPort = ref.read(patchClashConfigProvider).mixedPort;
-    } catch (_) {}
 
     final latestAttempts = <String, int>{};
     final latestSuccesses = <String, int>{};
@@ -1330,8 +1285,28 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       'syncLogRetentionHours': settings.syncLogRetentionHours,
       'unitSystem': settings.unitSystem.storageValue,
       'displayMode': settings.displayMode.storageValue,
-      'defaultUserAgent': ua,
-      'localProxyPort': proxyPort,
+      'defaultUserAgent': settings.defaultUserAgent,
+      'localProxyPort': null,
+      'retry403WithFallbackUa': settings.retry403WithFallbackUa,
+      'interRequestDelayMs': settings.interRequestDelayMs,
+      'smartAlertsEnabled': settings.smartAlertsEnabled,
+      'quotaAlertEnabled': settings.quotaAlertEnabled,
+      'quotaAlertThresholds': settings.quotaAlertThresholds,
+      'expiryAlertEnabled': settings.expiryAlertEnabled,
+      'expiryAlertDays': settings.expiryAlertDays,
+      'spikeAlertEnabled': settings.spikeAlertEnabled,
+      'spikeAlertGbPerHour': settings.spikeAlertGbPerHour,
+      'revokedAlertEnabled': settings.revokedAlertEnabled,
+      'quietHoursEnabled': settings.quietHoursEnabled,
+      'quietHoursStartMinute': settings.quietHoursStartMinute,
+      'quietHoursEndMinute': settings.quietHoursEndMinute,
+      'quietHoursAllowCritical': settings.quietHoursAllowCritical,
+      'telegramEnabled': settings.telegramEnabled,
+      'telegramBotToken': settings.telegramBotToken,
+      'telegramChatId': settings.telegramChatId,
+      'telegramOnAutoSync': settings.telegramOnAutoSync,
+      'telegramOnSmartAlert': settings.telegramOnSmartAlert,
+      'telegramDailySummaryEnabled': settings.telegramDailySummaryEnabled,
       'subscriptions': <Map<String, Object?>>[
         for (final sub in enabledSubs)
           <String, Object?>{
@@ -1342,6 +1317,10 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             'useLocalProxy': sub.useLocalProxy,
             'enabled': sub.enabled,
             'notifyOnAutoSync': sub.notifyOnAutoSync,
+            'telegramEnabled': sub.telegramEnabled,
+            'smartAlertsEnabled': sub.smartAlertsEnabled,
+            'quotaAlertThresholdsOverride': sub.quotaAlertThresholdsOverride,
+            'spikeAlertGbPerHourOverride': sub.spikeAlertGbPerHourOverride,
             'intervalMinutes': sub.intervalMinutes,
             'tzOffsetMinutesOverride': sub.tzOffsetMinutesOverride,
             'dayStartMinuteOverride': sub.dayStartMinuteOverride,

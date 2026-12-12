@@ -18,31 +18,79 @@ data class HeaderFetchResult(
     val parsedHeader: ParsedHeaderResult?,
     val errorMessage: String?,
     val isTransientFailure: Boolean,
+    val wafDetected: Boolean = false,
+    val usedFallbackUa: Boolean = false,
+    val effectiveUa: String = "",
+    val serverHeader: String? = null,
 )
 
 object StatsHttpFetcher {
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 15_000
     private const val MAX_REDIRECTS = 5
-    private const val DEFAULT_USER_AGENT = "FlClash/0.9.5 clash-verge"
+    const val DEFAULT_USER_AGENT = "clash-verge/v2.0.0"
+    const val FALLBACK_USER_AGENT_META = "ClashMeta/1.19.0"
+    private const val FALLBACK_RETRY_DELAY_MS = 1_200L
+
+    fun fallbackUserAgentFor(primaryUa: String): String {
+        val lower = primaryUa.lowercase()
+        return if (lower.contains("verge") || lower.contains("flclash")) {
+            FALLBACK_USER_AGENT_META
+        } else {
+            DEFAULT_USER_AGENT
+        }
+    }
 
     fun fetchHeader(
         rawUrl: String,
         userAgent: String?,
         useLocalProxy: Boolean,
         localProxyPort: Int?,
+        retry403WithFallbackUa: Boolean = true,
+        sleepFn: (Long) -> Unit = { ms -> Thread.sleep(ms) },
     ): HeaderFetchResult {
         val requestedAtMs = System.currentTimeMillis()
         val effectiveUa = userAgent?.takeIf { it.isNotBlank() } ?: DEFAULT_USER_AGENT
 
+        val firstResult = fetchWithOptionalProxy(
+            rawUrl = rawUrl,
+            ua = effectiveUa,
+            useLocalProxy = useLocalProxy,
+            localProxyPort = localProxyPort,
+            requestedAtMs = requestedAtMs,
+        )
+        if (firstResult.httpStatus == 403 && retry403WithFallbackUa) {
+            val fallbackUa = fallbackUserAgentFor(effectiveUa)
+            if (fallbackUa != effectiveUa) {
+                runCatching { sleepFn(FALLBACK_RETRY_DELAY_MS) }
+                val retried = fetchWithOptionalProxy(
+                    rawUrl = rawUrl,
+                    ua = fallbackUa,
+                    useLocalProxy = useLocalProxy,
+                    localProxyPort = localProxyPort,
+                    requestedAtMs = System.currentTimeMillis(),
+                )
+                return retried.copy(usedFallbackUa = true)
+            }
+        }
+        return firstResult
+    }
+
+    private fun fetchWithOptionalProxy(
+        rawUrl: String,
+        ua: String,
+        useLocalProxy: Boolean,
+        localProxyPort: Int?,
+        requestedAtMs: Long,
+    ): HeaderFetchResult {
         if (useLocalProxy && localProxyPort != null && localProxyPort > 0) {
             val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", localProxyPort))
-            val proxied = attemptRequest(rawUrl, effectiveUa, proxy, requestedAtMs)
+            val proxied = attemptRequest(rawUrl, ua, proxy, requestedAtMs)
             if (proxied.status != "network_error" && proxied.status != "timeout") {
                 return proxied
             }
         }
-        return attemptRequest(rawUrl, effectiveUa, Proxy.NO_PROXY, requestedAtMs)
+        return attemptRequest(rawUrl, ua, Proxy.NO_PROXY, requestedAtMs)
     }
 
     private fun attemptRequest(
@@ -67,8 +115,7 @@ object StatsHttpFetcher {
                     useCaches = false
                     setRequestProperty("User-Agent", userAgent)
                     setRequestProperty("Accept", "*/*")
-                    setRequestProperty("Cache-Control", "no-cache, no-store")
-                    setRequestProperty("Pragma", "no-cache")
+                    setRequestProperty("Accept-Encoding", "gzip")
                     setRequestProperty("Connection", "close")
                     if (authHeader != null) {
                         setRequestProperty("Authorization", authHeader)
@@ -91,19 +138,34 @@ object StatsHttpFetcher {
                     }
 
                     val recordedAtMs = System.currentTimeMillis()
+                    val serverHeader = findHeaderIgnoreCase(conn, "server")
+                    val wafDetected = detectWaf(conn, serverHeader)
+
                     if (code !in 200..299) {
+                        val isTransient = code >= 500 ||
+                            code == 429 ||
+                            code == 408 ||
+                            (code == 403 && wafDetected)
                         return HeaderFetchResult(
                             requestedAtMs = requestedAtMs,
                             recordedAtMs = recordedAtMs,
                             status = "http_error",
                             httpStatus = code,
                             parsedHeader = null,
-                            errorMessage = "HTTP $code",
-                            isTransientFailure = code >= 500 || code == 429 || code == 408,
+                            errorMessage = if (code == 403 && wafDetected) {
+                                "HTTP 403 (WAF/Cloudflare)"
+                            } else {
+                                "HTTP $code"
+                            },
+                            isTransientFailure = isTransient,
+                            wafDetected = wafDetected,
+                            usedFallbackUa = false,
+                            effectiveUa = userAgent,
+                            serverHeader = serverHeader,
                         )
                     }
 
-                    val rawHeader = findUserInfoHeader(conn)
+                    val rawHeader = findHeaderIgnoreCase(conn, "subscription-userinfo")
                     val parsed = StatsHeaderParser.parse(rawHeader)
                     val errorMsg = when (parsed.status) {
                         "missing_header" -> "Missing subscription-userinfo header"
@@ -119,6 +181,10 @@ object StatsHttpFetcher {
                         parsedHeader = parsed,
                         errorMessage = errorMsg,
                         isTransientFailure = false,
+                        wafDetected = wafDetected,
+                        usedFallbackUa = false,
+                        effectiveUa = userAgent,
+                        serverHeader = serverHeader,
                     )
                 } finally {
                     conn.disconnect()
@@ -136,6 +202,7 @@ object StatsHttpFetcher {
                     secretUrl = rawUrl,
                 ),
                 isTransientFailure = true,
+                effectiveUa = userAgent,
             )
         } catch (e: IOException) {
             return HeaderFetchResult(
@@ -149,6 +216,7 @@ object StatsHttpFetcher {
                     secretUrl = rawUrl,
                 ),
                 isTransientFailure = true,
+                effectiveUa = userAgent,
             )
         } catch (e: Exception) {
             return HeaderFetchResult(
@@ -162,14 +230,23 @@ object StatsHttpFetcher {
                     secretUrl = rawUrl,
                 ),
                 isTransientFailure = false,
+                effectiveUa = userAgent,
             )
         }
     }
 
-    private fun findUserInfoHeader(conn: HttpURLConnection): String? {
-        conn.getHeaderField("subscription-userinfo")?.let { return it }
+    private fun detectWaf(conn: HttpURLConnection, serverHeader: String?): Boolean {
+        if (!findHeaderIgnoreCase(conn, "cf-ray").isNullOrBlank()) return true
+        if (!findHeaderIgnoreCase(conn, "cf-mitigated").isNullOrBlank()) return true
+        if (!findHeaderIgnoreCase(conn, "x-waf-event-info").isNullOrBlank()) return true
+        val server = serverHeader?.lowercase().orEmpty()
+        return server.contains("cloudflare") || server.contains("waf") || server.contains("ddos")
+    }
+
+    private fun findHeaderIgnoreCase(conn: HttpURLConnection, targetName: String): String? {
+        conn.getHeaderField(targetName)?.let { return it }
         for ((key, values) in conn.headerFields) {
-            if (key != null && key.equals("subscription-userinfo", ignoreCase = true)) {
+            if (key != null && key.equals(targetName, ignoreCase = true)) {
                 return values?.firstOrNull()
             }
         }

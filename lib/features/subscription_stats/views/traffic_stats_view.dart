@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
@@ -18,7 +19,6 @@ import '../providers/stats_providers.dart';
 import '../widgets/period_summary_card.dart';
 import '../widgets/sync_diagnostics_cards.dart';
 import 'snapshot_history_view.dart';
-import 'stats_settings_sheet.dart';
 import 'subscription_editor_sheet.dart';
 
 class TrafficStatsView extends ConsumerWidget {
@@ -34,11 +34,8 @@ class TrafficStatsView extends ConsumerWidget {
     );
   }
 
-  Future<void> _openSettings(BuildContext context) async {
-    await showNestedSheet<void>(
-      context,
-      builder: (_) => const StatsSettingsSheet(),
-    );
+  void _goToSettings(WidgetRef ref) {
+    ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
   }
 
   Future<void> _syncSelected(
@@ -106,7 +103,7 @@ class TrafficStatsView extends ConsumerWidget {
       isLoading: state.isLoading,
       title: appLocalizations.trafficStats,
       iconActions: [
-        if (selected != null)
+        if (selected != null) ...[
           IconButtonData(
             glyph: AppGlyphs.sync,
             tooltip: appLocalizations.trafficStatsSyncNow,
@@ -115,25 +112,18 @@ class TrafficStatsView extends ConsumerWidget {
                 ? null
                 : () => unawaited(_syncSelected(context, ref, selected.id)),
           ),
-        if (state.subscriptions.isNotEmpty)
           IconButtonData(
             glyph: AppGlyphs.dragHandle,
             tooltip: appLocalizations.trafficStatsSelectSub,
             onPressed: () =>
                 unawaited(showSubscriptionPickerSheet(context, ref)),
           ),
-      ],
-      menuItems: [
-        PopupMenuItem(
-          glyph: AppGlyphs.link,
-          label: appLocalizations.trafficStatsLinkProfile,
-          onPressed: () => unawaited(showLinkProfileDialog(context, ref)),
-        ),
-        PopupMenuItem(
-          glyph: AppGlyphs.settings,
-          label: appLocalizations.trafficStatsSettings,
-          onPressed: () => unawaited(_openSettings(context)),
-        ),
+          IconButtonData(
+            glyph: AppGlyphs.edit,
+            tooltip: appLocalizations.edit,
+            onPressed: () => unawaited(_openEdit(context, selected)),
+          ),
+        ],
       ],
       body: NullStatusSwitcher(
         isLoading: state.isLoading,
@@ -141,11 +131,11 @@ class TrafficStatsView extends ConsumerWidget {
         nullStatus: NullStatus(
           illustration: NullStatusIllustration.data,
           label: appLocalizations.trafficStatsEmptyTitle,
-          description: appLocalizations.trafficStatsEmptyDesc,
+          description: appLocalizations.trafficStatsPortfolioEmptyDesc,
           action: TonalButton(
-            glyph: AppGlyphs.link,
-            label: appLocalizations.trafficStatsLinkProfile,
-            onPressed: () => unawaited(showLinkProfileDialog(context, ref)),
+            glyph: AppGlyphs.addCircle,
+            label: appLocalizations.trafficStatsCreateSubscription,
+            onPressed: () => unawaited(showCreateSubscriptionSheet(context)),
           ),
         ),
         child: selected == null || report == null
@@ -157,14 +147,14 @@ class TrafficStatsView extends ConsumerWidget {
                 snapshots: state.selectedSnapshots,
                 onEditSubscription: () =>
                     unawaited(_openEdit(context, selected)),
-                onOpenSettings: () => unawaited(_openSettings(context)),
+                onOpenSettings: () => _goToSettings(ref),
               ),
       ),
     );
   }
 }
 
-class _TrafficStatsBody extends StatelessWidget {
+class _TrafficStatsBody extends ConsumerWidget {
   const _TrafficStatsBody({
     required this.state,
     required this.subscription,
@@ -199,15 +189,31 @@ class _TrafficStatsBody extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
+    final calculator = ref.read(statsCalculatorProvider);
     final spacing = cardSpacingOf(context, ViewMode.mobile);
+    final settings = state.settings;
     final timeConfig = report.timeConfig;
     final unitSystem = report.unitSystem;
-    final displayMode = state.settings.displayMode;
+    final displayMode = settings.displayMode;
     final deltaByKey = _buildDeltaLookup();
     final baselineKey = _findBaselineKey();
     final recentSnapshots = snapshots.reversed.take(5).toList(growable: false);
+
+    final forecast = settings.showPortfolioForecast
+        ? calculator.computeForecast(
+            report: report,
+            windowDays: settings.forecastWindowDays,
+          )
+        : null;
+    final costEstimate = settings.showCostInfo
+        ? calculator.computeCostEstimate(
+            subscription: subscription,
+            report: report,
+            defaultCurrency: settings.defaultCurrency,
+          )
+        : null;
 
     final sections = <Widget>[
       if (state.lastError != null)
@@ -223,6 +229,8 @@ class _TrafficStatsBody extends StatelessWidget {
           timeConfig: timeConfig,
           unitSystem: unitSystem,
           displayMode: displayMode,
+          forecast: forecast,
+          costEstimate: costEstimate,
           onEdit: onEditSubscription,
           onTapTimezone: onOpenSettings,
         ),
@@ -252,6 +260,7 @@ class _TrafficStatsBody extends StatelessWidget {
           report: report,
           unitSystem: unitSystem,
           displayMode: displayMode,
+          showMiniChart: settings.showMiniBarChart,
         ),
       ),
       if (recentSnapshots.isNotEmpty)
@@ -366,6 +375,8 @@ class _SubscriptionOverviewCard extends StatelessWidget {
     required this.timeConfig,
     required this.unitSystem,
     required this.displayMode,
+    required this.forecast,
+    required this.costEstimate,
     required this.onEdit,
     required this.onTapTimezone,
   });
@@ -375,6 +386,8 @@ class _SubscriptionOverviewCard extends StatelessWidget {
   final StatsTimeConfig timeConfig;
   final TrafficUnitSystem unitSystem;
   final TrafficDisplayMode displayMode;
+  final ForecastEstimate? forecast;
+  final CostEstimate? costEstimate;
   final VoidCallback onEdit;
   final VoidCallback onTapTimezone;
 
@@ -473,11 +486,27 @@ class _SubscriptionOverviewCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  subscription.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.headline.of(context, emphasized: true),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      subscription.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.headline.of(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                    if (subscription.providerName != null &&
+                        subscription.providerName!.isNotEmpty)
+                      Text(
+                        subscription.providerName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DashboardText.label(context),
+                      ),
+                  ],
                 ),
               ),
               IconButton(
@@ -511,10 +540,34 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                 color: colors.tone,
                 foregroundColor: scheme.onSurfaceVariant,
               ),
+              if (forecast != null)
+                TonalChip(
+                  label: forecast!.estimatedDaysRemaining != null
+                      ? appLocalizations.trafficStatsDaysRemaining(
+                          forecast!.estimatedDaysRemaining!.toStringAsFixed(0),
+                        )
+                      : appLocalizations.trafficStatsForecastStable,
+                  color: forecast!.runsOutBeforeExpiry
+                      ? scheme.errorContainer
+                      : colors.tone,
+                  foregroundColor: forecast!.runsOutBeforeExpiry
+                      ? scheme.onErrorContainer
+                      : scheme.primary,
+                ),
             ],
           ),
           const SizedBox(height: 8),
           Text(lastUpdateLabel, style: DashboardText.label(context)),
+          if (subscription.notes != null &&
+              subscription.notes!.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              subscription.notes!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DashboardText.label(context),
+            ),
+          ],
           if (health.hasRecentError) ...[
             const SizedBox(height: 10),
             Container(
@@ -621,6 +674,15 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                         '${_formatExpireDate(context, latestValid)}',
                         style: DashboardText.label(context),
                       ),
+                      if (costEstimate != null)
+                        Text(
+                          '${appLocalizations.trafficStatsCostPerTb('${costEstimate!.costPerTb.toStringAsFixed(0)} ${costEstimate!.currency}')} · '
+                          '${appLocalizations.trafficStatsCostToday('${costEstimate!.todayCost >= 100 ? costEstimate!.todayCost.toStringAsFixed(0) : costEstimate!.todayCost.toStringAsFixed(2)} ${costEstimate!.currency}')}',
+                          style: DashboardText.label(
+                            context,
+                            color: scheme.primary,
+                          ),
+                        ),
                     ],
                   ),
                 ),

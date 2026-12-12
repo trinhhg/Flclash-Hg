@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 
 import '../models/stats_time_config.dart';
 import '../models/traffic_report.dart';
+import 'seven_day_mini_chart.dart';
 
 enum _ReportPeriod { daily, weekly, monthly }
 
@@ -18,11 +19,13 @@ class PeriodSummaryCard extends StatefulWidget {
     required this.report,
     required this.unitSystem,
     this.displayMode = TrafficDisplayMode.auto,
+    this.showMiniChart = true,
   });
 
   final TrafficReport report;
   final TrafficUnitSystem unitSystem;
   final TrafficDisplayMode displayMode;
+  final bool showMiniChart;
 
   @override
   State<PeriodSummaryCard> createState() => _PeriodSummaryCardState();
@@ -148,6 +151,16 @@ class _PeriodSummaryCardState extends State<PeriodSummaryCard> {
               });
             },
           ),
+          if (widget.showMiniChart &&
+              _period == _ReportPeriod.daily &&
+              widget.report.dailySummaries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SevenDayMiniChart(
+              dailySummaries: widget.report.dailySummaries,
+              unitSystem: widget.unitSystem,
+              displayMode: widget.displayMode,
+            ),
+          ],
           const SizedBox(height: 12),
           for (var i = 0; i < math.min(rows.length, 10); i++) ...[
             if (i > 0) const SizedBox(height: 8),

@@ -4788,4 +4788,252 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get trafficStatsTodayTag => 'Today';
+
+  @override
+  String get trafficStatsPortfolioTitle => 'Overview';
+
+  @override
+  String get trafficStatsSourcesSettingsTab => 'Sources & Settings';
+
+  @override
+  String get trafficStatsSyncAll => 'Sync all';
+
+  @override
+  String get trafficStatsQuickReportCopy => 'Copy quick report';
+
+  @override
+  String get trafficStatsQuickReportCopied => 'Quick summary report copied';
+
+  @override
+  String get trafficStatsPortfolioTodayBurn => 'Total burned today';
+
+  @override
+  String trafficStatsPortfolioSourcesActive(int active, int total) {
+    return '$active/$total active';
+  }
+
+  @override
+  String trafficStatsPortfolioAlertCount(int count) {
+    return '$count alerts';
+  }
+
+  @override
+  String get trafficStatsSortUrgency => 'Urgent';
+
+  @override
+  String get trafficStatsSortRemaining => 'Days left';
+
+  @override
+  String get trafficStatsSortToday => 'Today';
+
+  @override
+  String get trafficStatsSortName => 'Name';
+
+  @override
+  String trafficStatsDaysRemaining(String days) {
+    return '~${days}d left';
+  }
+
+  @override
+  String get trafficStatsDaysRemainingRunout => 'Runs out before expiry';
+
+  @override
+  String get trafficStatsForecastStable => 'Low usage';
+
+  @override
+  String trafficStatsCostPerTb(String cost) {
+    return '$cost/TB';
+  }
+
+  @override
+  String trafficStatsCostToday(String cost) {
+    return 'Today: $cost';
+  }
+
+  @override
+  String get trafficStatsPortfolioEmptyDesc =>
+      'Add origin subscription URLs or import an existing JSON backup to start tracking reseller traffic.';
+
+  @override
+  String get trafficStatsSevenDayChart => 'Last 7 days';
+
+  @override
+  String get trafficStatsShowMiniChart => 'Show 7-day mini bar chart';
+
+  @override
+  String get trafficStatsSourcesSection => 'Tracked sources';
+
+  @override
+  String get trafficStatsAddBatchUrls => 'Batch add URLs';
+
+  @override
+  String get trafficStatsAddBatchHint => 'One item per line: URL or Name | URL';
+
+  @override
+  String trafficStatsBatchAddedResult(int added, int skipped) {
+    return 'Added $added sources (skipped $skipped)';
+  }
+
+  @override
+  String get trafficStatsScanQrUrl => 'Scan QR URL';
+
+  @override
+  String get trafficStatsResellerInfoSection => 'Reseller & Cost';
+
+  @override
+  String get trafficStatsProviderName => 'Provider name';
+
+  @override
+  String get trafficStatsCostAmount => 'Package price';
+
+  @override
+  String get trafficStatsCostCurrency => 'Currency';
+
+  @override
+  String get trafficStatsNotes => 'Notes';
+
+  @override
+  String get trafficStatsCreateSubscription => 'Add subscription';
+
+  @override
+  String get trafficStatsDuplicateUrlError =>
+      'This subscription URL is already tracked.';
+
+  @override
+  String get trafficStatsHttpSection => 'HTTP & Anti-403';
+
+  @override
+  String get trafficStatsDefaultUa => 'Default User-Agent';
+
+  @override
+  String get trafficStatsRetry403 => 'Retry HTTP 403 with fallback UA';
+
+  @override
+  String get trafficStatsRetry403Desc =>
+      'Automatically retries once with ClashMeta UA when server/WAF returns HTTP 403.';
+
+  @override
+  String get trafficStatsRequestDelay => 'Delay between requests';
+
+  @override
+  String get trafficStatsAnalyticsSection => 'Display & Analytics';
+
+  @override
+  String get trafficStatsShowForecast => 'Show days-remaining forecast';
+
+  @override
+  String get trafficStatsForecastWindow => 'Forecast window';
+
+  @override
+  String get trafficStatsShowCostInfo => 'Show reseller cost estimates';
+
+  @override
+  String get trafficStatsDefaultCurrency => 'Default currency';
+
+  @override
+  String get trafficStatsSmartAlerts => 'Smart alerts & Quiet hours';
+
+  @override
+  String get trafficStatsSmartAlertsDesc =>
+      'Quota thresholds, expiry countdown, spike alerts and quiet hours';
+
+  @override
+  String get trafficStatsSmartAlertsMaster => 'Enable smart alerts';
+
+  @override
+  String get trafficStatsQuotaAlert => 'Quota threshold alert';
+
+  @override
+  String get trafficStatsQuotaThresholds => 'Alert thresholds (%)';
+
+  @override
+  String get trafficStatsExpiryAlert => 'Expiry countdown alert';
+
+  @override
+  String get trafficStatsExpiryAlertDays => 'Warn before expiry (days)';
+
+  @override
+  String get trafficStatsSpikeAlert => 'High-usage spike alert';
+
+  @override
+  String get trafficStatsSpikeThreshold => 'Spike threshold (GB/h)';
+
+  @override
+  String get trafficStatsRevokedAlert => 'Revoked / repeated 403 alert';
+
+  @override
+  String get trafficStatsQuietHours => 'Quiet hours';
+
+  @override
+  String get trafficStatsQuietHoursDesc =>
+      'Silence normal auto-sync notifications during this window';
+
+  @override
+  String get trafficStatsQuietStart => 'Quiet start';
+
+  @override
+  String get trafficStatsQuietEnd => 'Quiet end';
+
+  @override
+  String get trafficStatsQuietAllowCritical => 'Still allow critical alerts';
+
+  @override
+  String get trafficStatsEnableAlertsForSub => 'Smart alerts for this source';
+
+  @override
+  String get trafficStatsTelegramTitle => 'Telegram Bot reports';
+
+  @override
+  String get trafficStatsTelegramDesc =>
+      'Direct HTTPS alerts and daily midnight summaries without a backend server';
+
+  @override
+  String get trafficStatsTelegramEnable => 'Enable Telegram Bot';
+
+  @override
+  String get trafficStatsTelegramToken => 'Bot Token';
+
+  @override
+  String get trafficStatsTelegramChatId => 'Chat ID';
+
+  @override
+  String get trafficStatsTelegramOnSync => 'Send on each auto-sync';
+
+  @override
+  String get trafficStatsTelegramOnAlert => 'Send smart alerts';
+
+  @override
+  String get trafficStatsTelegramDaily => 'Send daily midnight summary';
+
+  @override
+  String get trafficStatsTelegramTest => 'Send test Telegram message';
+
+  @override
+  String get trafficStatsTelegramTestOk => 'Test Telegram message sent.';
+
+  @override
+  String trafficStatsTelegramTestFailed(String reason) {
+    return 'Telegram failed: $reason';
+  }
+
+  @override
+  String get trafficStatsEnableTelegramForSub =>
+      'Telegram reports for this source';
+
+  @override
+  String get trafficStatsAutoBackupEnable => 'Auto daily JSON backup';
+
+  @override
+  String get trafficStatsAutoBackupKeep => 'Backups to keep';
+
+  @override
+  String get trafficStatsAutoBackupNow => 'Save local auto-backup now';
+
+  @override
+  String get trafficStatsAutoBackupList => 'Recent auto-backups';
+
+  @override
+  String trafficStatsAutoBackupSaved(String name) {
+    return 'Saved auto-backup: $name';
+  }
 }

@@ -150,6 +150,23 @@ class SubscriptionStatsScheduler {
     );
     return result ?? const <String, Object?>{'sent': false, 'status': 'failed'};
   }
+
+  Future<Map<String, Object?>> sendTestTelegram({
+    required String botToken,
+    required String chatId,
+  }) async {
+    if (!Platform.isAndroid) {
+      return const <String, Object?>{
+        'ok': false,
+        'error': 'Unsupported platform',
+      };
+    }
+    final result = await _methodChannel.invokeMapMethod<String, Object?>(
+      'sendTestTelegram',
+      <String, Object?>{'botToken': botToken, 'chatId': chatId},
+    );
+    return result ?? const <String, Object?>{'ok': false, 'error': 'failed'};
+  }
 }
 
 final SubscriptionStatsScheduler? subscriptionStatsScheduler =

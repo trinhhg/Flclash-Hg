@@ -409,5 +409,154 @@ void main() {
         expect(gapDay2.totalBytes, 8 * gib);
       },
     );
+
+    test(
+      'computes forecast, cost estimate, all portfolio sort modes, and quick report',
+      () {
+        const utc8 = StatsTimeConfig(tzOffsetMinutes: 480);
+        final t0 = DateTime.utc(2026, 12, 8, 2, 0).millisecondsSinceEpoch;
+        final t1 = DateTime.utc(2026, 12, 9, 2, 0).millisecondsSinceEpoch;
+        final t2 = DateTime.utc(2026, 12, 9, 10, 0).millisecondsSinceEpoch;
+        final subA = TrackedSubscription(
+          id: 'sub-a',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Alpha 1TB',
+          url: 'https://a.example.com/sub',
+          costAmount: 100000,
+          costCurrency: 'VND',
+          createdAtMs: t0,
+          updatedAtMs: t2,
+        );
+        final subB = TrackedSubscription(
+          id: 'sub-b',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Beta 2TB',
+          url: 'https://b.example.com/sub',
+          costAmount: 200000,
+          costCurrency: 'VND',
+          createdAtMs: t0,
+          updatedAtMs: t2,
+        );
+
+        HeaderSnapshot makeSubSnap(
+          String subId,
+          int utcMs,
+          int downBytes,
+          int totalBytes,
+        ) {
+          return HeaderSnapshot(
+            subscriptionId: subId,
+            requestedAtMs: utcMs - 100,
+            recordedAtMs: utcMs,
+            statDayKey: utc8.dayKeyFor(utcMs),
+            statHourSlot: utc8.hourSlotFor(utcMs),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 0,
+            downloadBytes: downBytes,
+            totalBytes: totalBytes,
+            expireEpochSec: 0,
+          );
+        }
+
+        // Alpha: 900 GiB / 1024 GiB used (+20 GiB over Dec 9) -> ~6.2 days remaining, high ratio urgency
+        final reportA = calculator.buildReport(
+          subscriptionId: subA.id,
+          timeConfig: utc8,
+          nowUtcMs: t2,
+          snapshots: <HeaderSnapshot>[
+            makeSubSnap(subA.id, t0, 860 * gib, 1024 * gib),
+            makeSubSnap(subA.id, t1, 880 * gib, 1024 * gib),
+            makeSubSnap(subA.id, t2, 900 * gib, 1024 * gib),
+          ],
+        );
+        // Beta: 500 GiB / 2048 GiB used (+50 GiB today) -> lower ratio urgency, higher todayUsage
+        final reportB = calculator.buildReport(
+          subscriptionId: subB.id,
+          timeConfig: utc8,
+          nowUtcMs: t2,
+          snapshots: <HeaderSnapshot>[
+            makeSubSnap(subB.id, t1, 450 * gib, 2048 * gib),
+            makeSubSnap(subB.id, t2, 500 * gib, 2048 * gib),
+          ],
+        );
+
+        final forecastA = calculator.computeForecast(
+          report: reportA,
+          windowDays: 7,
+          nowUtcMs: t2,
+        );
+        expect(forecastA, isNotNull);
+        expect(forecastA!.remainingBytes, 124 * gib);
+        expect(forecastA.estimatedDaysRemaining, closeTo(6.2, 0.2));
+
+        final costA = calculator.computeCostEstimate(
+          subscription: subA,
+          report: reportA,
+        );
+        expect(costA, isNotNull);
+        expect(costA!.costPerTb, closeTo(100000.0, 0.01));
+        expect(costA.todayCost, greaterThan(0));
+
+        final reportsMap = <String, TrafficReport>{
+          subA.id: reportA,
+          subB.id: reportB,
+        };
+        final subs = <TrackedSubscription>[subB, subA];
+
+        final byUrgency = calculator.buildPortfolioSummary(
+          subscriptions: subs,
+          reportsBySubId: reportsMap,
+          settings: const StatsGlobalSettings(
+            portfolioSortMode: PortfolioSortMode.urgency,
+          ),
+          nowUtcMs: t2,
+        );
+        expect(byUrgency.items.first.subscription.id, subA.id);
+        expect(byUrgency.warningCount, 1);
+
+        final byRemaining = calculator.buildPortfolioSummary(
+          subscriptions: subs,
+          reportsBySubId: reportsMap,
+          settings: const StatsGlobalSettings(
+            portfolioSortMode: PortfolioSortMode.remainingDays,
+          ),
+          nowUtcMs: t2,
+        );
+        expect(byRemaining.items.first.subscription.id, subA.id);
+
+        final byToday = calculator.buildPortfolioSummary(
+          subscriptions: subs,
+          reportsBySubId: reportsMap,
+          settings: const StatsGlobalSettings(
+            portfolioSortMode: PortfolioSortMode.todayUsage,
+          ),
+          nowUtcMs: t2,
+        );
+        expect(byToday.items.first.subscription.id, subB.id);
+
+        final byName = calculator.buildPortfolioSummary(
+          subscriptions: subs,
+          reportsBySubId: reportsMap,
+          settings: const StatsGlobalSettings(
+            portfolioSortMode: PortfolioSortMode.name,
+          ),
+          nowUtcMs: t2,
+        );
+        expect(byName.items.map((i) => i.subscription.name).toList(), <String>[
+          'Alpha 1TB',
+          'Beta 2TB',
+        ]);
+
+        final quickText = calculator.formatQuickPortfolioReport(
+          summary: byUrgency,
+          settings: const StatsGlobalSettings(),
+          nowUtcMs: t2,
+        );
+        expect(quickText, contains('Alpha 1TB'));
+        expect(quickText, contains('Beta 2TB'));
+      },
+    );
   });
 }

@@ -36,54 +36,23 @@ void main() {
       if (item.modes.contains(mode)) item.label,
   ];
 
-  test('the desktop sidebar keeps connections right after proxies', () {
+  test('desktop sidebar keeps the 3 core tracker tabs', () {
     for (final capturing in [false, true]) {
       expect(labelsFor(NavigationItemMode.desktop, capturing: capturing), [
         PageLabel.dashboard,
-        PageLabel.proxies,
-        PageLabel.requests,
-        PageLabel.profiles,
         PageLabel.trafficStats,
         PageLabel.tools,
       ]);
     }
   });
 
-  test('logs open from the tools list alone', () {
-    for (final mode in NavigationItemMode.values) {
-      expect(
-        labelsFor(mode).contains(PageLabel.logs),
-        mode == NavigationItemMode.more,
-        reason: '$mode',
-      );
+  test('mobile bar keeps the 3 core tracker tabs', () {
+    for (final capturing in [false, true]) {
+      expect(labelsFor(NavigationItemMode.mobile, capturing: capturing), [
+        PageLabel.dashboard,
+        PageLabel.trafficStats,
+        PageLabel.tools,
+      ]);
     }
-  });
-
-  test('requests leaves the tools list for the mobile bar only while HTTP '
-      'is captured', () {
-    expect(labelsFor(NavigationItemMode.mobile), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.profiles,
-      PageLabel.trafficStats,
-      PageLabel.tools,
-    ]);
-    expect(
-      labelsFor(NavigationItemMode.moreFull),
-      contains(PageLabel.requests),
-    );
-
-    expect(labelsFor(NavigationItemMode.mobile, capturing: true), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.requests,
-      PageLabel.profiles,
-      PageLabel.trafficStats,
-      PageLabel.tools,
-    ]);
-    expect(
-      labelsFor(NavigationItemMode.moreFull, capturing: true),
-      isNot(contains(PageLabel.requests)),
-    );
   });
 }

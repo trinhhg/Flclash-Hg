@@ -1,6 +1,7 @@
 package com.follow.clash.stats
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -126,7 +127,6 @@ object StatsSyncEngine {
     private val syncMutex = Mutex()
 
     fun dueLeewayMsFor(intervalMs: Long): Long {
-        // Periodic WorkManager jobs can fire inside Android's flex/batching window up to 15 min early.
         return minOf(15 * 60_000L, intervalMs / 4L)
     }
 
@@ -142,9 +142,14 @@ object StatsSyncEngine {
                 userAgent = sub.userAgent ?: config.defaultUserAgent,
                 useLocalProxy = sub.useLocalProxy,
                 localProxyPort = config.localProxyPort,
+                retry403WithFallbackUa = config.retry403WithFallbackUa,
             )
         },
         clock: () -> Long = { System.currentTimeMillis() },
+        delayFn: suspend (Long) -> Unit = { ms -> delay(ms) },
+        telegramSender: (String, String, String) -> TelegramSendResult = { token, chatId, text ->
+            StatsTelegramSender.sendMessage(token, chatId, text)
+        },
         onSnapshotSaved: (String) -> Unit = {},
         onNotifyDelta: (
             sub: WorkerSubConfig,
@@ -154,6 +159,10 @@ object StatsSyncEngine {
             tzOffsetMinutes: Int,
             config: WorkerConfigPayload,
         ) -> Unit = { _, _, _, _, _, _ -> },
+        onSmartAlert: (
+            sub: WorkerSubConfig,
+            alert: SmartAlertEvent,
+        ) -> Unit = { _, _ -> },
     ): SyncRunOutcome = syncMutex.withLock {
         val startMs = clock()
         val logSource = when {
@@ -185,6 +194,12 @@ object StatsSyncEngine {
         var hasTransientFailure = false
         var anyError = false
         var processedCount = 0
+        val currentGlobalDayKey = StatsTimeMath.dayKeyFor(
+            startMs,
+            config.tzOffsetMinutes,
+            config.dayStartMinute,
+        )
+        val rolledOverDaySummaries = mutableListOf<Pair<WorkerSubConfig, WorkerSubState>>()
 
         try {
             if (!isManual && !config.autoSyncEnabled) {
@@ -282,6 +297,9 @@ object StatsSyncEngine {
                     }
                 }
 
+                if (processedCount > 0 && config.interRequestDelayMs > 0L) {
+                    delayFn(config.interRequestDelayMs)
+                }
                 processedCount++
                 store.appendLog(
                     SyncLogRecord(
@@ -325,6 +343,26 @@ object StatsSyncEngine {
                 val parsed = result.parsedHeader
 
                 val isHttp2xx = result.httpStatus != null && result.httpStatus in 200..299
+                if (result.usedFallbackUa) {
+                    store.appendLog(
+                        SyncLogRecord(
+                            timestampMs = result.recordedAtMs,
+                            eventType = "http_403_fallback",
+                            level = if (isHttp2xx) "success" else "warning",
+                            source = logSource,
+                            subscriptionId = sub.id,
+                            subscriptionName = sub.name,
+                            message = if (isHttp2xx) {
+                                "HTTP 403 đã tự động đổi User-Agent dự phòng và thành công"
+                            } else {
+                                "HTTP 403 dù đã thử User-Agent dự phòng"
+                            },
+                            details = "ua=${result.effectiveUa}, waf=${result.wafDetected}",
+                        ),
+                        secretUrl = sub.url,
+                    )
+                }
+
                 val isCounterUsable = isHttp2xx &&
                     (result.status == "ok" || result.status == "partial_header") &&
                     (parsed?.uploadBytes != null || parsed?.downloadBytes != null)
@@ -352,6 +390,8 @@ object StatsSyncEngine {
                     }
 
                     val failMsg = when {
+                        code == 403 && result.wafDetected ->
+                            "HTTP 403 — Bị WAF/Cloudflare chặn tạm thời${if (canRetry) " (sẽ thử lại)" else ""}"
                         code != null && isRevokedOrExpired ->
                             "HTTP $code — Subscription có thể đã hết hạn hoặc bị thu hồi"
                         code != null ->
@@ -374,6 +414,16 @@ object StatsSyncEngine {
                             durationMs = elapsedMs,
                         ),
                         secretUrl = sub.url,
+                    )
+
+                    val authEval = StatsAlertEvaluator.evaluateAuthFailure(
+                        sub = sub,
+                        prevState = prevState,
+                        httpStatus = code,
+                        wafDetected = result.wafDetected,
+                        currMs = result.recordedAtMs,
+                        currDayKey = dayKey,
+                        config = config,
                     )
 
                     store.recordSubscriptionOutcome(
@@ -400,8 +450,20 @@ object StatsSyncEngine {
                         retryAttemptCount = nextAttempt,
                         nextRetryAtMs = nextRetryAt,
                         appendSnapshot = true,
+                        alertEval = authEval,
                     )
                     onSnapshotSaved(sub.id)
+                    dispatchSmartAlerts(
+                        sub = sub,
+                        alerts = authEval.alerts,
+                        currMs = result.recordedAtMs,
+                        tzOffsetMinutes = tzOffset,
+                        config = config,
+                        store = store,
+                        logSource = logSource,
+                        telegramSender = telegramSender,
+                        onSmartAlert = onSmartAlert,
+                    )
                     continue
                 }
 
@@ -557,6 +619,42 @@ object StatsSyncEngine {
                     )
                 }
 
+                val hasPriorCounter = prevSuccessMs != null && (prevUp != null || prevDown != null)
+                val upDelta = if (hasPriorCounter && prevUp != null && newUp != null) {
+                    if (newUp >= prevUp) newUp - prevUp else newUp
+                } else {
+                    0L
+                }
+                val downDelta = if (hasPriorCounter && prevDown != null && newDown != null) {
+                    if (newDown >= prevDown) newDown - prevDown else newDown
+                } else {
+                    0L
+                }
+                val totalDelta = upDelta + downDelta
+
+                val prevDayKeyStored = prevState?.dailyUsageDayKey
+                if (!isManual &&
+                    prevDayKeyStored != null &&
+                    prevDayKeyStored != dayKey
+                ) {
+                    rolledOverDaySummaries.add(sub to prevState)
+                }
+
+                val alertEval = StatsAlertEvaluator.evaluateSuccess(
+                    sub = sub,
+                    prevState = prevState,
+                    newUp = newUp,
+                    newDown = newDown,
+                    newTotal = newTotal,
+                    newExpireEpochSec = newExpire,
+                    prevSuccessMs = prevSuccessMs,
+                    currMs = result.recordedAtMs,
+                    currDayKey = dayKey,
+                    resetDetected = resetDetected,
+                    deltaBytes = totalDelta,
+                    config = config,
+                )
+
                 val record = PendingSnapshotRecord(
                     subscriptionId = sub.id,
                     requestedAtMs = result.requestedAtMs,
@@ -582,6 +680,9 @@ object StatsSyncEngine {
                     retryAttemptCount = 0,
                     nextRetryAtMs = null,
                     appendSnapshot = true,
+                    alertEval = alertEval,
+                    dailyUsageDayKey = dayKey,
+                    dailyUsageDeltaBytes = totalDelta,
                 )
                 store.appendLog(
                     SyncLogRecord(
@@ -597,29 +698,119 @@ object StatsSyncEngine {
                     secretUrl = sub.url,
                 )
                 onSnapshotSaved(sub.id)
-                if (!isManual &&
-                    sub.notifyOnAutoSync &&
-                    prevSuccessMs != null &&
-                    (prevUp != null || prevDown != null)
-                ) {
-                    val upDelta = if (prevUp != null && newUp != null) {
-                        if (newUp >= prevUp) newUp - prevUp else newUp
-                    } else {
-                        0L
-                    }
-                    val downDelta = if (prevDown != null && newDown != null) {
-                        if (newDown >= prevDown) newDown - prevDown else newDown
-                    } else {
-                        0L
-                    }
-                    onNotifyDelta(
-                        sub,
-                        upDelta + downDelta,
-                        prevSuccessMs,
+
+                val inQuietHours = config.quietHoursEnabled &&
+                    StatsAlertEvaluator.isInQuietHours(
                         result.recordedAtMs,
                         tzOffset,
-                        config,
+                        config.quietHoursStartMinute,
+                        config.quietHoursEndMinute,
                     )
+
+                if (!isManual && hasPriorCounter) {
+                    if (sub.notifyOnAutoSync && !inQuietHours) {
+                        onNotifyDelta(
+                            sub,
+                            totalDelta,
+                            prevSuccessMs!!,
+                            result.recordedAtMs,
+                            tzOffset,
+                            config,
+                        )
+                    }
+                    if (config.telegramEnabled &&
+                        config.telegramOnAutoSync &&
+                        sub.telegramEnabled &&
+                        config.telegramBotToken.isNotBlank() &&
+                        config.telegramChatId.isNotBlank()
+                    ) {
+                        val tgText = StatsNotifier.formatSyncNotificationText(
+                            subscriptionName = sub.name,
+                            deltaBytes = totalDelta,
+                            prevMs = prevSuccessMs!!,
+                            currMs = result.recordedAtMs,
+                            tzOffsetMinutes = tzOffset,
+                            unitSystem = config.unitSystem,
+                            displayMode = config.displayMode,
+                        )
+                        sendTelegramWithLog(
+                            token = config.telegramBotToken,
+                            chatId = config.telegramChatId,
+                            text = tgText,
+                            sub = sub,
+                            store = store,
+                            logSource = logSource,
+                            telegramSender = telegramSender,
+                        )
+                    }
+                }
+
+                dispatchSmartAlerts(
+                    sub = sub,
+                    alerts = alertEval.alerts,
+                    currMs = result.recordedAtMs,
+                    tzOffsetMinutes = tzOffset,
+                    config = config,
+                    store = store,
+                    logSource = logSource,
+                    telegramSender = telegramSender,
+                    onSmartAlert = onSmartAlert,
+                )
+            }
+
+            if (!isManual &&
+                config.telegramEnabled &&
+                config.telegramDailySummaryEnabled &&
+                config.telegramBotToken.isNotBlank() &&
+                config.telegramChatId.isNotBlank() &&
+                rolledOverDaySummaries.isNotEmpty()
+            ) {
+                val finishedDayKey = rolledOverDaySummaries
+                    .mapNotNull { it.second.dailyUsageDayKey }
+                    .firstOrNull()
+                val runtimeMeta = store.readRuntimeMeta()
+                if (finishedDayKey != null &&
+                    finishedDayKey != currentGlobalDayKey &&
+                    runtimeMeta.lastDailySummaryDayKey != finishedDayKey
+                ) {
+                    val allStates = store.getAllSubStates()
+                    val eligibleSubs = config.subscriptions.filter { it.enabled && it.telegramEnabled }
+                    if (eligibleSubs.isNotEmpty()) {
+                        val lines = mutableListOf<String>()
+                        lines.add("Flclash Hg · Tổng kết ngày $finishedDayKey")
+                        var totalDayBytes = 0L
+                        for (s in eligibleSubs) {
+                            val st = allStates[s.id]
+                            val usedThatDay = if (st?.dailyUsageDayKey == finishedDayKey) {
+                                st.dailyUsageBytes
+                            } else {
+                                rolledOverDaySummaries.firstOrNull { it.first.id == s.id }?.second?.dailyUsageBytes ?: 0L
+                            }
+                            totalDayBytes += usedThatDay
+                            val dayStr = StatsNotifier.formatTraffic(usedThatDay, config.unitSystem, config.displayMode)
+                            val usedTotal = (st?.lastUploadBytes ?: 0L) + (st?.lastDownloadBytes ?: 0L)
+                            val remainStr = if (st?.lastTotalBytes != null && st.lastTotalBytes > 0L) {
+                                val rem = (st.lastTotalBytes - usedTotal).coerceAtLeast(0L)
+                                " | Còn ${StatsNotifier.formatTraffic(rem, config.unitSystem, config.displayMode)}"
+                            } else {
+                                ""
+                            }
+                            lines.add("• ${s.name}: $dayStr$remainStr")
+                        }
+                        lines.add("Tổng tất cả nguồn: ${StatsNotifier.formatTraffic(totalDayBytes, config.unitSystem, config.displayMode)}")
+                        val res = sendTelegramWithLog(
+                            token = config.telegramBotToken,
+                            chatId = config.telegramChatId,
+                            text = lines.joinToString("\n"),
+                            sub = null,
+                            store = store,
+                            logSource = logSource,
+                            telegramSender = telegramSender,
+                        )
+                        if (res.ok) {
+                            store.updateRuntimeMeta { it.copy(lastDailySummaryDayKey = finishedDayKey) }
+                        }
+                    }
                 }
             }
 
@@ -685,6 +876,89 @@ object StatsSyncEngine {
                 SyncRunOutcome.SUCCESS
             }
         }
+    }
+
+    private fun dispatchSmartAlerts(
+        sub: WorkerSubConfig,
+        alerts: List<SmartAlertEvent>,
+        currMs: Long,
+        tzOffsetMinutes: Int,
+        config: WorkerConfigPayload,
+        store: StatsWorkerStore,
+        logSource: String,
+        telegramSender: (String, String, String) -> TelegramSendResult,
+        onSmartAlert: (WorkerSubConfig, SmartAlertEvent) -> Unit,
+    ) {
+        if (alerts.isEmpty()) return
+        val inQuietHours = config.quietHoursEnabled &&
+            StatsAlertEvaluator.isInQuietHours(
+                currMs,
+                tzOffsetMinutes,
+                config.quietHoursStartMinute,
+                config.quietHoursEndMinute,
+            )
+        for (alert in alerts) {
+            store.appendLog(
+                SyncLogRecord(
+                    timestampMs = currMs,
+                    eventType = "smart_alert_triggered",
+                    level = if (alert.isCritical) "error" else "warning",
+                    source = logSource,
+                    subscriptionId = sub.id,
+                    subscriptionName = sub.name,
+                    message = "${alert.title} — ${alert.body}",
+                ),
+                secretUrl = sub.url,
+            )
+            val allowNotification = !inQuietHours || (config.quietHoursAllowCritical && alert.isCritical)
+            if (allowNotification) {
+                onSmartAlert(sub, alert)
+            }
+            if (config.telegramEnabled &&
+                config.telegramOnSmartAlert &&
+                sub.telegramEnabled &&
+                config.telegramBotToken.isNotBlank() &&
+                config.telegramChatId.isNotBlank()
+            ) {
+                sendTelegramWithLog(
+                    token = config.telegramBotToken,
+                    chatId = config.telegramChatId,
+                    text = "⚠️ ${alert.title}\n${alert.body}",
+                    sub = sub,
+                    store = store,
+                    logSource = logSource,
+                    telegramSender = telegramSender,
+                )
+            }
+        }
+    }
+
+    private fun sendTelegramWithLog(
+        token: String,
+        chatId: String,
+        text: String,
+        sub: WorkerSubConfig?,
+        store: StatsWorkerStore,
+        logSource: String,
+        telegramSender: (String, String, String) -> TelegramSendResult,
+    ): TelegramSendResult {
+        val res = telegramSender(token, chatId, text)
+        store.appendLog(
+            SyncLogRecord(
+                eventType = if (res.ok) "telegram_sent" else "telegram_failed",
+                level = if (res.ok) "success" else "error",
+                source = logSource,
+                subscriptionId = sub?.id,
+                subscriptionName = sub?.name,
+                message = if (res.ok) {
+                    "Đã gửi báo cáo Telegram"
+                } else {
+                    "Gửi Telegram thất bại: ${res.error ?: "không rõ lỗi"}"
+                },
+            ),
+            secretUrl = sub?.url,
+        )
+        return res
     }
 
     private fun finishMeta(store: StatsWorkerStore, endMs: Long, result: String) {

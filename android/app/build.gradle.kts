@@ -34,11 +34,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.follow.flclash.hg"
+        applicationId = "com.trinhhg.flclash"
         minSdk = flutter.minSdkVersion
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode
-        versionName = "${flutter.versionName} hg"
+        versionName = "${flutter.versionName} hg 3"
     }
 
     signingConfigs {
@@ -99,16 +99,11 @@ flutter {
 }
 
 dependencies {
-    implementation(project(":service"))
     implementation(project(":common"))
-    implementation(project(":core"))
     implementation(libs.androidx.core)
     implementation(libs.core.splashscreen)
     implementation(libs.androidx.work.runtime)
     implementation(libs.gson)
-    implementation(libs.smali.dexlib2) {
-        exclude(group = "com.google.guava", module = "guava")
-    }
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

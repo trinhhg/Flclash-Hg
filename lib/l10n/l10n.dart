@@ -8419,6 +8419,456 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today'**
   String get trafficStatsTodayTag;
+
+  /// No description provided for @trafficStatsPortfolioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get trafficStatsPortfolioTitle;
+
+  /// No description provided for @trafficStatsSourcesSettingsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources & Settings'**
+  String get trafficStatsSourcesSettingsTab;
+
+  /// No description provided for @trafficStatsSyncAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync all'**
+  String get trafficStatsSyncAll;
+
+  /// No description provided for @trafficStatsQuickReportCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy quick report'**
+  String get trafficStatsQuickReportCopy;
+
+  /// No description provided for @trafficStatsQuickReportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick summary report copied'**
+  String get trafficStatsQuickReportCopied;
+
+  /// No description provided for @trafficStatsPortfolioTodayBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Total burned today'**
+  String get trafficStatsPortfolioTodayBurn;
+
+  /// No description provided for @trafficStatsPortfolioSourcesActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{active}/{total} active'**
+  String trafficStatsPortfolioSourcesActive(int active, int total);
+
+  /// No description provided for @trafficStatsPortfolioAlertCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} alerts'**
+  String trafficStatsPortfolioAlertCount(int count);
+
+  /// No description provided for @trafficStatsSortUrgency.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get trafficStatsSortUrgency;
+
+  /// No description provided for @trafficStatsSortRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Days left'**
+  String get trafficStatsSortRemaining;
+
+  /// No description provided for @trafficStatsSortToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get trafficStatsSortToday;
+
+  /// No description provided for @trafficStatsSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trafficStatsSortName;
+
+  /// No description provided for @trafficStatsDaysRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'~{days}d left'**
+  String trafficStatsDaysRemaining(String days);
+
+  /// No description provided for @trafficStatsDaysRemainingRunout.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs out before expiry'**
+  String get trafficStatsDaysRemainingRunout;
+
+  /// No description provided for @trafficStatsForecastStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Low usage'**
+  String get trafficStatsForecastStable;
+
+  /// No description provided for @trafficStatsCostPerTb.
+  ///
+  /// In en, this message translates to:
+  /// **'{cost}/TB'**
+  String trafficStatsCostPerTb(String cost);
+
+  /// No description provided for @trafficStatsCostToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {cost}'**
+  String trafficStatsCostToday(String cost);
+
+  /// No description provided for @trafficStatsPortfolioEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add origin subscription URLs or import an existing JSON backup to start tracking reseller traffic.'**
+  String get trafficStatsPortfolioEmptyDesc;
+
+  /// No description provided for @trafficStatsSevenDayChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get trafficStatsSevenDayChart;
+
+  /// No description provided for @trafficStatsShowMiniChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show 7-day mini bar chart'**
+  String get trafficStatsShowMiniChart;
+
+  /// No description provided for @trafficStatsSourcesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked sources'**
+  String get trafficStatsSourcesSection;
+
+  /// No description provided for @trafficStatsAddBatchUrls.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch add URLs'**
+  String get trafficStatsAddBatchUrls;
+
+  /// No description provided for @trafficStatsAddBatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One item per line: URL or Name | URL'**
+  String get trafficStatsAddBatchHint;
+
+  /// No description provided for @trafficStatsBatchAddedResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {added} sources (skipped {skipped})'**
+  String trafficStatsBatchAddedResult(int added, int skipped);
+
+  /// No description provided for @trafficStatsScanQrUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR URL'**
+  String get trafficStatsScanQrUrl;
+
+  /// No description provided for @trafficStatsResellerInfoSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Reseller & Cost'**
+  String get trafficStatsResellerInfoSection;
+
+  /// No description provided for @trafficStatsProviderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider name'**
+  String get trafficStatsProviderName;
+
+  /// No description provided for @trafficStatsCostAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Package price'**
+  String get trafficStatsCostAmount;
+
+  /// No description provided for @trafficStatsCostCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get trafficStatsCostCurrency;
+
+  /// No description provided for @trafficStatsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get trafficStatsNotes;
+
+  /// No description provided for @trafficStatsCreateSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subscription'**
+  String get trafficStatsCreateSubscription;
+
+  /// No description provided for @trafficStatsDuplicateUrlError.
+  ///
+  /// In en, this message translates to:
+  /// **'This subscription URL is already tracked.'**
+  String get trafficStatsDuplicateUrlError;
+
+  /// No description provided for @trafficStatsHttpSection.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP & Anti-403'**
+  String get trafficStatsHttpSection;
+
+  /// No description provided for @trafficStatsDefaultUa.
+  ///
+  /// In en, this message translates to:
+  /// **'Default User-Agent'**
+  String get trafficStatsDefaultUa;
+
+  /// No description provided for @trafficStatsRetry403.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry HTTP 403 with fallback UA'**
+  String get trafficStatsRetry403;
+
+  /// No description provided for @trafficStatsRetry403Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically retries once with ClashMeta UA when server/WAF returns HTTP 403.'**
+  String get trafficStatsRetry403Desc;
+
+  /// No description provided for @trafficStatsRequestDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay between requests'**
+  String get trafficStatsRequestDelay;
+
+  /// No description provided for @trafficStatsAnalyticsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Display & Analytics'**
+  String get trafficStatsAnalyticsSection;
+
+  /// No description provided for @trafficStatsShowForecast.
+  ///
+  /// In en, this message translates to:
+  /// **'Show days-remaining forecast'**
+  String get trafficStatsShowForecast;
+
+  /// No description provided for @trafficStatsForecastWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast window'**
+  String get trafficStatsForecastWindow;
+
+  /// No description provided for @trafficStatsShowCostInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Show reseller cost estimates'**
+  String get trafficStatsShowCostInfo;
+
+  /// No description provided for @trafficStatsDefaultCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Default currency'**
+  String get trafficStatsDefaultCurrency;
+
+  /// No description provided for @trafficStatsSmartAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart alerts & Quiet hours'**
+  String get trafficStatsSmartAlerts;
+
+  /// No description provided for @trafficStatsSmartAlertsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota thresholds, expiry countdown, spike alerts and quiet hours'**
+  String get trafficStatsSmartAlertsDesc;
+
+  /// No description provided for @trafficStatsSmartAlertsMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable smart alerts'**
+  String get trafficStatsSmartAlertsMaster;
+
+  /// No description provided for @trafficStatsQuotaAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota threshold alert'**
+  String get trafficStatsQuotaAlert;
+
+  /// No description provided for @trafficStatsQuotaThresholds.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert thresholds (%)'**
+  String get trafficStatsQuotaThresholds;
+
+  /// No description provided for @trafficStatsExpiryAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry countdown alert'**
+  String get trafficStatsExpiryAlert;
+
+  /// No description provided for @trafficStatsExpiryAlertDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn before expiry (days)'**
+  String get trafficStatsExpiryAlertDays;
+
+  /// No description provided for @trafficStatsSpikeAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'High-usage spike alert'**
+  String get trafficStatsSpikeAlert;
+
+  /// No description provided for @trafficStatsSpikeThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Spike threshold (GB/h)'**
+  String get trafficStatsSpikeThreshold;
+
+  /// No description provided for @trafficStatsRevokedAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked / repeated 403 alert'**
+  String get trafficStatsRevokedAlert;
+
+  /// No description provided for @trafficStatsQuietHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get trafficStatsQuietHours;
+
+  /// No description provided for @trafficStatsQuietHoursDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence normal auto-sync notifications during this window'**
+  String get trafficStatsQuietHoursDesc;
+
+  /// No description provided for @trafficStatsQuietStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet start'**
+  String get trafficStatsQuietStart;
+
+  /// No description provided for @trafficStatsQuietEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet end'**
+  String get trafficStatsQuietEnd;
+
+  /// No description provided for @trafficStatsQuietAllowCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Still allow critical alerts'**
+  String get trafficStatsQuietAllowCritical;
+
+  /// No description provided for @trafficStatsEnableAlertsForSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart alerts for this source'**
+  String get trafficStatsEnableAlertsForSub;
+
+  /// No description provided for @trafficStatsTelegramTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Bot reports'**
+  String get trafficStatsTelegramTitle;
+
+  /// No description provided for @trafficStatsTelegramDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct HTTPS alerts and daily midnight summaries without a backend server'**
+  String get trafficStatsTelegramDesc;
+
+  /// No description provided for @trafficStatsTelegramEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Telegram Bot'**
+  String get trafficStatsTelegramEnable;
+
+  /// No description provided for @trafficStatsTelegramToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot Token'**
+  String get trafficStatsTelegramToken;
+
+  /// No description provided for @trafficStatsTelegramChatId.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat ID'**
+  String get trafficStatsTelegramChatId;
+
+  /// No description provided for @trafficStatsTelegramOnSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on each auto-sync'**
+  String get trafficStatsTelegramOnSync;
+
+  /// No description provided for @trafficStatsTelegramOnAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Send smart alerts'**
+  String get trafficStatsTelegramOnAlert;
+
+  /// No description provided for @trafficStatsTelegramDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Send daily midnight summary'**
+  String get trafficStatsTelegramDaily;
+
+  /// No description provided for @trafficStatsTelegramTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test Telegram message'**
+  String get trafficStatsTelegramTest;
+
+  /// No description provided for @trafficStatsTelegramTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Telegram message sent.'**
+  String get trafficStatsTelegramTestOk;
+
+  /// No description provided for @trafficStatsTelegramTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram failed: {reason}'**
+  String trafficStatsTelegramTestFailed(String reason);
+
+  /// No description provided for @trafficStatsEnableTelegramForSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram reports for this source'**
+  String get trafficStatsEnableTelegramForSub;
+
+  /// No description provided for @trafficStatsAutoBackupEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto daily JSON backup'**
+  String get trafficStatsAutoBackupEnable;
+
+  /// No description provided for @trafficStatsAutoBackupKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups to keep'**
+  String get trafficStatsAutoBackupKeep;
+
+  /// No description provided for @trafficStatsAutoBackupNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Save local auto-backup now'**
+  String get trafficStatsAutoBackupNow;
+
+  /// No description provided for @trafficStatsAutoBackupList.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent auto-backups'**
+  String get trafficStatsAutoBackupList;
+
+  /// No description provided for @trafficStatsAutoBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved auto-backup: {name}'**
+  String trafficStatsAutoBackupSaved(String name);
 }
 
 class _AppLocalizationsDelegate

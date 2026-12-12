@@ -21,6 +21,10 @@ data class WorkerSubConfig(
     val lastUploadBytes: Long? = null,
     val lastDownloadBytes: Long? = null,
     val notifyOnAutoSync: Boolean = false,
+    val telegramEnabled: Boolean = true,
+    val smartAlertsEnabled: Boolean = true,
+    val quotaAlertThresholdsOverride: List<Int>? = null,
+    val spikeAlertGbPerHourOverride: Double? = null,
 )
 
 data class WorkerConfigPayload(
@@ -34,6 +38,26 @@ data class WorkerConfigPayload(
     val displayMode: String = "hybrid",
     val defaultUserAgent: String? = null,
     val localProxyPort: Int? = null,
+    val retry403WithFallbackUa: Boolean = true,
+    val interRequestDelayMs: Long = 800L,
+    val smartAlertsEnabled: Boolean = true,
+    val quotaAlertEnabled: Boolean = true,
+    val quotaAlertThresholds: List<Int> = listOf(80, 90, 95),
+    val expiryAlertEnabled: Boolean = true,
+    val expiryAlertDays: Int = 7,
+    val spikeAlertEnabled: Boolean = false,
+    val spikeAlertGbPerHour: Double = 10.0,
+    val revokedAlertEnabled: Boolean = true,
+    val quietHoursEnabled: Boolean = false,
+    val quietHoursStartMinute: Int = 23 * 60,
+    val quietHoursEndMinute: Int = 7 * 60,
+    val quietHoursAllowCritical: Boolean = true,
+    val telegramEnabled: Boolean = false,
+    val telegramBotToken: String = "",
+    val telegramChatId: String = "",
+    val telegramOnAutoSync: Boolean = false,
+    val telegramOnSmartAlert: Boolean = true,
+    val telegramDailySummaryEnabled: Boolean = true,
     val subscriptions: List<WorkerSubConfig> = emptyList(),
 )
 
@@ -52,6 +76,13 @@ data class WorkerSubState(
     val lastDownloadBytes: Long? = null,
     val lastTotalBytes: Long? = null,
     val lastExpireEpochSec: Long? = null,
+    val lastAlertedQuotaThreshold: Int? = null,
+    val lastExpiryAlertDayKey: String? = null,
+    val lastSpikeAlertAtMs: Long? = null,
+    val consecutiveAuthErrors: Int = 0,
+    val lastRevokedAlertDayKey: String? = null,
+    val dailyUsageDayKey: String? = null,
+    val dailyUsageBytes: Long = 0L,
 )
 
 data class WorkerRuntimeMeta(
@@ -69,6 +100,7 @@ data class WorkerRuntimeMeta(
     val lastBootRestoredAtMs: Long? = null,
     val nextAlarmAtMs: Long? = null,
     val exactAlarmActive: Boolean? = null,
+    val lastDailySummaryDayKey: String? = null,
 )
 
 data class SyncLogRecord(
@@ -258,6 +290,9 @@ class StatsWorkerStore(
         retryAttemptCount: Int,
         nextRetryAtMs: Long?,
         appendSnapshot: Boolean = true,
+        alertEval: AlertEvaluationOutput? = null,
+        dailyUsageDayKey: String? = null,
+        dailyUsageDeltaBytes: Long = 0L,
     ) {
         synchronized(storeLock) {
             baseDir.mkdirs()
@@ -281,6 +316,18 @@ class StatsWorkerStore(
                 prev?.lastNonTransientAtMs
             }
 
+            val effDayKey = dailyUsageDayKey ?: record.statDayKey
+            val nextDailyBytes = if (isCounterSuccess) {
+                if (prev?.dailyUsageDayKey == effDayKey) {
+                    (prev.dailyUsageBytes + dailyUsageDeltaBytes.coerceAtLeast(0L)).coerceAtLeast(0L)
+                } else {
+                    dailyUsageDeltaBytes.coerceAtLeast(0L)
+                }
+            } else {
+                prev?.dailyUsageBytes ?: 0L
+            }
+            val nextDailyDayKey = if (isCounterSuccess) effDayKey else prev?.dailyUsageDayKey
+
             stateMap[record.subscriptionId] = WorkerSubState(
                 lastAttemptAtMs = nextAttempt,
                 lastOkAtMs = nextSuccess,
@@ -296,6 +343,13 @@ class StatsWorkerStore(
                 lastDownloadBytes = if (record.downloadBytes != null) record.downloadBytes else prev?.lastDownloadBytes,
                 lastTotalBytes = if (record.totalBytes != null) record.totalBytes else prev?.lastTotalBytes,
                 lastExpireEpochSec = if (record.expireEpochSec != null) record.expireEpochSec else prev?.lastExpireEpochSec,
+                lastAlertedQuotaThreshold = alertEval?.nextAlertedQuotaThreshold ?: prev?.lastAlertedQuotaThreshold,
+                lastExpiryAlertDayKey = alertEval?.nextExpiryAlertDayKey ?: prev?.lastExpiryAlertDayKey,
+                lastSpikeAlertAtMs = alertEval?.nextSpikeAlertAtMs ?: prev?.lastSpikeAlertAtMs,
+                consecutiveAuthErrors = alertEval?.nextConsecutiveAuthErrors ?: prev?.consecutiveAuthErrors ?: 0,
+                lastRevokedAlertDayKey = alertEval?.nextRevokedAlertDayKey ?: prev?.lastRevokedAlertDayKey,
+                dailyUsageDayKey = nextDailyDayKey,
+                dailyUsageBytes = nextDailyBytes,
             )
             atomicWriteText(stateFile, gson.toJson(stateMap))
 

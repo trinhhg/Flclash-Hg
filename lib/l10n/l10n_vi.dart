@@ -4799,4 +4799,253 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trafficStatsTodayTag => 'Hôm nay';
+
+  @override
+  String get trafficStatsPortfolioTitle => 'Tổng quan';
+
+  @override
+  String get trafficStatsSourcesSettingsTab => 'Nguồn & Cài đặt';
+
+  @override
+  String get trafficStatsSyncAll => 'Đồng bộ tất cả';
+
+  @override
+  String get trafficStatsQuickReportCopy => 'Sao chép báo cáo nhanh';
+
+  @override
+  String get trafficStatsQuickReportCopied => 'Đã sao chép báo cáo nhanh';
+
+  @override
+  String get trafficStatsPortfolioTodayBurn => 'Tổng tiêu thụ hôm nay';
+
+  @override
+  String trafficStatsPortfolioSourcesActive(int active, int total) {
+    return '$active/$total đang bật';
+  }
+
+  @override
+  String trafficStatsPortfolioAlertCount(int count) {
+    return '$count cảnh báo';
+  }
+
+  @override
+  String get trafficStatsSortUrgency => 'Gấp nhất';
+
+  @override
+  String get trafficStatsSortRemaining => 'Ít ngày';
+
+  @override
+  String get trafficStatsSortToday => 'Hôm nay';
+
+  @override
+  String get trafficStatsSortName => 'Tên';
+
+  @override
+  String trafficStatsDaysRemaining(String days) {
+    return 'Còn ~$days ngày';
+  }
+
+  @override
+  String get trafficStatsDaysRemainingRunout => 'Có thể hết trước hạn';
+
+  @override
+  String get trafficStatsForecastStable => 'Tiêu thụ thấp';
+
+  @override
+  String trafficStatsCostPerTb(String cost) {
+    return '$cost/TB';
+  }
+
+  @override
+  String trafficStatsCostToday(String cost) {
+    return 'Hôm nay: $cost';
+  }
+
+  @override
+  String get trafficStatsPortfolioEmptyDesc =>
+      'Thêm URL subscription gốc hoặc nhập tệp sao lưu JSON cũ để bắt đầu theo dõi lưu lượng.';
+
+  @override
+  String get trafficStatsSevenDayChart => '7 ngày gần nhất';
+
+  @override
+  String get trafficStatsShowMiniChart => 'Biểu đồ cột 7 ngày';
+
+  @override
+  String get trafficStatsSourcesSection => 'Nguồn theo dõi';
+
+  @override
+  String get trafficStatsAddBatchUrls => 'Thêm nhiều link';
+
+  @override
+  String get trafficStatsAddBatchHint => 'Mỗi dòng 1 link: URL hoặc Tên | URL';
+
+  @override
+  String trafficStatsBatchAddedResult(int added, int skipped) {
+    return 'Đã thêm $added nguồn (bỏ qua $skipped)';
+  }
+
+  @override
+  String get trafficStatsScanQrUrl => 'Quét QR thêm link';
+
+  @override
+  String get trafficStatsResellerInfoSection => 'Nhà cung cấp & Chi phí';
+
+  @override
+  String get trafficStatsProviderName => 'Tên nhà cung cấp';
+
+  @override
+  String get trafficStatsCostAmount => 'Giá mua gói';
+
+  @override
+  String get trafficStatsCostCurrency => 'Đơn vị tiền';
+
+  @override
+  String get trafficStatsNotes => 'Ghi chú';
+
+  @override
+  String get trafficStatsCreateSubscription => 'Thêm nguồn theo dõi';
+
+  @override
+  String get trafficStatsDuplicateUrlError =>
+      'URL subscription này đã có trong danh sách theo dõi.';
+
+  @override
+  String get trafficStatsHttpSection => 'HTTP & Chống lỗi 403';
+
+  @override
+  String get trafficStatsDefaultUa => 'User-Agent mặc định';
+
+  @override
+  String get trafficStatsRetry403 => 'Tự đổi User-Agent khi gặp 403';
+
+  @override
+  String get trafficStatsRetry403Desc =>
+      'Tự động thử lại 1 lần bằng User-Agent dự phòng khi máy chủ/WAF trả HTTP 403.';
+
+  @override
+  String get trafficStatsRequestDelay => 'Độ trễ giữa các link';
+
+  @override
+  String get trafficStatsAnalyticsSection => 'Hiển thị & Phân tích';
+
+  @override
+  String get trafficStatsShowForecast => 'Dự báo số ngày còn lại';
+
+  @override
+  String get trafficStatsForecastWindow => 'Số ngày tính TB dự báo';
+
+  @override
+  String get trafficStatsShowCostInfo => 'Hiển thị ước tính chi phí';
+
+  @override
+  String get trafficStatsDefaultCurrency => 'Tiền tệ mặc định';
+
+  @override
+  String get trafficStatsSmartAlerts => 'Cảnh báo thông minh & Giờ yên lặng';
+
+  @override
+  String get trafficStatsSmartAlertsDesc =>
+      'Ngưỡng %, sắp hết hạn, đốt đột biến và khung giờ im lặng';
+
+  @override
+  String get trafficStatsSmartAlertsMaster => 'Bật cảnh báo thông minh';
+
+  @override
+  String get trafficStatsQuotaAlert => 'Cảnh báo chạm ngưỡng dung lượng';
+
+  @override
+  String get trafficStatsQuotaThresholds => 'Mốc cảnh báo (%)';
+
+  @override
+  String get trafficStatsExpiryAlert => 'Cảnh báo sắp hết hạn';
+
+  @override
+  String get trafficStatsExpiryAlertDays => 'Báo trước khi hết hạn';
+
+  @override
+  String get trafficStatsSpikeAlert => 'Cảnh báo tiêu thụ đột biến';
+
+  @override
+  String get trafficStatsSpikeThreshold => 'Ngưỡng cảnh báo (GB/giờ)';
+
+  @override
+  String get trafficStatsRevokedAlert => 'Cảnh báo link bị thu hồi (403)';
+
+  @override
+  String get trafficStatsQuietHours => 'Khung giờ yên lặng';
+
+  @override
+  String get trafficStatsQuietHoursDesc =>
+      'Tắt chuông thông báo định kỳ trong khung giờ nghỉ';
+
+  @override
+  String get trafficStatsQuietStart => 'Bắt đầu yên lặng';
+
+  @override
+  String get trafficStatsQuietEnd => 'Kết thúc yên lặng';
+
+  @override
+  String get trafficStatsQuietAllowCritical => 'Vẫn báo cảnh báo khẩn cấp';
+
+  @override
+  String get trafficStatsEnableAlertsForSub =>
+      'Cảnh báo thông minh cho nguồn này';
+
+  @override
+  String get trafficStatsTelegramTitle => 'Báo cáo Telegram Bot';
+
+  @override
+  String get trafficStatsTelegramDesc =>
+      'Gửi thẳng từ máy tới Telegram API, không cần thuê server';
+
+  @override
+  String get trafficStatsTelegramEnable => 'Bật gửi Telegram';
+
+  @override
+  String get trafficStatsTelegramToken => 'Bot Token';
+
+  @override
+  String get trafficStatsTelegramChatId => 'Chat ID';
+
+  @override
+  String get trafficStatsTelegramOnSync => 'Báo mỗi lần tự sync';
+
+  @override
+  String get trafficStatsTelegramOnAlert => 'Gửi cảnh báo thông minh';
+
+  @override
+  String get trafficStatsTelegramDaily => 'Tổng kết cuối ngày lúc 00:00';
+
+  @override
+  String get trafficStatsTelegramTest => 'Gửi tin nhắn thử Telegram';
+
+  @override
+  String get trafficStatsTelegramTestOk => 'Đã gửi tin nhắn thử tới Telegram.';
+
+  @override
+  String trafficStatsTelegramTestFailed(String reason) {
+    return 'Gửi Telegram thất bại: $reason';
+  }
+
+  @override
+  String get trafficStatsEnableTelegramForSub =>
+      'Gửi báo cáo Telegram cho nguồn này';
+
+  @override
+  String get trafficStatsAutoBackupEnable => 'Tự động sao lưu JSON mỗi ngày';
+
+  @override
+  String get trafficStatsAutoBackupKeep => 'Số bản sao lưu giữ lại';
+
+  @override
+  String get trafficStatsAutoBackupNow => 'Tạo bản sao lưu tự động ngay';
+
+  @override
+  String get trafficStatsAutoBackupList => 'Các bản sao lưu tự động gần đây';
+
+  @override
+  String trafficStatsAutoBackupSaved(String name) {
+    return 'Đã lưu sao lưu tự động: $name';
+  }
 }

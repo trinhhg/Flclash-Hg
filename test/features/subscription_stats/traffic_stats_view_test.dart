@@ -1,19 +1,46 @@
 import 'dart:convert';
 
 import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
+import 'package:fl_clash/features/subscription_stats/views/portfolio_overview_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/smart_alerts_settings_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/sources_and_settings_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/telegram_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
 import 'package:fl_clash/l10n/l10n.dart';
-import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_app.dart';
-import '../../helpers/test_profiles.dart';
+
+class _FakeAutoBackupService extends StatsAutoBackupService {
+  @override
+  Future<List<AutoBackupFileInfo>> listBackups() async =>
+      const <AutoBackupFileInfo>[];
+
+  @override
+  Future<AutoBackupFileInfo> writeDailyBackup(
+    String jsonContent, {
+    required String dayKey,
+    int keepCount = 7,
+  }) async {
+    final name = StatsAutoBackupService.fileNameForDay(dayKey);
+    return AutoBackupFileInfo(
+      name: name,
+      path: name,
+      sizeBytes: jsonContent.length,
+      modifiedAtMs: 0,
+    );
+  }
+
+  @override
+  Future<int> pruneOldBackups({int keepCount = 7}) async => 0;
+}
 
 void main() {
+  StatsAutoBackupService createTempBackupService() => _FakeAutoBackupService();
+
   Future<StatsDatabase> createSeededDb({
     int tzOffsetMinutes = 480,
     bool includeError = false,
@@ -95,7 +122,7 @@ void main() {
 
   group('TrafficStatsView', () {
     testWidgets(
-      'renders empty state cleanly in Vietnamese with link-profile action only',
+      'renders empty state cleanly in Vietnamese with create-source action',
       (tester) async {
         final db = StatsDatabase.memory();
         addTearDown(db.close);
@@ -106,7 +133,9 @@ void main() {
             themeMode: ThemeMode.light,
             overrides: [
               statsDatabaseProvider.overrideWithValue(db),
-              profilesProvider.overrideWith(TestProfiles.new),
+              statsAutoBackupProvider.overrideWithValue(
+                createTempBackupService(),
+              ),
             ],
             child: const TrafficStatsView(),
           ),
@@ -117,8 +146,7 @@ void main() {
         final l10n = lookupAppLocalizations(const Locale('vi'));
         expect(find.text(l10n.trafficStats), findsOneWidget);
         expect(find.text(l10n.trafficStatsEmptyTitle), findsOneWidget);
-        expect(find.text(l10n.trafficStatsLinkProfile), findsOneWidget);
-        expect(find.text(l10n.trafficStatsAddUrl), findsNothing);
+        expect(find.text(l10n.trafficStatsCreateSubscription), findsOneWidget);
       },
     );
 
@@ -134,7 +162,9 @@ void main() {
             themeMode: ThemeMode.dark,
             overrides: [
               statsDatabaseProvider.overrideWithValue(db),
-              profilesProvider.overrideWith(TestProfiles.new),
+              statsAutoBackupProvider.overrideWithValue(
+                createTempBackupService(),
+              ),
             ],
             child: const TrafficStatsView(),
           ),
@@ -182,7 +212,9 @@ void main() {
           locale: const Locale('en'),
           overrides: [
             statsDatabaseProvider.overrideWithValue(db),
-            profilesProvider.overrideWith(TestProfiles.new),
+            statsAutoBackupProvider.overrideWithValue(
+              createTempBackupService(),
+            ),
           ],
           child: const TrafficStatsView(),
         ),
@@ -284,7 +316,9 @@ void main() {
             locale: const Locale('vi'),
             overrides: [
               statsDatabaseProvider.overrideWithValue(db),
-              profilesProvider.overrideWith(TestProfiles.new),
+              statsAutoBackupProvider.overrideWithValue(
+                createTempBackupService(),
+              ),
             ],
             child: const TrafficStatsView(),
           ),
@@ -362,15 +396,16 @@ void main() {
     );
 
     test(
-      'importBackupJson restores missing URL profile into profilesProvider and deduplicates linkProfiles by URL',
+      'importBackupJson restores tracked subscription and deduplicates URLs strictly',
       () async {
         final db = StatsDatabase.memory();
         addTearDown(db.close);
-        final profilesNotifier = TestProfiles(const <Profile>[]);
         final container = ProviderContainer(
           overrides: [
             statsDatabaseProvider.overrideWithValue(db),
-            profilesProvider.overrideWith(() => profilesNotifier),
+            statsAutoBackupProvider.overrideWithValue(
+              createTempBackupService(),
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -416,27 +451,59 @@ void main() {
         final importedCount = await controller.importBackupJson(backup);
         expect(importedCount, 1);
 
-        final restoredProfiles = container.read(profilesProvider);
-        expect(restoredProfiles.length, 1);
-        expect(restoredProfiles.single.label, 'Restored Origin');
-        expect(
-          restoredProfiles.single.url,
-          'https://example.org/api/v1/sub?token=abc',
-        );
+        final trackedBefore = await db.getAllSubscriptions();
+        expect(trackedBefore.length, 1);
+        expect(trackedBefore.single.id, 'profile:555');
 
-        // Linking a newly added Profile that points to the exact same URL (different name/id)
-        // must NOT create a duplicate tracked subscription.
-        final duplicateProfile = Profile.normal(
-          label: 'Duplicate Name',
-          url: 'HTTPS://EXAMPLE.ORG/api/v1/sub?token=abc',
-        );
-        profilesNotifier.put(duplicateProfile);
-        await controller.linkProfiles(<Profile>[duplicateProfile]);
-        final trackedSubs = await db.getAllSubscriptions();
-        expect(trackedSubs.length, 1);
-        expect(trackedSubs.single.id, 'profile:555');
-        expect(trackedSubs.single.profileId, duplicateProfile.id);
+        final dupBatch = await controller.addSubscriptionsBatch([
+          (
+            name: 'Duplicate Origin',
+            url: 'HTTPS://EXAMPLE.ORG/api/v1/sub?token=abc',
+          ),
+          (
+            name: 'Second Origin',
+            url: 'https://example.org/api/v1/sub?token=xyz',
+          ),
+        ]);
+        expect(dupBatch.addedCount, 1);
+        expect(dupBatch.skippedCount, 1);
+        expect((await db.getAllSubscriptions()).length, 2);
         expect((await db.getSnapshots('profile:555')).length, 1);
+      },
+    );
+
+    testWidgets(
+      'renders PortfolioOverviewView, TrafficStatsView chart, SourcesAndSettingsView, SmartAlertsSettingsView and TelegramSettingsView on 360x640 phone without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final db = await createSeededDb(tzOffsetMinutes: 480);
+        addTearDown(db.close);
+
+        for (final view in <Widget>[
+          const PortfolioOverviewView(),
+          const TrafficStatsView(),
+          const SourcesAndSettingsView(),
+          const SmartAlertsSettingsView(),
+          const TelegramSettingsView(),
+        ]) {
+          await tester.pumpWidget(
+            TestApp(
+              locale: const Locale('vi'),
+              overrides: [
+                statsDatabaseProvider.overrideWithValue(db),
+                statsAutoBackupProvider.overrideWithValue(
+                  createTempBackupService(),
+                ),
+              ],
+              child: view,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'Failed on $view');
+        }
       },
     );
   });

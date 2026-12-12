@@ -11,7 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.follow.clash.MainActivity
-import com.follow.clash.service.R as ServiceR
+import com.follow.clash.R
 import java.util.Locale
 import kotlin.math.pow
 import kotlin.math.round
@@ -104,6 +104,25 @@ object StatsNotifier {
         )
     }
 
+    fun notifySmartAlert(
+        context: Context,
+        subscriptionId: String,
+        alert: SmartAlertEvent,
+        store: StatsWorkerStore? = null,
+        source: String = "worker",
+    ): NotificationDispatchResult {
+        val baseId = 45_000 + ((subscriptionId.hashCode() * 31 + alert.kind.ordinal) and 0x7FFF)
+        return dispatchNotification(
+            context = context,
+            notificationId = baseId,
+            subscriptionId = subscriptionId,
+            title = alert.title,
+            body = alert.body,
+            store = store,
+            source = source,
+        )
+    }
+
     fun sendTestNotification(
         context: Context,
         store: StatsWorkerStore,
@@ -182,7 +201,7 @@ object StatsNotifier {
             )
 
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(ServiceR.drawable.ic_service)
+                .setSmallIcon(R.drawable.ic_service)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

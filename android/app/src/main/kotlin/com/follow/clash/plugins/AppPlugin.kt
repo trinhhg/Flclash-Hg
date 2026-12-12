@@ -45,9 +45,7 @@ import com.follow.clash.common.quickIntent
 import com.follow.clash.common.registerReceiverCompat
 import com.follow.clash.common.shortcutId
 import com.follow.clash.getPackageIconPath
-import com.follow.clash.packages.PackageResolver
 import com.follow.clash.showToast
-import com.google.gson.Gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -88,8 +86,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     private val requestNotificationCallback = PendingCallback<Boolean>()
 
-    private val requestInstalledAppsCallback = PendingCallback<Boolean>()
-
     private val requestLocalNetworkCallback = PendingCallback<Boolean>()
 
     private val installPackageCallback = PendingCallback<Int>()
@@ -99,15 +95,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     private var isRequestingLocalNetworkPermission = false
 
     private var skipLocalNetworkPermissionRequest = false
-
-    private val gson = Gson()
-
-    private val packageResolver by lazy {
-        PackageResolver(
-            GlobalState.application.packageManager,
-            GlobalState.application.packageName,
-        )
-    }
 
     private var packageChangeContext: Context? = null
 
@@ -121,7 +108,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             if (addedByUpdate) {
                 return
             }
-            packageResolver.invalidate()
             channel.invokeMethod("packagesChanged", null)
         }
     }
@@ -230,21 +216,13 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 }
             }
 
-            "getPackages" -> reply(result) {
-                gson.toJson(packageResolver.installedPackages)
-            }
+            "getPackages" -> result.success("[]")
 
-            "getChinaPackageNames" -> reply(result) {
-                gson.toJson(packageResolver.getChinaPackageNames())
-            }
+            "getChinaPackageNames" -> result.success("[]")
 
-            "isInstalledAppsPermissionGranted" -> reply(result) {
-                packageResolver.hasInstalledAppsPermission()
-            }
+            "isInstalledAppsPermissionGranted" -> result.success(false)
 
-            "requestInstalledAppsPermission" -> {
-                requestInstalledAppsPermission { granted -> result.success(granted) }
-            }
+            "requestInstalledAppsPermission" -> result.success(false)
 
             "requestLocalNetworkPermission" -> {
                 requestLocalNetworkPermission { granted -> result.success(granted) }
@@ -689,31 +667,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         requestLocalNetworkCallback.resolve(granted)
     }
 
-    private fun requestInstalledAppsPermission(callback: (Boolean) -> Unit) = onMainThread {
-        requestInstalledAppsCallback.replace(callback, supersededValue = false)
-        val activity = activity
-        if (packageResolver.hasInstalledAppsPermission()) {
-            invokeRequestInstalledAppsCallback(true)
-            return@onMainThread
-        }
-        if (activity == null) {
-            invokeRequestInstalledAppsCallback(false)
-            return@onMainThread
-        }
-        ActivityCompat.requestPermissions(
-            activity,
-            arrayOf(PackageResolver.GET_INSTALLED_APPS),
-            INSTALLED_APPS_PERMISSION_REQUEST_CODE,
-        )
-    }
-
-    private fun invokeRequestInstalledAppsCallback(granted: Boolean) {
-        if (granted) {
-            packageResolver.invalidate()
-        }
-        requestInstalledAppsCallback.resolve(granted)
-    }
-
     fun prepareVpn(needPrepare: Boolean, callback: (Boolean) -> Unit) = onMainThread {
         vpnPrepareCallback.replace(callback, supersededValue = false)
         if (!needPrepare) {
@@ -844,7 +797,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         invokeVpnPrepareCallback(false)
         invokeRequestNotificationCallback(false)
         invokeRequestLocalNetworkCallback(false)
-        invokeRequestInstalledAppsCallback(false)
     }
 
     private fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
@@ -866,14 +818,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             true
         }
 
-        INSTALLED_APPS_PERMISSION_REQUEST_CODE -> {
-            invokeRequestInstalledAppsCallback(
-                grantResults.isNotEmpty() &&
-                    grantResults[0] == PackageManager.PERMISSION_GRANTED,
-            )
-            true
-        }
-
         LOCAL_NETWORK_PERMISSION_REQUEST_CODE -> {
             skipLocalNetworkPermissionRequest = true
             invokeRequestLocalNetworkCallback(
@@ -890,7 +834,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         val SHORTCUT_ORDER = listOf(QuickAction.START, QuickAction.STOP, QuickAction.TOGGLE)
         const val VPN_PERMISSION_REQUEST_CODE = 1001
         const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1002
-        const val INSTALLED_APPS_PERMISSION_REQUEST_CODE = 1003
         const val LOCAL_NETWORK_PERMISSION_REQUEST_CODE = 1004
         const val INSTALL_STATUS_ACTION = "${Components.PACKAGE_NAME}.action.INSTALL_STATUS"
     }

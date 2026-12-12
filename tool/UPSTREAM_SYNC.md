@@ -1,77 +1,38 @@
-# Quy trình duy trì & nâng cấp theo FlClash Upstream
+# Kiến trúc Flclash Hg (`0.9.5 hg 3`) — App Tracking Lưu Lượng Chuyên Dụng
 
-Tài liệu này mô tả cấu trúc mã nguồn bản mod **Flclash Hg** để khi `concord-net/FlClash` phát hành bản chính thức mới (`vX.Y.Z`), việc đồng bộ nền và build lại APK diễn ra nhanh chóng, an toàn và không mất tính năng.
+Bắt đầu từ phiên bản **0.9.5 hg 3** (`com.trinhhg.flclash`), **Flclash Hg** được tinh gọn thành ứng dụng chuyên theo dõi lưu lượng subscription reseller (giữ nguyên giao diện Prism UI / Grey Glass trên nền Flutter `v0.9.5`, không chạy lõi Go VPN/Clash).
 
-## 1. Thông tin nền hiện tại
-- **Upstream gốc**: `https://github.com/concord-net/FlClash`
-- **Tag nền ổn định đang sử dụng**: `v0.9.5` (commit gốc `deba70d8`, không dùng bản `-pre` để tránh rủi ro Core và không dính nhãn `PRE`)
-- **Nhánh phát triển mod**: `mod/traffic-stats` trên `https://github.com/trinhhg/Flclash-Hg`
-- **Package ID Android**: `com.follow.flclash.hg`
-- **Tên ứng dụng & Version hiển thị**: `Flclash Hg` · `<versionName> hg` (hiện tại `0.9.5 hg` cấu hình tại `android/app/build.gradle.kts`)
+## 1. Thông tin đóng gói & chữ ký
+- **Package ID Android**: `com.trinhhg.flclash` (`android/app/build.gradle.kts`)
+- **Tên ứng dụng & Version**: `Flclash Hg` · `0.9.5 hg 3` (`pubspec.yaml` + `android/app/build.gradle.kts`)
+- **Nhánh phát triển**: `mod/traffic-stats` trên `https://github.com/trinhhg/Flclash-Hg`
+- **Keystore phát hành**: `trinhhg.jks` cấu hình qua GitHub Secrets (`KEYSTORE`, `KEY_ALIAS`, `STORE_PASSWORD`, `KEY_PASSWORD`) để cài đè liền mạch qua các bản `0.9.5 hg 3+`.
+- **Chuyển dữ liệu từ bản cũ (`com.follow.flclash.hg`)**: Xuất tệp JSON sao lưu từ bản cũ rồi nhập trực tiếp vào bản mới (`version: 1` tương thích hoàn toàn).
 
-## 2. Bản đồ kiến trúc sửa đổi (tách riêng 95% khỏi code gốc)
+## 2. Những thành phần đã lược bỏ
+- **Android Gradle**: Gỡ bỏ module `:core` và `:service` khỏi `android/settings.gradle.kts` và `android/app/build.gradle.kts`.
+- **Android Manifest & Kotlin**: Xóa `VpnService`, `TileService`, `QuickActionActivity`, `ServiceState*`, `ServiceController`, deep links `clash://`, cùng các quyền nhạy cảm không cần thiết (`FOREGROUND_SERVICE`, `ACCESS_*_LOCATION`, `QUERY_ALL_PACKAGES`, `GET_INSTALLED_APPS`). Chỉ giữ `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`, `WAKE_LOCK`.
+- **Flutter Boot & UI**: Gỡ bỏ khởi tạo `RustLib`, `CoreManager`, `VpnManager`, `FlClashHttpOverrides` proxy override và ẩn toàn bộ tab VPN/Proxy/MITM/Rules, thay bằng 3 tab chính:
+  1. **Tổng quan (`PortfolioOverviewView`)**
+  2. **Thống kê (`TrafficStatsView` + biểu đồ cột 7 ngày)**
+  3. **Nguồn & Cài đặt (`SourcesAndSettingsView` + Cảnh báo thông minh + Telegram Bot + Auto Backup)**
+- **CI GitHub Actions (`.github/workflows/mod-android-apk.yaml`)**: Không còn bước cài Go / Android NDK / CA bundle nên thời gian verify và build APK giảm mạnh.
 
-### A. Các thư mục hoàn toàn độc lập của bản Mod
-1. **Flutter / Dart**:
-   - `lib/features/subscription_stats/` (models, parser, `StatsDatabase` SQLite riêng `subscription_stats.sqlite`, `TrafficCalculator` UTC+8/UTC+7 & quy tắc qua 0h, poller, providers, UI `TrafficStatsView`, cài đặt, lịch sử, bảng trạng thái & nhật ký đồng bộ).
-   - `test/features/subscription_stats/` (unit & widget tests toàn diện).
-2. **Android Kotlin**:
-   - `android/app/src/main/kotlin/com/follow/clash/stats/` (`StatsSyncEngine.kt`, `StatsSyncWorker.kt`, `StatsAlarmScheduler.kt`, `StatsAlarmReceiver.kt`, `StatsWorkerStore.kt`, `StatsHttpFetcher.kt`, `StatsHeaderParser.kt`, `StatsTimeMath.kt`, `StatsNotifier.kt`, `StatsBootReceiver.kt`, `SubscriptionStatsPlugin.kt`).
-   - `android/tests/app/` (`StatsSyncEngineTest.kt`, `StatsWorkerStoreTest.kt`, `StatsHeaderParserTest.kt`).
-3. **Đa ngôn ngữ & CI**:
-   - `arb/intl_vi.arb` (Việt hóa đầy đủ) và các khóa `trafficStats*` cuối 8 tệp `arb/intl_*.arb`.
-   - `.github/workflows/mod-android-apk.yaml` (workflow kiểm thử Dart + Android JVM + build APK `--env stable`).
+## 3. Cấu trúc mã nguồn cốt lõi của Mod
+- **Flutter (`lib/features/subscription_stats/`)**:
+  - `models/`: `stats_global_settings.dart`, `tracked_subscription.dart`, `header_snapshot.dart`, `stats_time_config.dart`, `sync_log_entry.dart`, `traffic_report.dart`.
+  - `engine/traffic_calculator.dart`: tính delta/reset/ngày UTC+7/UTC+8/grace qua 0h, dự báo số ngày còn lại (`computeForecast`), ước tính chi phí/TB (`computeCostEstimate`), tổng hợp Portfolio (`buildPortfolioSummary`), báo cáo nhanh (`formatQuickPortfolioReport`).
+  - `service/`: `stats_poller.dart` (UA sạch, chống HTTP 403 bằng fallback UA, WAF detect, pacing), `stats_auto_backup.dart` (tự động lưu JSON mỗi ngày vào `auto_backups/`).
+  - `storage/stats_database.dart`: SQLite độc lập `subscription_stats.sqlite`.
+  - `views/` & `widgets/`: `portfolio_overview_view.dart`, `traffic_stats_view.dart`, `sources_and_settings_view.dart`, `subscription_editor_sheet.dart`, `smart_alerts_settings_view.dart`, `telegram_settings_view.dart`, `snapshot_history_view.dart`, `period_summary_card.dart`, `seven_day_mini_chart.dart`, `sync_diagnostics_cards.dart`.
+- **Android Kotlin (`android/app/src/main/kotlin/com/follow/clash/stats/`)**:
+  - `StatsHttpFetcher.kt`, `StatsHeaderParser.kt`, `StatsTimeMath.kt`, `StatsAlertEvaluator.kt`, `StatsTelegramSender.kt`, `StatsNotifier.kt`, `StatsWorkerStore.kt`, `StatsSyncEngine.kt`, `StatsSyncWorker.kt`, `StatsAlarmScheduler.kt`, `StatsAlarmReceiver.kt`, `StatsBootReceiver.kt`, `SubscriptionStatsPlugin.kt`.
 
-### B. Điểm chạm tối thiểu vào mã gốc FlClash
-Chỉ sửa ít dòng tại các tệp sau để nối hook — khi rebase lên bản upstream mới chỉ cần kiểm tra đúng các tệp này:
-- **Android**:
-  - `android/gradle/libs.versions.toml` (thêm `androidx-work-runtime`)
-  - `android/app/build.gradle.kts` (`applicationId`, `versionName = "${flutter.versionName} hg"`, đọc `storeFile` từ `local.properties`, thêm `androidx.core` và `androidx.work.runtime`)
-  - `android/app/src/main/res/values/strings.xml` (`app_name` = `Flclash Hg`)
-  - `android/app/src/main/AndroidManifest.xml` (`RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`, `WAKE_LOCK`, đăng ký `StatsBootReceiver` và `StatsAlarmReceiver`)
-  - `android/app/proguard-rules.pro` (`-keep class com.follow.clash.stats.** { *; }`)
-  - `android/app/src/main/kotlin/com/follow/clash/MainActivity.kt` (đăng ký `SubscriptionStatsPlugin()`)
-- **Flutter**:
-  - `lib/enum/enum.dart` (thêm `PageLabel.trafficStats`)
-  - `lib/views/navigation.dart` (thêm tab Thống kê vào thanh điều hướng)
-  - `lib/providers/actions/profiles.dart` (gọi `recordFromProfileUpdate` sau khi cập nhật profile)
-  - `lib/application.dart` (khởi tạo `subscriptionStatsProvider` và lắng nghe `AppLifecycleState.resumed`)
-
-## 3. Quy trình nâng cấp khi FlClash có bản phát hành mới (`vX.Y.Z`)
-
-1. Kiểm tra trước khả năng ghép sạch (không thay đổi nhánh hiện tại):
-   ```bash
-   dart run tool/sync_upstream.dart --dry-run
-   ```
-2. Tạo nhánh nâng cấp thử theo tag chính thức mới:
-   ```bash
-   dart run tool/sync_upstream.dart --tag vX.Y.Z
-   ```
-3. Kiểm tra các điểm hook ở mục 2B xem upstream có đổi tên lớp/API hay cấu trúc điều hướng không, đặc biệt:
-   - `pubspec.yaml` (`version:` sẽ tự tăng theo bản upstream mới → `0.9.x hg` tự động cập nhật theo).
-   - `arb/intl_en.arb` nếu upstream thêm khóa tiếng Anh mới → cập nhật `arb/intl_vi.arb` rồi chạy lại `flutter gen-l10n`.
-   - Không edit tay các file sinh tự động dưới `lib/l10n/`.
-4. Chạy bộ kiểm tra đầy đủ trước khi merge:
-   ```bash
-   flutter gen-l10n
-   dart format --output=none --set-exit-if-changed lib/features/subscription_stats test/features/subscription_stats
-   flutter analyze --no-fatal-infos lib/application.dart lib/features/subscription_stats test/features/subscription_stats
-   flutter test test/features/subscription_stats test/views/navigation_test.dart test/l10n/localization_contract_test.dart
-   ```
-5. Kiểm tra Android JVM test & APK release:
-   - Push nhánh lên GitHub → `mod-android-apk.yaml` tự chạy `Verify Dart & Android JVM Tests` và xuất APK `--env stable`.
-
-## 4. Cấu hình ký APK Release cố định (`trinhhg.jks`)
-Để mọi bản cập nhật cài đè được trực tiếp lên điện thoại mà không bị lỗi chữ ký (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) và không có hậu tố `.dev`:
-1. Cấu hình 4 **Repository Secrets** trên GitHub (**Settings → Secrets and variables → Actions**):
-   - `KEYSTORE`: Chuỗi Base64 của file `.jks`
-   - `KEY_ALIAS`: Alias trong keystore (`trinhhg`)
-   - `STORE_PASSWORD`: Mật khẩu keystore
-   - `KEY_PASSWORD`: Mật khẩu key
-2. Khi build cục bộ, có thể khai báo đường dẫn keystore vào `android/local.properties` (file bị gitignore, không bao giờ commit):
-   ```properties
-   storeFile=<duong-dan-den-keystore.jks>
-   storePassword=<mat-khau>
-   keyAlias=<alias>
-   keyPassword=<mat-khau>
-   ```
+## 4. Kiểm thử trước khi phát hành
+```bash
+flutter gen-l10n
+dart format --output=none --set-exit-if-changed lib/features/subscription_stats test/features/subscription_stats lib/views/navigation.dart
+flutter analyze --no-fatal-infos lib/features/subscription_stats test/features/subscription_stats lib/views/navigation.dart lib/main.dart lib/application.dart lib/bootstrap.dart
+flutter test test/features/subscription_stats test/views/navigation_test.dart test/l10n/localization_contract_test.dart test/lint/superellipse_corners_test.dart test/lint/dynamic_message_key_test.dart test/lint/circular_progress_test.dart
+```
+Android JVM tests chạy tự động trong job `verify` của `.github/workflows/mod-android-apk.yaml` (`./gradlew :common:testDebugUnitTest :app:testDebugUnitTest`).

@@ -42,6 +42,11 @@ enum SyncLogEventType {
   notificationSent('notification_sent'),
   notificationSkipped('notification_skipped'),
   notificationFailed('notification_failed'),
+  http403Fallback('http_403_fallback'),
+  smartAlertTriggered('smart_alert_triggered'),
+  telegramSent('telegram_sent'),
+  telegramFailed('telegram_failed'),
+  autoBackupSaved('auto_backup_saved'),
   anomaly('anomaly');
 
   const SyncLogEventType(this.storageValue);

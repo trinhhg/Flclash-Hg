@@ -52,6 +52,15 @@ class StatsSyncWorker(
                         source = "worker",
                     )
                 },
+                onSmartAlert = { sub, alert ->
+                    StatsNotifier.notifySmartAlert(
+                        context = applicationContext,
+                        subscriptionId = sub.id,
+                        alert = alert,
+                        store = store,
+                        source = "worker",
+                    )
+                },
             )
             when (outcome) {
                 SyncRunOutcome.RETRY -> Result.retry()

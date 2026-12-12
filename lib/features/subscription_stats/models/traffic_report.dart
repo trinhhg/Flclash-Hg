@@ -1,5 +1,6 @@
 import 'header_snapshot.dart';
 import 'stats_time_config.dart';
+import 'tracked_subscription.dart';
 
 enum CounterResetPolicy { countCurrentAsPostReset, ignoreResetInterval }
 
@@ -138,6 +139,98 @@ class SubscriptionHealthStatus {
 
   bool get hasRecentError =>
       latestSnapshot != null && !latestSnapshot!.isSuccess;
+}
+
+class ForecastEstimate {
+  const ForecastEstimate({
+    required this.remainingBytes,
+    required this.avgDailyBytes,
+    required this.estimatedDaysRemaining,
+    required this.runsOutBeforeExpiry,
+    required this.windowDays,
+  });
+
+  final int remainingBytes;
+  final double avgDailyBytes;
+  final double? estimatedDaysRemaining;
+  final bool runsOutBeforeExpiry;
+  final int windowDays;
+}
+
+class CostEstimate {
+  const CostEstimate({
+    required this.currency,
+    required this.costPerTb,
+    required this.costPerGb,
+    required this.todayCost,
+    required this.monthCost,
+    required this.totalUsedCost,
+  });
+
+  final String currency;
+  final double costPerTb;
+  final double costPerGb;
+  final double todayCost;
+  final double monthCost;
+  final double totalUsedCost;
+}
+
+class PortfolioItemSummary {
+  const PortfolioItemSummary({
+    required this.subscription,
+    required this.report,
+    required this.usedBytes,
+    required this.totalBytes,
+    required this.remainingBytes,
+    required this.usedRatio,
+    required this.todayBytes,
+    required this.weekBytes,
+    required this.monthBytes,
+    required this.forecast,
+    required this.costEstimate,
+    required this.urgencyScore,
+  });
+
+  final TrackedSubscription subscription;
+  final TrafficReport report;
+  final int? usedBytes;
+  final int? totalBytes;
+  final int? remainingBytes;
+  final double? usedRatio;
+  final int todayBytes;
+  final int weekBytes;
+  final int monthBytes;
+  final ForecastEstimate? forecast;
+  final CostEstimate? costEstimate;
+  final double urgencyScore;
+}
+
+class PortfolioSummary {
+  const PortfolioSummary({
+    required this.items,
+    required this.totalTodayBytes,
+    required this.totalTodayUpload,
+    required this.totalTodayDownload,
+    required this.totalWeekBytes,
+    required this.totalMonthBytes,
+    required this.activeCount,
+    required this.warningCount,
+    required this.errorCount,
+    required this.todayCostByCurrency,
+    required this.monthCostByCurrency,
+  });
+
+  final List<PortfolioItemSummary> items;
+  final int totalTodayBytes;
+  final int totalTodayUpload;
+  final int totalTodayDownload;
+  final int totalWeekBytes;
+  final int totalMonthBytes;
+  final int activeCount;
+  final int warningCount;
+  final int errorCount;
+  final Map<String, double> todayCostByCurrency;
+  final Map<String, double> monthCostByCurrency;
 }
 
 class TrafficReport {

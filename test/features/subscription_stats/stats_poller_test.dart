@@ -81,7 +81,7 @@ void main() {
         expect(snap.totalBytes, 1048576);
         expect(snap.statDayKey, '2026-12-09');
         expect(snap.statHourSlot, 0);
-        expect(lastUserAgent, 'FlclashHg/1.0');
+        expect(lastUserAgent, 'clash-verge/v2.0.0');
       },
     );
 
@@ -203,6 +203,7 @@ void main() {
         final poller = SubscriptionStatsPoller(
           database: db,
           nowUtcMsProvider: () => nowMs,
+          delayFn: (_) async {},
         );
 
         nextHeaderValue = 'upload=1000; download=2000; total=10000; expire=0';
@@ -231,6 +232,78 @@ void main() {
         for (final entry in logs) {
           expect(entry.message, isNot(contains('token=secret')));
         }
+      },
+    );
+
+    test(
+      'uses clean User-Agent without cache-busting headers and recovers HTTP 403 via fallback UA',
+      () async {
+        var reqIndex = 0;
+        final seenUserAgents = <String>[];
+        final seenHeaders = <HttpHeaders>[];
+        final delays = <Duration>[];
+
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(server.close);
+        server.listen((req) async {
+          seenUserAgents.add(
+            req.headers.value(HttpHeaders.userAgentHeader) ?? '',
+          );
+          seenHeaders.add(req.headers);
+          if (reqIndex == 0) {
+            req.response.statusCode = 403;
+            req.response.headers.set('server', 'cloudflare');
+            req.response.headers.set('cf-ray', 'abc123');
+          } else {
+            req.response.statusCode = 200;
+            req.response.headers.set(
+              'subscription-userinfo',
+              'upload=1024; download=2048; total=10240; expire=0',
+            );
+          }
+          reqIndex++;
+          await req.response.close();
+        });
+
+        final sub1 = makeSub(
+          id: 'sub-403-ok',
+        ).copyWith(url: 'http://127.0.0.1:${server.port}/sub1');
+        final sub2 = makeSub(id: 'sub-403-paced').copyWith(
+          name: 'Sub Two',
+          url: 'http://127.0.0.1:${server.port}/sub2',
+        );
+        await db.upsertSubscription(sub1);
+        await db.upsertSubscription(sub2);
+        await db.saveGlobalSettings(
+          const StatsGlobalSettings(
+            retry403WithFallbackUa: true,
+            interRequestDelayMs: 650,
+          ),
+        );
+
+        final poller = SubscriptionStatsPoller(
+          database: db,
+          delayFn: (d) async => delays.add(d),
+        );
+        final results = await poller.pollAllEnabled(force: true);
+        expect(results.length, 2);
+        expect(results.first.status, SnapshotStatus.ok);
+        expect(results.first.downloadBytes, 2048);
+        expect(seenUserAgents, <String>[
+          'clash-verge/v2.0.0',
+          'ClashMeta/1.19.0',
+          'clash-verge/v2.0.0',
+        ]);
+        expect(seenHeaders.first.value('pragma'), isNull);
+        expect(seenHeaders.first.value('cache-control'), isNull);
+        expect(delays, contains(const Duration(milliseconds: 1200)));
+        expect(delays, contains(const Duration(milliseconds: 650)));
+
+        final logs = await db.getSyncLogs();
+        expect(
+          logs.any((l) => l.eventType == SyncLogEventType.http403Fallback),
+          isTrue,
+        );
       },
     );
   });

@@ -39,8 +39,6 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.1'
-  GO_VERSION: '1.27.1'
-  NDK_VERSION: r28c
   BRANCH_CACHE: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
@@ -50,17 +48,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: ${{ env.BRANCH_CACHE }}
-          cache-dependency-path: |
-            core/go.sum
-            android/core/build.gradle.kts
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -75,45 +62,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup NDK
-        uses: nttld/setup-ndk@v1
-        id: ndk
-        with:
-          ndk-version: ${{ env.NDK_VERSION }}
-          add-to-path: true
-          link-to-sdk: true
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Fetch CA certificates
-        env:
-          CA_BUNDLE: cacert-2026-09-25.pem
-          CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
-        run: |
-          bundle=core/Clash.Meta/component/ca/ca-certificates.crt
-          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
-          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
-
       - name: Check Dart format
-        run: dart format --output=none --set-exit-if-changed lib/features/subscription_stats test/features/subscription_stats
+        run: dart format --output=none --set-exit-if-changed lib/features/subscription_stats test/features/subscription_stats lib/views/navigation.dart lib/main.dart lib/application.dart lib/bootstrap.dart
 
       - name: Analyze mod files
-        run: flutter analyze --no-fatal-infos lib/features/subscription_stats test/features/subscription_stats
+        run: flutter analyze --no-fatal-infos lib/features/subscription_stats test/features/subscription_stats lib/views/navigation.dart lib/main.dart lib/application.dart lib/bootstrap.dart
 
-      - name: Run Dart unit tests (skipping native desktop/core build hooks)
+      - name: Run Dart tests
         run: |
-          perl -0pi -e 's/(setup:\n\s+build_assets:) true/$1 false/; s/(rust_api:\n\s+build_assets:) true/$1 false/' pubspec.yaml
-          flutter test test/features/subscription_stats
-          git checkout -- pubspec.yaml
+          flutter test \
+            test/features/subscription_stats \
+            test/views/navigation_test.dart \
+            test/l10n/localization_contract_test.dart \
+            test/lint/superellipse_corners_test.dart \
+            test/lint/dynamic_message_key_test.dart
 
       - name: Run Android JVM unit tests
         working-directory: android
-        env:
-          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           {
             echo "flutter.sdk=$FLUTTER_ROOT"
@@ -138,7 +109,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          submodules: recursive
 
       - name: Setup Android Signing
         env:
@@ -159,13 +129,6 @@ jobs:
             echo "KEYSTORE secrets not set; building debug-signed release APK (.dev suffix)."
           fi
 
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: ${{ env.BRANCH_CACHE }}
-          cache-dependency-path: core/go.sum
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -182,39 +145,34 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
 
-      - name: Setup NDK
-        uses: nttld/setup-ndk@v1
-        id: build-ndk
-        with:
-          ndk-version: ${{ env.NDK_VERSION }}
-          add-to-path: true
-          link-to-sdk: true
-
       - name: Get Flutter dependencies
         run: |
           flutter --version
           flutter pub get
 
-      - name: Fetch CA certificates
-        env:
-          CA_BUNDLE: cacert-2026-09-25.pem
-          CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
-        run: |
-          bundle=core/Clash.Meta/component/ca/ca-certificates.crt
-          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
-          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
-
       - name: Build Android APK
-        env:
-          ANDROID_NDK_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
         run: |
           ARCH_INPUT="${{ github.event.inputs.arch || 'arm64' }}"
           ENV_INPUT="${{ github.event.inputs.env || 'stable' }}"
-          if [ "$ARCH_INPUT" = "all" ]; then
-            dart tool/package.dart android --env "$ENV_INPUT" -v
-          else
-            dart tool/package.dart android --arch "$ARCH_INPUT" --env "$ENV_INPUT" -v
+          VERSION_NAME=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:\s*([^+]+).*/\1/')
+          TAG_PART="${GITHUB_REF_NAME}"
+          if [[ "$TAG_PART" != v* ]]; then
+            TAG_PART="$VERSION_NAME-hg.3"
           fi
+          mkdir -p dist
+          if [ "$ARCH_INPUT" = "arm64" ]; then
+            flutter build apk --release --split-per-abi --target-platform android-arm64 --dart-define=APP_ENV="$ENV_INPUT"
+            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/FlClash-Hg-${TAG_PART}-android-arm64.apk"
+          elif [ "$ARCH_INPUT" = "universal" ]; then
+            flutter build apk --release --dart-define=APP_ENV="$ENV_INPUT"
+            cp build/app/outputs/flutter-apk/app-release.apk "dist/FlClash-Hg-${TAG_PART}-android-universal.apk"
+          else
+            flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64,android-x64 --dart-define=APP_ENV="$ENV_INPUT"
+            cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/FlClash-Hg-${TAG_PART}-android-arm64.apk"
+            cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/FlClash-Hg-${TAG_PART}-android-armv7.apk"
+            cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/FlClash-Hg-${TAG_PART}-android-amd64.apk"
+          fi
+          ls -lh dist/
 
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4

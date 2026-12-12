@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/common/migration.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
@@ -13,7 +12,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
-import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -153,72 +151,9 @@ class Bootstrap {
   ProviderContainer get _container => globalState.container;
 
   Future<void> _initApp() async {
-    unawaited(_container.read(systemActionProvider.notifier).updateTray());
-    unawaited(
-      _container.read(profilesActionProvider.notifier).autoUpdateProfiles(),
-    );
-    unawaited(
-      _container.read(commonActionProvider.notifier).settleUpdateDownloads(),
-    );
-    unawaited(_container.read(commonActionProvider.notifier).autoCheckUpdate());
-    unawaited(
-      autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
-    );
-    if (!_container.read(appSettingProvider).silentLaunch) {
-      unawaited(window?.show());
-    } else {
-      unawaited(window?.hide());
-    }
     await _handleFailedPreference();
-    if (!await _handlerDisclaimer()) {
-      return;
-    }
-    await _showCrashRecoveryTip();
-    if (_resetMixedPort case final value?) {
-      dialogs.showMixedPortReset(
-        value,
-        _container.read(patchClashConfigProvider).mixedPort,
-      );
-    }
-    await _container.read(coreActionProvider.notifier).startCore();
-    if (!_bootDecision.isDegraded) {
-      await _container.read(setupActionProvider.notifier).initStatus();
-    }
     _container.read(initProvider.notifier).value = true;
-    unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
-    unawaited(_container.read(mitmModulesActionProvider.notifier).autoUpdate());
     await bootGuard.markRunning();
-    unawaited(_container.read(locationPermissionsProvider.notifier).refresh());
-  }
-
-  Future<void> _showCrashRecoveryTip() async {
-    switch (_bootDecision.recovery) {
-      case BootRecovery.none:
-        return;
-      case BootRecovery.skipAutoSetup:
-        await dialogs.showAlert(
-          title: currentAppLocalizations.launchInterrupted,
-          dismissible: false,
-          message: TextSpan(text: currentAppLocalizations.launchInterruptedTip),
-        );
-      case BootRecovery.clearProfile:
-        await dialogs.showAlert(
-          title: currentAppLocalizations.crashDetected,
-          dismissible: false,
-          message: TextSpan(
-            text: currentAppLocalizations.crashDetectedTip(_failedProfileLabel),
-          ),
-        );
-    }
-  }
-
-  String get _failedProfileLabel {
-    final profileId = _bootDecision.failedProfileId;
-    if (profileId == null) {
-      return '';
-    }
-    final profile = _container.read(profilesProvider).getProfile(profileId);
-    return profile?.label.takeFirstValid(['$profileId']) ?? '$profileId';
   }
 
   Future<void> _handleFailedPreference() async {
@@ -233,36 +168,6 @@ class Bootstrap {
     }
     // Saving here would rewrite the preferences file the user just chose to delete.
     await _container.read(systemActionProvider.notifier).handleExit(false);
-  }
-
-  /// Unattended desktop installs, such as a container nobody watches, accept
-  /// up front: the core only starts after the disclaimer is accepted.
-  bool get _isDisclaimerAcceptedByEnvironment =>
-      system.isDesktop &&
-      Platform.environment['FLCLASH_ACCEPT_DISCLAIMER'] == '1';
-
-  /// Android's exit only finishes the activity, so Dart keeps running after
-  /// [SystemAction.handleExit] returns and must not go on to start the app.
-  Future<bool> _handlerDisclaimer() async {
-    final acceptedVersion = _container.read(
-      appSettingProvider.select((state) => state.acceptedDisclaimerVersion),
-    );
-    if (acceptedVersion >= disclaimerVersion) {
-      return true;
-    }
-    final isDisclaimerAccepted =
-        _isDisclaimerAcceptedByEnvironment || await requestDisclaimerConsent();
-    if (!isDisclaimerAccepted) {
-      await _container.read(systemActionProvider.notifier).handleExit();
-      return false;
-    }
-    _container
-        .read(appSettingProvider.notifier)
-        .update(
-          (state) =>
-              state.copyWith(acceptedDisclaimerVersion: disclaimerVersion),
-        );
-    return true;
   }
 }
 

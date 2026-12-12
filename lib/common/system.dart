@@ -11,7 +11,6 @@ import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:prism_ui/banner.dart';
-import 'package:rust_api/rust_api.dart' as rust_api;
 
 typedef ProcessRunner =
     Future<ProcessResult> Function(String executable, List<String> arguments);
@@ -50,7 +49,7 @@ class System {
       _isTV = info.isTelevision;
       return info.sdkInt;
     }
-    return rust_api.osMajorVersion();
+    return 0;
   }
 
   Future<AppExitInfo?> lastExitInfo() async {

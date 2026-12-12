@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import '../models/header_snapshot.dart';
+import '../models/stats_global_settings.dart';
 import '../models/stats_time_config.dart';
+import '../models/tracked_subscription.dart';
 import '../models/traffic_report.dart';
 
 class TrafficCalculator {
@@ -572,6 +574,322 @@ class TrafficCalculator {
     return keys
         .map((key) => grouped[key]!.toImmutable())
         .toList(growable: false);
+  }
+
+  ForecastEstimate? computeForecast({
+    required TrafficReport report,
+    int windowDays = 7,
+    int? nowUtcMs,
+  }) {
+    final latestValid = report.health.latestValidSnapshot;
+    if (latestValid == null) {
+      return null;
+    }
+    final quotaTotal = latestValid.totalBytes;
+    final up = latestValid.uploadBytes;
+    final down = latestValid.downloadBytes;
+    if (quotaTotal == null || quotaTotal <= 0 || (up == null && down == null)) {
+      return null;
+    }
+    final used = (up ?? 0) + (down ?? 0);
+    final remaining = math.max(0, quotaTotal - used);
+
+    final activeDays = report.dailySummaries
+        .where((d) => d.sampleCount > 0 || d.totalBytes > 0)
+        .take(windowDays < 1 ? 1 : windowDays)
+        .toList(growable: false);
+    final avgDailyBytes = activeDays.isEmpty
+        ? 0.0
+        : activeDays.fold<int>(0, (sum, d) => sum + d.totalBytes) /
+              activeDays.length;
+
+    final double? estDays = avgDailyBytes > 0
+        ? (remaining / avgDailyBytes).clamp(0.0, 9999.0)
+        : null;
+
+    var runsOutBeforeExpiry = false;
+    final expireEpochSec = latestValid.expireEpochSec;
+    if (estDays != null && expireEpochSec != null && expireEpochSec > 0) {
+      final nowMs = nowUtcMs ?? report.generatedAtMs;
+      final daysToExpire =
+          ((expireEpochSec * 1000) - nowMs) / StatsTimeConfig.msPerDay;
+      if (daysToExpire > 0 && estDays < daysToExpire) {
+        runsOutBeforeExpiry = true;
+      }
+    }
+
+    return ForecastEstimate(
+      remainingBytes: remaining,
+      avgDailyBytes: avgDailyBytes,
+      estimatedDaysRemaining: estDays,
+      runsOutBeforeExpiry: runsOutBeforeExpiry,
+      windowDays: activeDays.isEmpty ? windowDays : activeDays.length,
+    );
+  }
+
+  CostEstimate? computeCostEstimate({
+    required TrackedSubscription subscription,
+    required TrafficReport report,
+    String defaultCurrency = 'VND',
+  }) {
+    final amount = subscription.costAmount;
+    if (amount == null || !amount.isFinite || amount <= 0) {
+      return null;
+    }
+    final latestValid = report.health.latestValidSnapshot;
+    final quotaTotal = latestValid?.totalBytes;
+    if (quotaTotal == null || quotaTotal <= 0) {
+      return null;
+    }
+    final step = report.unitSystem.step;
+    final bytesPerGb = report.unitSystem.bytesPerGb.toDouble();
+    final bytesPerTb = bytesPerGb * step;
+    final totalTb = quotaTotal / bytesPerTb;
+    final totalGb = quotaTotal / bytesPerGb;
+    if (totalTb <= 0 || totalGb <= 0) {
+      return null;
+    }
+    final used =
+        (latestValid?.uploadBytes ?? 0) + (latestValid?.downloadBytes ?? 0);
+    final todayBytes = report.todaySummary?.totalBytes ?? 0;
+    final monthBytes = report.currentMonthSummary?.totalBytes ?? 0;
+    final currency = (subscription.costCurrency?.trim().isNotEmpty ?? false)
+        ? subscription.costCurrency!.trim()
+        : defaultCurrency;
+
+    return CostEstimate(
+      currency: currency,
+      costPerTb: amount / totalTb,
+      costPerGb: amount / totalGb,
+      todayCost: amount * (todayBytes / quotaTotal),
+      monthCost: amount * (monthBytes / quotaTotal),
+      totalUsedCost: amount * (used / quotaTotal),
+    );
+  }
+
+  PortfolioSummary buildPortfolioSummary({
+    required List<TrackedSubscription> subscriptions,
+    required Map<String, TrafficReport> reportsBySubId,
+    required StatsGlobalSettings settings,
+    int? nowUtcMs,
+  }) {
+    final nowMs = nowUtcMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    var totalTodayBytes = 0;
+    var totalTodayUpload = 0;
+    var totalTodayDownload = 0;
+    var totalWeekBytes = 0;
+    var totalMonthBytes = 0;
+    var activeCount = 0;
+    var warningCount = 0;
+    var errorCount = 0;
+    final todayCostByCurrency = <String, double>{};
+    final monthCostByCurrency = <String, double>{};
+    final items = <PortfolioItemSummary>[];
+
+    for (final sub in subscriptions) {
+      final report =
+          reportsBySubId[sub.id] ??
+          buildReport(
+            subscriptionId: sub.id,
+            snapshots: const <HeaderSnapshot>[],
+            timeConfig: sub.resolveTimeConfig(settings),
+            unitSystem: settings.unitSystem,
+            nowUtcMs: nowMs,
+          );
+      if (sub.enabled) {
+        activeCount += 1;
+      }
+
+      final health = report.health;
+      final latestValid = health.latestValidSnapshot;
+      final used =
+          (latestValid?.uploadBytes != null ||
+              latestValid?.downloadBytes != null)
+          ? (latestValid?.uploadBytes ?? 0) + (latestValid?.downloadBytes ?? 0)
+          : null;
+      final total = latestValid?.totalBytes;
+      final remaining = (used != null && total != null && total > 0)
+          ? math.max(0, total - used)
+          : null;
+      final ratio = (used != null && total != null && total > 0)
+          ? (used / total).clamp(0.0, 1.0).toDouble()
+          : null;
+
+      final today = report.todaySummary;
+      final todayBytes = today?.totalBytes ?? 0;
+      totalTodayBytes += todayBytes;
+      totalTodayUpload += today?.uploadBytes ?? 0;
+      totalTodayDownload += today?.downloadBytes ?? 0;
+      final weekBytes = report.currentWeekSummary?.totalBytes ?? 0;
+      final monthBytes = report.currentMonthSummary?.totalBytes ?? 0;
+      totalWeekBytes += weekBytes;
+      totalMonthBytes += monthBytes;
+
+      final forecast = settings.showPortfolioForecast
+          ? computeForecast(
+              report: report,
+              windowDays: settings.forecastWindowDays,
+              nowUtcMs: nowMs,
+            )
+          : null;
+      final costEstimate = settings.showCostInfo
+          ? computeCostEstimate(
+              subscription: sub,
+              report: report,
+              defaultCurrency: settings.defaultCurrency,
+            )
+          : null;
+
+      if (costEstimate != null) {
+        todayCostByCurrency[costEstimate.currency] =
+            (todayCostByCurrency[costEstimate.currency] ?? 0.0) +
+            costEstimate.todayCost;
+        monthCostByCurrency[costEstimate.currency] =
+            (monthCostByCurrency[costEstimate.currency] ?? 0.0) +
+            costEstimate.monthCost;
+      }
+
+      final isErr =
+          health.isPossiblyRevoked || health.isExpired || health.hasRecentError;
+      final isWarn =
+          (ratio != null && ratio >= 0.8) ||
+          (forecast != null &&
+              forecast.estimatedDaysRemaining != null &&
+              forecast.estimatedDaysRemaining! <= 7);
+      if (isErr) {
+        errorCount += 1;
+      } else if (isWarn) {
+        warningCount += 1;
+      }
+
+      var urgency = 0.0;
+      if (health.isPossiblyRevoked || health.isExpired) {
+        urgency += 1000.0;
+      } else if (health.hasRecentError) {
+        urgency += 500.0;
+      }
+      if (ratio != null) {
+        urgency += ratio * 200.0;
+      }
+      if (forecast != null && forecast.estimatedDaysRemaining != null) {
+        urgency += math.max(0.0, 60.0 - forecast.estimatedDaysRemaining!) * 2.0;
+      }
+      if (!sub.enabled) {
+        urgency -= 50.0;
+      }
+
+      items.add(
+        PortfolioItemSummary(
+          subscription: sub,
+          report: report,
+          usedBytes: used,
+          totalBytes: total,
+          remainingBytes: remaining,
+          usedRatio: ratio,
+          todayBytes: todayBytes,
+          weekBytes: weekBytes,
+          monthBytes: monthBytes,
+          forecast: forecast,
+          costEstimate: costEstimate,
+          urgencyScore: urgency,
+        ),
+      );
+    }
+
+    items.sort((a, b) {
+      return switch (settings.portfolioSortMode) {
+        PortfolioSortMode.urgency => b.urgencyScore.compareTo(a.urgencyScore),
+        PortfolioSortMode.remainingDays => () {
+          final da = a.forecast?.estimatedDaysRemaining ?? 99999.0;
+          final db = b.forecast?.estimatedDaysRemaining ?? 99999.0;
+          final cmp = da.compareTo(db);
+          return cmp != 0 ? cmp : b.urgencyScore.compareTo(a.urgencyScore);
+        }(),
+        PortfolioSortMode.todayUsage => () {
+          final cmp = b.todayBytes.compareTo(a.todayBytes);
+          return cmp != 0
+              ? cmp
+              : a.subscription.name.toLowerCase().compareTo(
+                  b.subscription.name.toLowerCase(),
+                );
+        }(),
+        PortfolioSortMode.name => a.subscription.name.toLowerCase().compareTo(
+          b.subscription.name.toLowerCase(),
+        ),
+      };
+    });
+
+    return PortfolioSummary(
+      items: List<PortfolioItemSummary>.unmodifiable(items),
+      totalTodayBytes: totalTodayBytes,
+      totalTodayUpload: totalTodayUpload,
+      totalTodayDownload: totalTodayDownload,
+      totalWeekBytes: totalWeekBytes,
+      totalMonthBytes: totalMonthBytes,
+      activeCount: activeCount,
+      warningCount: warningCount,
+      errorCount: errorCount,
+      todayCostByCurrency: Map<String, double>.unmodifiable(
+        todayCostByCurrency,
+      ),
+      monthCostByCurrency: Map<String, double>.unmodifiable(
+        monthCostByCurrency,
+      ),
+    );
+  }
+
+  String formatQuickPortfolioReport({
+    required PortfolioSummary summary,
+    required StatsGlobalSettings settings,
+    int? nowUtcMs,
+  }) {
+    final nowMs = nowUtcMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    final tc = settings.timeConfig;
+    final dt = tc.shiftedUtcDateTime(nowMs);
+    final headerTs =
+        '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} '
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')} (${tc.formatUtcOffset()})';
+    final buf = StringBuffer()
+      ..writeln('Flclash Hg · Báo cáo lưu lượng · $headerTs')
+      ..writeln(
+        'Tổng hôm nay: ${TrafficFormatter.formatBytes(summary.totalTodayBytes, unitSystem: settings.unitSystem, displayMode: settings.displayMode)} '
+        '(↑ ${TrafficFormatter.formatBytes(summary.totalTodayUpload, unitSystem: settings.unitSystem, displayMode: settings.displayMode)} · '
+        '↓ ${TrafficFormatter.formatBytes(summary.totalTodayDownload, unitSystem: settings.unitSystem, displayMode: settings.displayMode)})',
+      )
+      ..writeln(
+        'Tuần: ${TrafficFormatter.formatBytes(summary.totalWeekBytes, unitSystem: settings.unitSystem, displayMode: settings.displayMode)} | '
+        'Tháng: ${TrafficFormatter.formatBytes(summary.totalMonthBytes, unitSystem: settings.unitSystem, displayMode: settings.displayMode)}',
+      );
+    if (summary.items.isNotEmpty) {
+      buf.writeln('--- Chi tiết từng nguồn (${summary.items.length}) ---');
+      for (final item in summary.items) {
+        final todayStr = TrafficFormatter.formatBytes(
+          item.todayBytes,
+          unitSystem: settings.unitSystem,
+          displayMode: settings.displayMode,
+        );
+        final usedStr = item.usedBytes == null
+            ? '—'
+            : TrafficFormatter.formatBytes(
+                item.usedBytes!,
+                unitSystem: settings.unitSystem,
+                displayMode: settings.displayMode,
+              );
+        final totalStr = item.totalBytes != null && item.totalBytes! > 0
+            ? ' / ${TrafficFormatter.formatBytes(item.totalBytes!, unitSystem: settings.unitSystem, displayMode: settings.displayMode, isQuotaTotal: true)}'
+            : '';
+        final remainStr = item.remainingBytes != null
+            ? ' · Còn ${TrafficFormatter.formatBytes(item.remainingBytes!, unitSystem: settings.unitSystem, displayMode: settings.displayMode)}'
+            : '';
+        final daysStr = item.forecast?.estimatedDaysRemaining != null
+            ? ' (~${item.forecast!.estimatedDaysRemaining!.toStringAsFixed(0)}d)'
+            : '';
+        buf.writeln(
+          '• ${item.subscription.name}: Hôm nay $todayStr | Tổng $usedStr$totalStr$remainStr$daysStr',
+        );
+      }
+    }
+    return buf.toString().trimRight();
   }
 }
 

@@ -16,29 +16,41 @@ class SubscriptionStatsPoller {
     String Function()? userAgentProvider,
     int? Function()? localProxyPortProvider,
     int Function()? nowUtcMsProvider,
+    Future<void> Function(Duration)? delayFn,
     this.requestTimeout = const Duration(seconds: 15),
   }) : _httpClientFactory = httpClientFactory ?? HttpClient.new,
        _userAgentProvider = userAgentProvider,
        _localProxyPortProvider = localProxyPortProvider,
-       _nowUtcMsProvider = nowUtcMsProvider ?? _defaultNowMs;
+       _nowUtcMsProvider = nowUtcMsProvider ?? _defaultNowMs,
+       _delayFn = delayFn ?? Future<void>.delayed;
 
   final StatsDatabase database;
   final HttpClient Function() _httpClientFactory;
   final String Function()? _userAgentProvider;
   final int? Function()? _localProxyPortProvider;
   final int Function() _nowUtcMsProvider;
+  final Future<void> Function(Duration) _delayFn;
   final Duration requestTimeout;
 
   final Map<String, Future<HeaderSnapshot>> _inFlight =
       <String, Future<HeaderSnapshot>>{};
 
-  static const String _fallbackUserAgent = 'FlClash/0.9.5 clash-verge';
+  static const String fallbackMetaUserAgent = 'ClashMeta/1.19.0';
   static const int _dedupWindowMs = 30000;
   static const int _dueLeewayMs = 60000;
+  static const Duration _fallback403Delay = Duration(milliseconds: 1200);
 
   int _logSeq = 0;
 
   static int _defaultNowMs() => DateTime.now().toUtc().millisecondsSinceEpoch;
+
+  static String fallbackUserAgentFor(String primaryUa) {
+    final lower = primaryUa.toLowerCase();
+    if (lower.contains('verge') || lower.contains('flclash')) {
+      return fallbackMetaUserAgent;
+    }
+    return StatsGlobalSettings.defaultCleanUserAgent;
+  }
 
   Future<void> _logEvent({
     required SyncLogEventType eventType,
@@ -100,9 +112,13 @@ class SubscriptionStatsPoller {
 
     final subscriptions = await database.getEnabledSubscriptions();
     final results = <HeaderSnapshot>[];
+    var requestIndex = 0;
     for (final subscription in subscriptions) {
       if (!force && !await _isDue(subscription)) {
         continue;
+      }
+      if (requestIndex > 0 && settings.interRequestDelayMs > 0) {
+        await _delayFn(Duration(milliseconds: settings.interRequestDelayMs));
       }
       final snapshot = await pollSubscription(
         subscription,
@@ -110,6 +126,7 @@ class SubscriptionStatsPoller {
         force: force,
       );
       results.add(snapshot);
+      requestIndex++;
     }
     return results;
   }
@@ -221,7 +238,26 @@ class SubscriptionStatsPoller {
       details: 'useLocalProxy=${subscription.useLocalProxy}',
       timestampMs: nowMs,
     );
-    final fetched = await _fetchHeader(subscription);
+    final fetched = await _fetchHeader(subscription, settings);
+    if (fetched.usedFallbackUa) {
+      final ok =
+          fetched.httpStatus != null &&
+          fetched.httpStatus! >= 200 &&
+          fetched.httpStatus! < 300;
+      await _logEvent(
+        eventType: SyncLogEventType.http403Fallback,
+        level: ok ? SyncLogLevel.success : SyncLogLevel.warning,
+        source: triggerSource.storageValue,
+        subscription: subscription,
+        message: ok
+            ? 'HTTP 403 đã tự động thử lại bằng User-Agent dự phòng và thành công'
+            : 'HTTP 403 dù đã thử User-Agent dự phòng',
+        details:
+            'fallbackUa=${fetched.effectiveUa}, waf=${fetched.wafDetected}',
+        timestampMs: fetched.recordedAtMs,
+      );
+    }
+
     final snapshot = _buildSnapshot(
       subscription: subscription,
       settings: settings,
@@ -264,7 +300,9 @@ class SubscriptionStatsPoller {
         source: source,
         subscription: subscription,
         message: isRevoked
-            ? 'HTTP $code — Subscription có thể đã hết hạn hoặc bị thu hồi'
+            ? (snapshot.errorMessage?.contains('WAF') == true
+                  ? 'HTTP $code — Bị WAF/Cloudflare chặn tạm thời'
+                  : 'HTTP $code — Subscription có thể đã hết hạn hoặc bị thu hồi')
             : (snapshot.errorMessage ?? 'Yêu cầu HTTP thất bại'),
         durationMs: durationMs,
         timestampMs: snapshot.recordedAtMs,
@@ -383,14 +421,35 @@ class SubscriptionStatsPoller {
     }
   }
 
-  Future<_FetchOutcome> _fetchHeader(TrackedSubscription subscription) async {
-    final requestedAtMs = _nowUtcMsProvider();
+  Future<_FetchOutcome> _fetchHeader(
+    TrackedSubscription subscription,
+    StatsGlobalSettings settings,
+  ) async {
     final ua = (subscription.userAgent?.trim().isNotEmpty ?? false)
         ? subscription.userAgent!.trim()
+        : (settings.defaultUserAgent.trim().isNotEmpty)
+        ? settings.defaultUserAgent.trim()
         : (_userAgentProvider?.call().trim().isNotEmpty ?? false)
         ? _userAgentProvider!().trim()
-        : _fallbackUserAgent;
+        : StatsGlobalSettings.defaultCleanUserAgent;
 
+    final first = await _fetchWithOptionalProxy(subscription, ua);
+    if (first.httpStatus == 403 && settings.retry403WithFallbackUa) {
+      final fallbackUa = fallbackUserAgentFor(ua);
+      if (fallbackUa != ua) {
+        await _delayFn(_fallback403Delay);
+        final retried = await _fetchWithOptionalProxy(subscription, fallbackUa);
+        return retried.copyWith(usedFallbackUa: true);
+      }
+    }
+    return first;
+  }
+
+  Future<_FetchOutcome> _fetchWithOptionalProxy(
+    TrackedSubscription subscription,
+    String ua,
+  ) async {
+    final requestedAtMs = _nowUtcMsProvider();
     final proxyPort = subscription.useLocalProxy
         ? _localProxyPortProvider?.call()
         : null;
@@ -432,8 +491,7 @@ class SubscriptionStatsPoller {
       final request = await client.getUrl(target.uri).timeout(requestTimeout);
       request.headers.set(HttpHeaders.userAgentHeader, userAgent);
       request.headers.set(HttpHeaders.acceptHeader, '*/*');
-      request.headers.set(HttpHeaders.cacheControlHeader, 'no-cache, no-store');
-      request.headers.set('Pragma', 'no-cache');
+      request.headers.set(HttpHeaders.acceptEncodingHeader, 'gzip');
       request.headers.set(HttpHeaders.connectionHeader, 'close');
       for (final entry in target.headers.entries) {
         request.headers.set(entry.key, entry.value);
@@ -442,6 +500,8 @@ class SubscriptionStatsPoller {
       final response = await request.close().timeout(requestTimeout);
       final recordedAtMs = _nowUtcMsProvider();
       final statusCode = response.statusCode;
+      final serverHeader = response.headers.value('server');
+      final wafDetected = _detectWaf(response.headers, serverHeader);
 
       if (statusCode < 200 || statusCode >= 300) {
         return _FetchOutcome(
@@ -450,7 +510,12 @@ class SubscriptionStatsPoller {
           status: SnapshotStatus.httpError,
           httpStatus: statusCode,
           parsedHeader: null,
-          errorMessage: 'HTTP $statusCode',
+          errorMessage: (statusCode == 403 && wafDetected)
+              ? 'HTTP 403 (WAF/Cloudflare)'
+              : 'HTTP $statusCode',
+          wafDetected: wafDetected,
+          usedFallbackUa: false,
+          effectiveUa: userAgent,
         );
       }
 
@@ -463,6 +528,9 @@ class SubscriptionStatsPoller {
         httpStatus: statusCode,
         parsedHeader: parsed,
         errorMessage: _headerDiagnosticMessage(parsed),
+        wafDetected: wafDetected,
+        usedFallbackUa: false,
+        effectiveUa: userAgent,
       );
     } on TimeoutException catch (e) {
       return _FetchOutcome(
@@ -475,6 +543,9 @@ class SubscriptionStatsPoller {
           e.message ?? 'Request timed out',
           secretUrl: rawUrl,
         ),
+        wafDetected: false,
+        usedFallbackUa: false,
+        effectiveUa: userAgent,
       );
     } on SocketException catch (e) {
       return _FetchOutcome(
@@ -487,6 +558,9 @@ class SubscriptionStatsPoller {
           e.message,
           secretUrl: rawUrl,
         ),
+        wafDetected: false,
+        usedFallbackUa: false,
+        effectiveUa: userAgent,
       );
     } catch (e) {
       return _FetchOutcome(
@@ -499,10 +573,25 @@ class SubscriptionStatsPoller {
           e.toString(),
           secretUrl: rawUrl,
         ),
+        wafDetected: false,
+        usedFallbackUa: false,
+        effectiveUa: userAgent,
       );
     } finally {
       client.close(force: true);
     }
+  }
+
+  bool _detectWaf(HttpHeaders headers, String? serverHeader) {
+    if ((headers.value('cf-ray') ?? '').trim().isNotEmpty) return true;
+    if ((headers.value('cf-mitigated') ?? '').trim().isNotEmpty) return true;
+    if ((headers.value('x-waf-event-info') ?? '').trim().isNotEmpty) {
+      return true;
+    }
+    final lower = (serverHeader ?? '').toLowerCase();
+    return lower.contains('cloudflare') ||
+        lower.contains('waf') ||
+        lower.contains('ddos');
   }
 
   HeaderSnapshot _buildSnapshot({
@@ -575,6 +664,9 @@ class _FetchOutcome {
     required this.httpStatus,
     required this.parsedHeader,
     required this.errorMessage,
+    required this.wafDetected,
+    required this.usedFallbackUa,
+    required this.effectiveUa,
   });
 
   final int requestedAtMs;
@@ -583,4 +675,21 @@ class _FetchOutcome {
   final int? httpStatus;
   final ParsedSubscriptionHeader? parsedHeader;
   final String? errorMessage;
+  final bool wafDetected;
+  final bool usedFallbackUa;
+  final String effectiveUa;
+
+  _FetchOutcome copyWith({bool? usedFallbackUa}) {
+    return _FetchOutcome(
+      requestedAtMs: requestedAtMs,
+      recordedAtMs: recordedAtMs,
+      status: status,
+      httpStatus: httpStatus,
+      parsedHeader: parsedHeader,
+      errorMessage: errorMessage,
+      wafDetected: wafDetected,
+      usedFallbackUa: usedFallbackUa ?? this.usedFallbackUa,
+      effectiveUa: effectiveUa,
+    );
+  }
 }

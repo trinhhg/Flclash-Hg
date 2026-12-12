@@ -512,6 +512,167 @@ class StatsSyncEngineTest {
     }
 
     @Test
+    fun `logs http_403_fallback on recovery and treats WAF 403 as transient`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val tCurr = 1_765_350_000_000L
+        val subOk = sub(id = "s-403-ok", name = "Recovered Sub")
+        val subWaf = sub(id = "s-403-waf", name = "WAF Blocked Sub")
+        store.writeConfig(
+            WorkerConfigPayload(
+                retry403WithFallbackUa = true,
+                subscriptions = listOf(subOk, subWaf),
+            ),
+        )
+
+        val outcome = StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { tCurr },
+            delayFn = { _ -> },
+            fetcher = { target, _ ->
+                if (target.id == "s-403-ok") {
+                    okFetch(tCurr).copy(
+                        usedFallbackUa = true,
+                        effectiveUa = StatsHttpFetcher.FALLBACK_USER_AGENT_META,
+                    )
+                } else {
+                    HeaderFetchResult(
+                        requestedAtMs = tCurr - 100,
+                        recordedAtMs = tCurr,
+                        status = "http_error",
+                        httpStatus = 403,
+                        parsedHeader = null,
+                        errorMessage = "HTTP 403 (WAF/Cloudflare)",
+                        isTransientFailure = true,
+                        wafDetected = true,
+                        usedFallbackUa = true,
+                        effectiveUa = StatsHttpFetcher.FALLBACK_USER_AGENT_META,
+                    )
+                }
+            },
+        )
+
+        assertTrue(outcome.shouldRetryWorkManager)
+        val logs = store.readLogs()
+        assertTrue(
+            logs.any {
+                it["eventType"] == "http_403_fallback" &&
+                    it["subscriptionId"] == "s-403-ok" &&
+                    it["level"] == "success"
+            },
+        )
+        assertTrue(
+            logs.any {
+                it["eventType"] == "http_403_fallback" &&
+                    it["subscriptionId"] == "s-403-waf" &&
+                    it["level"] == "warning"
+            },
+        )
+        assertTrue(store.getSubState("s-403-waf")?.retryPending == true)
+    }
+
+    @Test
+    fun `respects quiet hours and dispatches smart alert and telegram reports including daily summary`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val gib = 1024L * 1024L * 1024L
+        // 2026-12-12 01:30 UTC+7 (18:30 UTC Dec 11) -> inside Quiet Hours 23:00..07:00
+        val tPrev = 1_765_470_000_000L
+        val tQuiet = tPrev + 60 * 60_000L
+
+        val config = WorkerConfigPayload(
+            tzOffsetMinutes = 420,
+            autoSyncEnabled = true,
+            smartAlertsEnabled = true,
+            quotaAlertEnabled = true,
+            quotaAlertThresholds = listOf(80, 90),
+            quietHoursEnabled = true,
+            quietHoursStartMinute = 23 * 60,
+            quietHoursEndMinute = 7 * 60,
+            quietHoursAllowCritical = true,
+            telegramEnabled = true,
+            telegramBotToken = "123456:FAKE_TOKEN_FOR_TEST",
+            telegramChatId = "987654321",
+            telegramOnAutoSync = true,
+            telegramOnSmartAlert = true,
+            telegramDailySummaryEnabled = true,
+            subscriptions = listOf(
+                sub(
+                    id = "s-quiet",
+                    name = "Quiet Sub",
+                    intervalMinutes = 15,
+                    lastSuccessAtMs = tPrev,
+                ).copy(
+                    notifyOnAutoSync = true,
+                    lastUploadBytes = 0L,
+                    lastDownloadBytes = 850L * gib,
+                    lastTotalBytes = 1000L * gib,
+                ),
+            ),
+        )
+        store.writeConfig(config)
+        store.upsertSubState(
+            "s-quiet",
+            WorkerSubState(
+                lastSuccessAtMs = tPrev,
+                lastUploadBytes = 0L,
+                lastDownloadBytes = 850L * gib,
+                lastTotalBytes = 1000L * gib,
+                dailyUsageDayKey = "2026-12-11",
+                dailyUsageBytes = 50L * gib,
+            ),
+        )
+        store.updateRuntimeMeta { it.copy(lastDailySummaryDayKey = "2026-12-11") }
+
+        val deltaNotifs = mutableListOf<String>()
+        val smartAlerts = mutableListOf<SmartAlertEvent>()
+        val telegramMessages = mutableListOf<String>()
+
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { tQuiet },
+            delayFn = { _ -> },
+            fetcher = { _, _ ->
+                // Crosses 90% threshold (critical!) + +60 GiB delta -> suppresses delta notification,
+                // allows critical smart alert, and sends Telegram reports & daily summary on day rollover
+                okFetch(
+                    atMs = tQuiet,
+                    upload = 0L,
+                    download = 910L * gib,
+                    total = 1000L * gib,
+                )
+            },
+            telegramSender = { _, _, text ->
+                telegramMessages.add(text)
+                TelegramSendResult(ok = true, statusCode = 200)
+            },
+            onNotifyDelta = { sub, _, _, _, _, _ -> deltaNotifs.add(sub.name) },
+            onSmartAlert = { _, alert -> smartAlerts.add(alert) },
+        )
+
+        // Quiet hours blocks normal delta notification, allows critical 90% quota alert
+        assertTrue(deltaNotifs.isEmpty())
+        assertEquals(1, smartAlerts.size)
+        assertEquals(SmartAlertKind.QUOTA_THRESHOLD, smartAlerts.single().kind)
+        // Telegram receives: auto-sync delta, critical smart alert, and daily summary for rolled-over day
+        assertEquals(3, telegramMessages.size)
+        assertTrue(telegramMessages.any { it.contains("90%") || it.contains("91.0%") })
+        assertEquals(
+            "HTTP 401 token=[REDACTED_TOKEN]",
+            StatsTelegramSender.sanitizeTelegramError(
+                "HTTP 401 token=123456:FAKE_TOKEN_FOR_TEST",
+                "123456:FAKE_TOKEN_FOR_TEST",
+            ),
+        )
+    }
+
+    @Test
     fun `computeNextAlarmAtMs picks earliest due interval and honors disabled flag`() {
         val store = StatsWorkerStore(tempFolder.root)
         val nowMs = 1_765_350_000_000L

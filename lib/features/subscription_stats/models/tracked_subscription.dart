@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'stats_global_settings.dart';
 import 'stats_time_config.dart';
 
@@ -59,6 +61,14 @@ class TrackedSubscription {
     this.tzOffsetMinutesOverride,
     this.dayStartMinuteOverride,
     this.retentionDays = 180,
+    this.providerName,
+    this.costAmount,
+    this.costCurrency,
+    this.notes,
+    this.telegramEnabled = true,
+    this.smartAlertsEnabled = true,
+    this.quotaAlertThresholdsOverride,
+    this.spikeAlertGbPerHourOverride,
   });
 
   factory TrackedSubscription.fromJson(Map<String, Object?> json) {
@@ -66,6 +76,9 @@ class TrackedSubscription {
     final rawRetention = json['retentionDays'];
     final rawTz = json['tzOffsetMinutesOverride'];
     final rawDayStart = json['dayStartMinuteOverride'];
+    final rawCost = json['costAmount'];
+    final rawSpike = json['spikeAlertGbPerHourOverride'];
+    final rawThresholds = json['quotaAlertThresholdsOverride'];
     return TrackedSubscription(
       id: json['id'] as String,
       source: TrackedSubscriptionSource.fromStorageValue(
@@ -88,6 +101,24 @@ class TrackedSubscription {
           : 180,
       createdAtMs: json['createdAtMs'] as int,
       updatedAtMs: json['updatedAtMs'] as int,
+      providerName: (json['providerName'] as String?)?.trim().isEmpty == true
+          ? null
+          : (json['providerName'] as String?)?.trim(),
+      costAmount: rawCost is num ? rawCost.toDouble() : null,
+      costCurrency: (json['costCurrency'] as String?)?.trim().isEmpty == true
+          ? null
+          : (json['costCurrency'] as String?)?.trim(),
+      notes: (json['notes'] as String?)?.trim().isEmpty == true
+          ? null
+          : (json['notes'] as String?)?.trim(),
+      telegramEnabled: (json['telegramEnabled'] as bool?) ?? true,
+      smartAlertsEnabled: (json['smartAlertsEnabled'] as bool?) ?? true,
+      quotaAlertThresholdsOverride: rawThresholds == null
+          ? null
+          : StatsGlobalSettings.parseThresholds(rawThresholds),
+      spikeAlertGbPerHourOverride: rawSpike is num && rawSpike > 0
+          ? rawSpike.toDouble()
+          : null,
     );
   }
 
@@ -106,6 +137,14 @@ class TrackedSubscription {
   final int retentionDays;
   final int createdAtMs;
   final int updatedAtMs;
+  final String? providerName;
+  final double? costAmount;
+  final String? costCurrency;
+  final String? notes;
+  final bool telegramEnabled;
+  final bool smartAlertsEnabled;
+  final List<int>? quotaAlertThresholdsOverride;
+  final double? spikeAlertGbPerHourOverride;
 
   StatsTimeConfig resolveTimeConfig(StatsGlobalSettings global) {
     return StatsTimeConfig.validated(
@@ -148,6 +187,20 @@ class TrackedSubscription {
     int? retentionDays,
     int? createdAtMs,
     int? updatedAtMs,
+    String? providerName,
+    bool clearProviderName = false,
+    double? costAmount,
+    bool clearCostAmount = false,
+    String? costCurrency,
+    bool clearCostCurrency = false,
+    String? notes,
+    bool clearNotes = false,
+    bool? telegramEnabled,
+    bool? smartAlertsEnabled,
+    List<int>? quotaAlertThresholdsOverride,
+    bool clearQuotaAlertThresholdsOverride = false,
+    double? spikeAlertGbPerHourOverride,
+    bool clearSpikeAlertGbPerHourOverride = false,
   }) {
     final nextInterval = intervalMinutes ?? this.intervalMinutes;
     final nextRetention = retentionDays ?? this.retentionDays;
@@ -171,6 +224,22 @@ class TrackedSubscription {
       retentionDays: nextRetention < 1 ? 1 : nextRetention,
       createdAtMs: createdAtMs ?? this.createdAtMs,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      providerName: clearProviderName
+          ? null
+          : (providerName ?? this.providerName),
+      costAmount: clearCostAmount ? null : (costAmount ?? this.costAmount),
+      costCurrency: clearCostCurrency
+          ? null
+          : (costCurrency ?? this.costCurrency),
+      notes: clearNotes ? null : (notes ?? this.notes),
+      telegramEnabled: telegramEnabled ?? this.telegramEnabled,
+      smartAlertsEnabled: smartAlertsEnabled ?? this.smartAlertsEnabled,
+      quotaAlertThresholdsOverride: clearQuotaAlertThresholdsOverride
+          ? null
+          : (quotaAlertThresholdsOverride ?? this.quotaAlertThresholdsOverride),
+      spikeAlertGbPerHourOverride: clearSpikeAlertGbPerHourOverride
+          ? null
+          : (spikeAlertGbPerHourOverride ?? this.spikeAlertGbPerHourOverride),
     );
   }
 
@@ -191,6 +260,14 @@ class TrackedSubscription {
       'retentionDays': retentionDays,
       'createdAtMs': createdAtMs,
       'updatedAtMs': updatedAtMs,
+      'providerName': providerName,
+      'costAmount': costAmount,
+      'costCurrency': costCurrency,
+      'notes': notes,
+      'telegramEnabled': telegramEnabled,
+      'smartAlertsEnabled': smartAlertsEnabled,
+      'quotaAlertThresholdsOverride': quotaAlertThresholdsOverride,
+      'spikeAlertGbPerHourOverride': spikeAlertGbPerHourOverride,
     };
   }
 
@@ -214,11 +291,22 @@ class TrackedSubscription {
         other.dayStartMinuteOverride == dayStartMinuteOverride &&
         other.retentionDays == retentionDays &&
         other.createdAtMs == createdAtMs &&
-        other.updatedAtMs == updatedAtMs;
+        other.updatedAtMs == updatedAtMs &&
+        other.providerName == providerName &&
+        other.costAmount == costAmount &&
+        other.costCurrency == costCurrency &&
+        other.notes == notes &&
+        other.telegramEnabled == telegramEnabled &&
+        other.smartAlertsEnabled == smartAlertsEnabled &&
+        listEquals(
+          other.quotaAlertThresholdsOverride,
+          quotaAlertThresholdsOverride,
+        ) &&
+        other.spikeAlertGbPerHourOverride == spikeAlertGbPerHourOverride;
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll(<Object?>[
     id,
     source,
     profileId,
@@ -234,5 +322,15 @@ class TrackedSubscription {
     retentionDays,
     createdAtMs,
     updatedAtMs,
-  );
+    providerName,
+    costAmount,
+    costCurrency,
+    notes,
+    telegramEnabled,
+    smartAlertsEnabled,
+    quotaAlertThresholdsOverride == null
+        ? null
+        : Object.hashAll(quotaAlertThresholdsOverride!),
+    spikeAlertGbPerHourOverride,
+  ]);
 }

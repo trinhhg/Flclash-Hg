@@ -276,6 +276,31 @@ class SubscriptionStatsPlugin :
                 }
             }
 
+            "sendTestTelegram" -> {
+                val botToken = call.argument<String>("botToken").orEmpty()
+                val chatId = call.argument<String>("chatId").orEmpty()
+                GlobalState.launch(Dispatchers.IO) {
+                    runCatching {
+                        val res = StatsTelegramSender.sendTestMessage(botToken, chatId)
+                        mapOf(
+                            "ok" to res.ok,
+                            "statusCode" to res.statusCode,
+                            "error" to res.error,
+                        )
+                    }.onSuccess { payload ->
+                        mainHandler.post { result.success(payload) }
+                    }.onFailure { err ->
+                        mainHandler.post {
+                            result.error(
+                                "TEST_TELEGRAM_ERROR",
+                                StatsTelegramSender.sanitizeTelegramError(err.message ?: err.javaClass.simpleName, botToken),
+                                null,
+                            )
+                        }
+                    }
+                }
+            }
+
             else -> result.notImplemented()
         }
     }

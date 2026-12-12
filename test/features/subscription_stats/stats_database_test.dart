@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -507,6 +508,133 @@ void main() {
         final remaining = await db.getSyncLogs();
         expect(remaining.map((e) => e.id).toList(), <String>['l-b']);
         expect((await db.getSnapshots('profile:100')).length, 1);
+      },
+    );
+
+    test(
+      'persists v0.9.5 hg 3 settings, reseller subscription fields, and auto backup retention',
+      () async {
+        const settings = StatsGlobalSettings(
+          autoSyncEnabled: true,
+          defaultIntervalMinutes: 30,
+          defaultUserAgent: 'ClashMeta/1.19.0',
+          retry403WithFallbackUa: false,
+          interRequestDelayMs: 500,
+          showPortfolioForecast: true,
+          forecastWindowDays: 14,
+          portfolioSortMode: PortfolioSortMode.remainingDays,
+          showMiniBarChart: false,
+          showCostInfo: true,
+          defaultCurrency: 'USD',
+          smartAlertsEnabled: true,
+          quotaAlertEnabled: true,
+          quotaAlertThresholds: <int>[70, 90, 98],
+          expiryAlertEnabled: true,
+          expiryAlertDays: 5,
+          spikeAlertEnabled: true,
+          spikeAlertGbPerHour: 12.5,
+          revokedAlertEnabled: false,
+          quietHoursEnabled: true,
+          quietHoursStartMinute: 23 * 60,
+          quietHoursEndMinute: 7 * 60 + 30,
+          quietHoursAllowCritical: false,
+          telegramEnabled: true,
+          telegramBotToken: '123456:TEST_TOKEN_SYNTHETIC',
+          telegramChatId: '-1001234567890',
+          telegramOnAutoSync: true,
+          telegramOnSmartAlert: true,
+          telegramDailySummaryEnabled: true,
+          autoBackupEnabled: true,
+          autoBackupKeepCount: 2,
+        );
+        await db.saveGlobalSettings(settings);
+
+        final loadedSettings = await db.getGlobalSettings();
+        expect(loadedSettings.defaultUserAgent, 'ClashMeta/1.19.0');
+        expect(loadedSettings.retry403WithFallbackUa, isFalse);
+        expect(loadedSettings.interRequestDelayMs, 500);
+        expect(loadedSettings.forecastWindowDays, 14);
+        expect(
+          loadedSettings.portfolioSortMode,
+          PortfolioSortMode.remainingDays,
+        );
+        expect(loadedSettings.showMiniBarChart, isFalse);
+        expect(loadedSettings.defaultCurrency, 'USD');
+        expect(loadedSettings.quotaAlertThresholds, const <int>[70, 90, 98]);
+        expect(loadedSettings.expiryAlertDays, 5);
+        expect(loadedSettings.spikeAlertGbPerHour, 12.5);
+        expect(loadedSettings.revokedAlertEnabled, isFalse);
+        expect(loadedSettings.quietHoursEnabled, isTrue);
+        expect(loadedSettings.quietHoursStartMinute, 23 * 60);
+        expect(loadedSettings.quietHoursEndMinute, 7 * 60 + 30);
+        expect(loadedSettings.quietHoursAllowCritical, isFalse);
+        expect(loadedSettings.telegramEnabled, isTrue);
+        expect(loadedSettings.telegramBotToken, '123456:TEST_TOKEN_SYNTHETIC');
+        expect(loadedSettings.telegramChatId, '-1001234567890');
+        expect(loadedSettings.telegramOnAutoSync, isTrue);
+        expect(loadedSettings.telegramDailySummaryEnabled, isTrue);
+        expect(loadedSettings.autoBackupKeepCount, 2);
+
+        final sub = makeSub(id: 'sub-reseller').copyWith(
+          providerName: 'Vendor Alpha',
+          costAmount: 250000,
+          costCurrency: 'VND',
+          notes: 'Reseller origin pool A',
+          telegramEnabled: false,
+          smartAlertsEnabled: false,
+          quotaAlertThresholdsOverride: const <int>[85, 95],
+          spikeAlertGbPerHourOverride: 20.0,
+        );
+        await db.upsertSubscription(sub);
+
+        final loadedSub = await db.getSubscription('sub-reseller');
+        expect(loadedSub, isNotNull);
+        expect(loadedSub!.providerName, 'Vendor Alpha');
+        expect(loadedSub.costAmount, 250000);
+        expect(loadedSub.costCurrency, 'VND');
+        expect(loadedSub.notes, 'Reseller origin pool A');
+        expect(loadedSub.telegramEnabled, isFalse);
+        expect(loadedSub.smartAlertsEnabled, isFalse);
+        expect(loadedSub.quotaAlertThresholdsOverride, const <int>[85, 95]);
+        expect(loadedSub.spikeAlertGbPerHourOverride, 20.0);
+
+        expect(await db.getLastAutoBackupDayKey(), isNull);
+        await db.setLastAutoBackupDayKey('2026-12-12');
+        expect(await db.getLastAutoBackupDayKey(), '2026-12-12');
+
+        final backupDir = await Directory.systemTemp.createTemp(
+          'flclash_auto_backup_test_',
+        );
+        addTearDown(() async {
+          if (await backupDir.exists()) {
+            await backupDir.delete(recursive: true);
+          }
+        });
+        final backupService = StatsAutoBackupService(
+          directoryPathProvider: () async => backupDir.path,
+        );
+        final json = jsonEncode(await db.exportToJson());
+        await backupService.writeDailyBackup(
+          json,
+          dayKey: '2026-12-10',
+          keepCount: 2,
+        );
+        await backupService.writeDailyBackup(
+          json,
+          dayKey: '2026-12-11',
+          keepCount: 2,
+        );
+        await backupService.writeDailyBackup(
+          json,
+          dayKey: '2026-12-12',
+          keepCount: 2,
+        );
+
+        final files = await backupService.listBackups();
+        expect(files.map((e) => e.name).toList(), <String>[
+          'flclash_hg_auto_2026-12-12.json',
+          'flclash_hg_auto_2026-12-11.json',
+        ]);
       },
     );
   });

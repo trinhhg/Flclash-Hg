@@ -146,7 +146,15 @@ class StatsDatabase extends GeneratedDatabase {
           'day_start_minute_override INTEGER NULL, '
           'retention_days INTEGER NOT NULL DEFAULT 180, '
           'created_at_ms INTEGER NOT NULL, '
-          'updated_at_ms INTEGER NOT NULL'
+          'updated_at_ms INTEGER NOT NULL, '
+          'provider_name TEXT NULL, '
+          'cost_amount REAL NULL, '
+          'cost_currency TEXT NULL, '
+          'notes TEXT NULL, '
+          'telegram_enabled INTEGER NOT NULL DEFAULT 1, '
+          'smart_alerts_enabled INTEGER NOT NULL DEFAULT 1, '
+          'quota_alert_thresholds TEXT NULL, '
+          'spike_alert_gb_per_hour REAL NULL'
           ')',
         );
         await customStatement(
@@ -208,14 +216,27 @@ class StatsDatabase extends GeneratedDatabase {
     final cols = await customSelect(
       'PRAGMA table_info(tracked_subscriptions)',
     ).get();
-    final hasNotifyCol = cols.any(
-      (row) => row.read<String>('name') == 'notify_on_auto_sync',
-    );
-    if (!hasNotifyCol) {
-      await customStatement(
-        'ALTER TABLE tracked_subscriptions '
-        'ADD COLUMN notify_on_auto_sync INTEGER NOT NULL DEFAULT 0',
-      );
+    final existingCols = <String>{
+      for (final row in cols) row.read<String>('name'),
+    };
+    const migrations = <String, String>{
+      'notify_on_auto_sync': 'INTEGER NOT NULL DEFAULT 0',
+      'provider_name': 'TEXT NULL',
+      'cost_amount': 'REAL NULL',
+      'cost_currency': 'TEXT NULL',
+      'notes': 'TEXT NULL',
+      'telegram_enabled': 'INTEGER NOT NULL DEFAULT 1',
+      'smart_alerts_enabled': 'INTEGER NOT NULL DEFAULT 1',
+      'quota_alert_thresholds': 'TEXT NULL',
+      'spike_alert_gb_per_hour': 'REAL NULL',
+    };
+    for (final entry in migrations.entries) {
+      if (!existingCols.contains(entry.key)) {
+        await customStatement(
+          'ALTER TABLE tracked_subscriptions '
+          'ADD COLUMN ${entry.key} ${entry.value}',
+        );
+      }
     }
   }
 
@@ -257,6 +278,12 @@ class StatsDatabase extends GeneratedDatabase {
         int.tryParse(map['sync_log_retention_hours'] ?? '') ??
         defaults.syncLogRetentionHours;
 
+    bool readBool(String key, bool fallback) {
+      final raw = map[key];
+      if (raw == null) return fallback;
+      return raw == '1' || raw == 'true';
+    }
+
     return defaults.copyWith(
       autoSyncEnabled: autoSync,
       exactAlarmEnabled: exactAlarm,
@@ -267,6 +294,95 @@ class StatsDatabase extends GeneratedDatabase {
       displayMode: displayMode,
       defaultRetentionDays: retention,
       syncLogRetentionHours: logRetentionHours,
+      defaultUserAgent: map['default_user_agent'] ?? defaults.defaultUserAgent,
+      retry403WithFallbackUa: readBool(
+        'retry_403_fallback_ua',
+        defaults.retry403WithFallbackUa,
+      ),
+      interRequestDelayMs:
+          int.tryParse(map['inter_request_delay_ms'] ?? '') ??
+          defaults.interRequestDelayMs,
+      showPortfolioForecast: readBool(
+        'show_portfolio_forecast',
+        defaults.showPortfolioForecast,
+      ),
+      forecastWindowDays:
+          int.tryParse(map['forecast_window_days'] ?? '') ??
+          defaults.forecastWindowDays,
+      portfolioSortMode: PortfolioSortMode.fromStorageValue(
+        map['portfolio_sort_mode'],
+      ),
+      showMiniBarChart: readBool(
+        'show_mini_bar_chart',
+        defaults.showMiniBarChart,
+      ),
+      showCostInfo: readBool('show_cost_info', defaults.showCostInfo),
+      defaultCurrency: map['default_currency'] ?? defaults.defaultCurrency,
+      smartAlertsEnabled: readBool(
+        'smart_alerts_enabled',
+        defaults.smartAlertsEnabled,
+      ),
+      quotaAlertEnabled: readBool(
+        'quota_alert_enabled',
+        defaults.quotaAlertEnabled,
+      ),
+      quotaAlertThresholds: StatsGlobalSettings.parseThresholds(
+        map['quota_alert_thresholds'],
+      ),
+      expiryAlertEnabled: readBool(
+        'expiry_alert_enabled',
+        defaults.expiryAlertEnabled,
+      ),
+      expiryAlertDays:
+          int.tryParse(map['expiry_alert_days'] ?? '') ??
+          defaults.expiryAlertDays,
+      spikeAlertEnabled: readBool(
+        'spike_alert_enabled',
+        defaults.spikeAlertEnabled,
+      ),
+      spikeAlertGbPerHour:
+          double.tryParse(map['spike_alert_gb_per_hour'] ?? '') ??
+          defaults.spikeAlertGbPerHour,
+      revokedAlertEnabled: readBool(
+        'revoked_alert_enabled',
+        defaults.revokedAlertEnabled,
+      ),
+      quietHoursEnabled: readBool(
+        'quiet_hours_enabled',
+        defaults.quietHoursEnabled,
+      ),
+      quietHoursStartMinute:
+          int.tryParse(map['quiet_hours_start_minute'] ?? '') ??
+          defaults.quietHoursStartMinute,
+      quietHoursEndMinute:
+          int.tryParse(map['quiet_hours_end_minute'] ?? '') ??
+          defaults.quietHoursEndMinute,
+      quietHoursAllowCritical: readBool(
+        'quiet_hours_allow_critical',
+        defaults.quietHoursAllowCritical,
+      ),
+      telegramEnabled: readBool('telegram_enabled', defaults.telegramEnabled),
+      telegramBotToken: map['telegram_bot_token'] ?? defaults.telegramBotToken,
+      telegramChatId: map['telegram_chat_id'] ?? defaults.telegramChatId,
+      telegramOnAutoSync: readBool(
+        'telegram_on_auto_sync',
+        defaults.telegramOnAutoSync,
+      ),
+      telegramOnSmartAlert: readBool(
+        'telegram_on_smart_alert',
+        defaults.telegramOnSmartAlert,
+      ),
+      telegramDailySummaryEnabled: readBool(
+        'telegram_daily_summary_enabled',
+        defaults.telegramDailySummaryEnabled,
+      ),
+      autoBackupEnabled: readBool(
+        'auto_backup_enabled',
+        defaults.autoBackupEnabled,
+      ),
+      autoBackupKeepCount:
+          int.tryParse(map['auto_backup_keep_count'] ?? '') ??
+          defaults.autoBackupKeepCount,
     );
   }
 
@@ -285,6 +401,39 @@ class StatsDatabase extends GeneratedDatabase {
       'display_mode': settings.displayMode.storageValue,
       'default_retention_days': '${settings.defaultRetentionDays}',
       'sync_log_retention_hours': '${settings.syncLogRetentionHours}',
+      'default_user_agent': settings.defaultUserAgent,
+      'retry_403_fallback_ua': settings.retry403WithFallbackUa ? '1' : '0',
+      'inter_request_delay_ms': '${settings.interRequestDelayMs}',
+      'show_portfolio_forecast': settings.showPortfolioForecast ? '1' : '0',
+      'forecast_window_days': '${settings.forecastWindowDays}',
+      'portfolio_sort_mode': settings.portfolioSortMode.storageValue,
+      'show_mini_bar_chart': settings.showMiniBarChart ? '1' : '0',
+      'show_cost_info': settings.showCostInfo ? '1' : '0',
+      'default_currency': settings.defaultCurrency,
+      'smart_alerts_enabled': settings.smartAlertsEnabled ? '1' : '0',
+      'quota_alert_enabled': settings.quotaAlertEnabled ? '1' : '0',
+      'quota_alert_thresholds': settings.quotaAlertThresholds.join(','),
+      'expiry_alert_enabled': settings.expiryAlertEnabled ? '1' : '0',
+      'expiry_alert_days': '${settings.expiryAlertDays}',
+      'spike_alert_enabled': settings.spikeAlertEnabled ? '1' : '0',
+      'spike_alert_gb_per_hour': '${settings.spikeAlertGbPerHour}',
+      'revoked_alert_enabled': settings.revokedAlertEnabled ? '1' : '0',
+      'quiet_hours_enabled': settings.quietHoursEnabled ? '1' : '0',
+      'quiet_hours_start_minute': '${settings.quietHoursStartMinute}',
+      'quiet_hours_end_minute': '${settings.quietHoursEndMinute}',
+      'quiet_hours_allow_critical': settings.quietHoursAllowCritical
+          ? '1'
+          : '0',
+      'telegram_enabled': settings.telegramEnabled ? '1' : '0',
+      'telegram_bot_token': settings.telegramBotToken,
+      'telegram_chat_id': settings.telegramChatId,
+      'telegram_on_auto_sync': settings.telegramOnAutoSync ? '1' : '0',
+      'telegram_on_smart_alert': settings.telegramOnSmartAlert ? '1' : '0',
+      'telegram_daily_summary_enabled': settings.telegramDailySummaryEnabled
+          ? '1'
+          : '0',
+      'auto_backup_enabled': settings.autoBackupEnabled ? '1' : '0',
+      'auto_backup_keep_count': '${settings.autoBackupKeepCount}',
     };
     for (final entry in entries.entries) {
       await customStatement(
@@ -296,13 +445,18 @@ class StatsDatabase extends GeneratedDatabase {
   }
 
   Future<void> upsertSubscription(TrackedSubscription subscription) async {
+    final serializedThresholds = subscription.quotaAlertThresholdsOverride
+        ?.join(',');
     await customStatement(
       'INSERT INTO tracked_subscriptions ('
       'id, source, profile_id, name, url, user_agent, use_local_proxy, '
       'enabled, notify_on_auto_sync, interval_minutes, '
       'tz_offset_minutes_override, day_start_minute_override, '
-      'retention_days, created_at_ms, updated_at_ms'
-      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+      'retention_days, created_at_ms, updated_at_ms, '
+      'provider_name, cost_amount, cost_currency, notes, '
+      'telegram_enabled, smart_alerts_enabled, '
+      'quota_alert_thresholds, spike_alert_gb_per_hour'
+      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
       'ON CONFLICT(id) DO UPDATE SET '
       'source = excluded.source, '
       'profile_id = excluded.profile_id, '
@@ -316,7 +470,15 @@ class StatsDatabase extends GeneratedDatabase {
       'tz_offset_minutes_override = excluded.tz_offset_minutes_override, '
       'day_start_minute_override = excluded.day_start_minute_override, '
       'retention_days = excluded.retention_days, '
-      'updated_at_ms = excluded.updated_at_ms',
+      'updated_at_ms = excluded.updated_at_ms, '
+      'provider_name = excluded.provider_name, '
+      'cost_amount = excluded.cost_amount, '
+      'cost_currency = excluded.cost_currency, '
+      'notes = excluded.notes, '
+      'telegram_enabled = excluded.telegram_enabled, '
+      'smart_alerts_enabled = excluded.smart_alerts_enabled, '
+      'quota_alert_thresholds = excluded.quota_alert_thresholds, '
+      'spike_alert_gb_per_hour = excluded.spike_alert_gb_per_hour',
       <Object?>[
         subscription.id,
         subscription.source.storageValue,
@@ -333,6 +495,14 @@ class StatsDatabase extends GeneratedDatabase {
         subscription.retentionDays,
         subscription.createdAtMs,
         subscription.updatedAtMs,
+        subscription.providerName,
+        subscription.costAmount,
+        subscription.costCurrency,
+        subscription.notes,
+        subscription.telegramEnabled ? 1 : 0,
+        subscription.smartAlertsEnabled ? 1 : 0,
+        serializedThresholds,
+        subscription.spikeAlertGbPerHourOverride,
       ],
     );
   }
@@ -423,6 +593,24 @@ class StatsDatabase extends GeneratedDatabase {
       'INSERT INTO stats_settings(key, value) VALUES (?, ?) '
       'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
       <Object?>['last_prune_at_ms', '$ms'],
+    );
+  }
+
+  Future<String?> getLastAutoBackupDayKey() async {
+    final rows = await customSelect(
+      "SELECT value FROM stats_settings WHERE key = 'last_auto_backup_day' LIMIT 1",
+    ).get();
+    if (rows.isEmpty) {
+      return null;
+    }
+    return rows.first.read<String>('value');
+  }
+
+  Future<void> setLastAutoBackupDayKey(String dayKey) async {
+    await customStatement(
+      'INSERT INTO stats_settings(key, value) VALUES (?, ?) '
+      'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      <Object?>['last_auto_backup_day', dayKey],
     );
   }
 
@@ -853,6 +1041,18 @@ class StatsDatabase extends GeneratedDatabase {
                 tzOffsetMinutesOverride: sub.tzOffsetMinutesOverride,
                 dayStartMinuteOverride: sub.dayStartMinuteOverride,
                 retentionDays: sub.retentionDays,
+                providerName: sub.providerName ?? match.providerName,
+                costAmount: sub.costAmount ?? match.costAmount,
+                costCurrency: sub.costCurrency ?? match.costCurrency,
+                notes: sub.notes ?? match.notes,
+                telegramEnabled: sub.telegramEnabled,
+                smartAlertsEnabled: sub.smartAlertsEnabled,
+                quotaAlertThresholdsOverride:
+                    sub.quotaAlertThresholdsOverride ??
+                    match.quotaAlertThresholdsOverride,
+                spikeAlertGbPerHourOverride:
+                    sub.spikeAlertGbPerHourOverride ??
+                    match.spikeAlertGbPerHourOverride,
                 updatedAtMs: sub.updatedAtMs > match.updatedAtMs
                     ? sub.updatedAtMs
                     : match.updatedAtMs,
@@ -909,6 +1109,7 @@ class StatsDatabase extends GeneratedDatabase {
   }
 
   TrackedSubscription _mapSubscription(QueryRow row) {
+    final rawThresholds = row.readNullable<String>('quota_alert_thresholds');
     return TrackedSubscription(
       id: row.read<String>('id'),
       source: TrackedSubscriptionSource.fromStorageValue(
@@ -931,6 +1132,18 @@ class StatsDatabase extends GeneratedDatabase {
       retentionDays: row.read<int>('retention_days'),
       createdAtMs: row.read<int>('created_at_ms'),
       updatedAtMs: row.read<int>('updated_at_ms'),
+      providerName: row.readNullable<String>('provider_name'),
+      costAmount: row.readNullable<double>('cost_amount'),
+      costCurrency: row.readNullable<String>('cost_currency'),
+      notes: row.readNullable<String>('notes'),
+      telegramEnabled: row.read<int>('telegram_enabled') == 1,
+      smartAlertsEnabled: row.read<int>('smart_alerts_enabled') == 1,
+      quotaAlertThresholdsOverride: rawThresholds == null
+          ? null
+          : StatsGlobalSettings.parseThresholds(rawThresholds),
+      spikeAlertGbPerHourOverride: row.readNullable<double>(
+        'spike_alert_gb_per_hour',
+      ),
     );
   }
 

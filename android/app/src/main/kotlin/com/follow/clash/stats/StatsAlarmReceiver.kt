@@ -61,6 +61,15 @@ class StatsAlarmReceiver : BroadcastReceiver() {
                             source = "alarm",
                         )
                     },
+                    onSmartAlert = { sub, alert ->
+                        StatsNotifier.notifySmartAlert(
+                            context = appContext,
+                            subscriptionId = sub.id,
+                            alert = alert,
+                            store = store,
+                            source = "alarm",
+                        )
+                    },
                 )
             } finally {
                 runCatching {
