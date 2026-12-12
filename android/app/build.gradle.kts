@@ -26,7 +26,6 @@ val hasReleaseSigning = releaseStoreFile.exists() &&
 android {
     namespace = "com.follow.clash"
     compileSdk = libs.versions.compileSdk.get().toInt()
-    ndkVersion = libs.versions.ndkVersion.get()
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
