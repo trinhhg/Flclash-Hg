@@ -675,9 +675,9 @@ class StatsSyncEngineTest {
         assertTrue(telegramMessages.any { it.contains("91.0%") })
         assertTrue(telegramMessages.any { it.contains("2026-12-11") })
         assertEquals(
-            "HTTP 401 token=[REDACTED_TOKEN]",
+            "HTTP 401 bot[REDACTED_TOKEN] failed",
             StatsTelegramSender.sanitizeTelegramError(
-                "HTTP 401 token=123456:FAKE_TOKEN_FOR_TEST",
+                "HTTP 401 bot123456:FAKE_TOKEN_FOR_TEST failed",
                 "123456:FAKE_TOKEN_FOR_TEST",
             ),
         )
