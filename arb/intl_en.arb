@@ -1728,7 +1728,7 @@
   },
   "trafficStatsPortfolioEmptyDesc": "Add origin subscription URLs or import an existing JSON backup to start tracking reseller traffic.",
   "trafficStatsSevenDayChart": "Last 7 days",
-  "trafficStatsShowMiniChart": "Show 7-day mini bar chart",
+  "trafficStatsShowMiniChart": "Interval usage timeline chart",
   "trafficStatsSourcesSection": "Tracked sources",
   "trafficStatsAddBatchUrls": "Batch add URLs",
   "trafficStatsAddBatchHint": "One item per line: URL or Name | URL",
@@ -1807,5 +1807,37 @@
         "type": "String"
       }
     }
-  }
+  },
+  "trafficStatsTelegramApiBaseUrl": "Telegram API Proxy URL",
+  "trafficStatsTelegramApiBaseUrlHint": "Default: https://api.telegram.org (custom reverse proxy if blocked by ISP)",
+  "trafficStatsQuickAddLink": "Quick add from link",
+  "trafficStatsDetailedAddLink": "Add with full options",
+  "trafficStatsAutoNameHint": "Leave empty to auto-detect name",
+  "trafficStatsDeleteAutoBackupConfirm": "Delete auto-backup file {name}?",
+  "@trafficStatsDeleteAutoBackupConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsClearAllAutoBackups": "Delete all auto-backups",
+  "trafficStatsClearAllAutoBackupsConfirm": "Delete all locally saved auto-backup JSON files?",
+  "trafficStatsDeletedCount": "Deleted {count} backup(s).",
+  "@trafficStatsDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsSortByLabel": "Sort by",
+  "trafficStatsSortUrgencyDesc": "Quota >=80% or expiring first",
+  "trafficStatsSortRemainingDesc": "Fewest estimated days left",
+  "trafficStatsSortTodayDesc": "Highest usage today first",
+  "trafficStatsSortNameDesc": "Alphabetical (A-Z)",
+  "trafficStatsIntervalChartTitle": "Interval consumption timeline",
+  "trafficStatsIntervalToday": "Today",
+  "trafficStatsIntervalRecent": "Recent",
+  "trafficStatsIntervalEmpty": "Need at least 2 syncs to draw interval usage timeline."
 }

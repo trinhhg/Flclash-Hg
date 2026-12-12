@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -36,6 +37,63 @@ List<SnapshotDayGroup> groupSnapshotsByDay(
   return groups;
 }
 
+class HistoryDayGroupCard extends StatelessWidget {
+  const HistoryDayGroupCard({
+    super.key,
+    required this.group,
+    required this.deltaBySnapshotKey,
+    required this.baselineSnapshotKey,
+    required this.timeConfig,
+    required this.unitSystem,
+    required this.displayMode,
+    this.isToday = false,
+    this.dailySummary,
+  });
+
+  final SnapshotDayGroup group;
+  final Map<String, SnapshotDelta> deltaBySnapshotKey;
+  final String? baselineSnapshotKey;
+  final StatsTimeConfig timeConfig;
+  final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
+  final bool isToday;
+  final DailyTrafficSummary? dailySummary;
+
+  @override
+  Widget build(BuildContext context) {
+    final daySnaps = group.snapshots;
+    return DashboardCard(
+      semanticLabel: group.dayKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          HistoryDayBadgeHeader(
+            dayKey: group.dayKey,
+            sampleCount: daySnaps.length,
+            isToday: isToday,
+            dailySummary: dailySummary,
+            unitSystem: unitSystem,
+            displayMode: displayMode,
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < daySnaps.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            SnapshotRowTile(
+              snapshot: daySnaps[i],
+              delta: deltaBySnapshotKey[snapshotDeltaLookupKey(daySnaps[i])],
+              isBaseline:
+                  snapshotDeltaLookupKey(daySnaps[i]) == baselineSnapshotKey,
+              timeConfig: timeConfig,
+              unitSystem: unitSystem,
+              displayMode: displayMode,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class HistoryDayBadgeHeader extends StatelessWidget {
   const HistoryDayBadgeHeader({
     super.key,
@@ -68,29 +126,26 @@ class HistoryDayBadgeHeader extends StatelessWidget {
         ? '${TrafficFormatter.formatBytes(summary.totalBytes, unitSystem: unitSystem, displayMode: displayMode)} · $countText'
         : countText;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 2),
-      child: Row(
-        spacing: 8,
-        children: [
-          TonalChip(
-            label: badgeLabel,
-            color: isToday ? scheme.primaryContainer : colors.tone,
-            foregroundColor: isToday
-                ? scheme.onPrimaryContainer
-                : scheme.onSurface,
+    return Row(
+      spacing: 8,
+      children: [
+        TonalChip(
+          label: badgeLabel,
+          color: isToday ? scheme.primaryContainer : colors.tone,
+          foregroundColor: isToday
+              ? scheme.onPrimaryContainer
+              : scheme.onSurface,
+        ),
+        Expanded(
+          child: Text(
+            summaryText,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.label(context).toTabular,
           ),
-          Expanded(
-            child: Text(
-              summaryText,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DashboardText.label(context).toTabular,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -172,35 +227,15 @@ class _SnapshotHistoryViewState extends State<SnapshotHistoryView> {
           ),
           itemBuilder: (context, groupIndex) {
             final group = groups[groupIndex];
-            final daySnaps = group.snapshots;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                HistoryDayBadgeHeader(
-                  dayKey: group.dayKey,
-                  sampleCount: daySnaps.length,
-                  isToday: group.dayKey == widget.todayDayKey,
-                  dailySummary: widget.dailySummariesByKey[group.dayKey],
-                  unitSystem: widget.unitSystem,
-                  displayMode: widget.displayMode,
-                ),
-                const SizedBox(height: 6),
-                for (var i = 0; i < daySnaps.length; i++)
-                  SnapshotRowTile(
-                    position: ItemPosition.get(i, daySnaps.length),
-                    snapshot: daySnaps[i],
-                    delta:
-                        widget.deltaBySnapshotKey[snapshotDeltaLookupKey(
-                          daySnaps[i],
-                        )],
-                    isBaseline:
-                        snapshotDeltaLookupKey(daySnaps[i]) ==
-                        widget.baselineSnapshotKey,
-                    timeConfig: widget.timeConfig,
-                    unitSystem: widget.unitSystem,
-                    displayMode: widget.displayMode,
-                  ),
-              ],
+            return HistoryDayGroupCard(
+              group: group,
+              deltaBySnapshotKey: widget.deltaBySnapshotKey,
+              baselineSnapshotKey: widget.baselineSnapshotKey,
+              timeConfig: widget.timeConfig,
+              unitSystem: widget.unitSystem,
+              displayMode: widget.displayMode,
+              isToday: group.dayKey == widget.todayDayKey,
+              dailySummary: widget.dailySummariesByKey[group.dayKey],
             );
           },
         ),
@@ -212,7 +247,7 @@ class _SnapshotHistoryViewState extends State<SnapshotHistoryView> {
 class SnapshotRowTile extends StatelessWidget {
   const SnapshotRowTile({
     super.key,
-    required this.position,
+    this.position,
     required this.snapshot,
     required this.delta,
     required this.isBaseline,
@@ -221,7 +256,7 @@ class SnapshotRowTile extends StatelessWidget {
     this.displayMode = TrafficDisplayMode.auto,
   });
 
-  final ItemPosition position;
+  final ItemPosition? position;
   final HeaderSnapshot snapshot;
   final SnapshotDelta? delta;
   final bool isBaseline;
@@ -331,35 +366,44 @@ class SnapshotRowTile extends StatelessWidget {
               : '↑ $upText · ↓ $downText'
         : (snapshot.errorMessage ?? snapshot.status.storageValue);
 
-    return ItemPositionProvider(
-      position: position,
-      child: DecorationListItem(
-        title: Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: Text(
-                _formatTimestamp(snapshot.recordedAtMs),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.subheadline
-                    .of(context, emphasized: true)
-                    .toTabular,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: ShapeDecoration(
+        color: DashboardColors.of(context).tone,
+        shape: AppShape.all(AppCorner.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Text(
+                  _formatTimestamp(snapshot.recordedAtMs),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.subheadline
+                      .of(context, emphasized: true)
+                      .toTabular,
+                ),
               ),
-            ),
-            TonalChip(
-              label: badge.$3,
-              color: badge.$1,
-              foregroundColor: badge.$2,
-            ),
-          ],
-        ),
-        subtitle: Text(
-          subtitleLine,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: DashboardText.label(context),
-        ),
+              TonalChip(
+                label: badge.$3,
+                color: badge.$1,
+                foregroundColor: badge.$2,
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            subtitleLine,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.label(context),
+          ),
+        ],
       ),
     );
   }

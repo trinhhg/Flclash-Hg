@@ -803,7 +803,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     String? userAgent,
     bool useLocalProxy = false,
     bool enabled = true,
-    bool notifyOnAutoSync = false,
+    bool notifyOnAutoSync = true,
     int? intervalMinutes,
     int? tzOffsetMinutesOverride,
     int? dayStartMinuteOverride,
@@ -820,9 +820,12 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     final trimmedUrl = url.trim();
     final existing = await _db.findSubscriptionByNormalizedUrl(trimmedUrl);
-    final cleanName = name.trim().isNotEmpty
+    final autoResolveName = name.trim().isEmpty;
+    final cleanName = !autoResolveName
         ? name.trim()
-        : (Uri.tryParse(trimmedUrl)?.host ?? 'Subscription');
+        : (SubscriptionHeaderParser.extractNameFromUrlFragment(trimmedUrl) ??
+              Uri.tryParse(trimmedUrl)?.host ??
+              'Subscription');
     final sub = existing != null
         ? existing.copyWith(
             name: cleanName,
@@ -897,7 +900,16 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     await reload();
     await _syncScheduler(reason: 'sub_added');
     if (syncImmediately) {
-      await syncNow(subscriptionId: sub.id);
+      await syncNow(subscriptionId: sub.id, autoResolveName: autoResolveName);
+      final refreshed = await _db.getSubscription(sub.id);
+      if (refreshed != null && refreshed.name != sub.name) {
+        await _syncScheduler(reason: 'sub_renamed');
+        await reload();
+        return refreshed;
+      }
+      if (refreshed != null) {
+        return refreshed;
+      }
     }
     return sub;
   }
@@ -915,7 +927,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
           normalizeSubscriptionUrl(sub.url),
     };
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
-    final newlyCreated = <TrackedSubscription>[];
+    final newlyCreated = <({TrackedSubscription sub, bool autoResolve})>[];
     var skipped = 0;
 
     for (var i = 0; i < entries.length; i++) {
@@ -934,30 +946,47 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         skipped++;
         continue;
       }
-      final cleanName = entry.name.trim().isNotEmpty
+      final autoName = entry.name.trim().isEmpty;
+      final cleanName = !autoName
           ? entry.name.trim()
-          : uri.host;
+          : (SubscriptionHeaderParser.extractNameFromUrlFragment(rawUrl) ??
+                uri.host);
       final sub = TrackedSubscription(
         id: 'url:${DateTime.now().microsecondsSinceEpoch}_$i',
         source: TrackedSubscriptionSource.standaloneUrl,
         name: cleanName,
         url: rawUrl,
         enabled: true,
+        notifyOnAutoSync: true,
         intervalMinutes: math.max(15, state.settings.defaultIntervalMinutes),
         retentionDays: state.settings.defaultRetentionDays,
         createdAtMs: nowMs + i,
         updatedAtMs: nowMs + i,
       );
       await _db.upsertSubscription(sub);
-      newlyCreated.add(sub);
+      newlyCreated.add((sub: sub, autoResolve: autoName));
     }
 
     if (newlyCreated.isNotEmpty && !_disposed) {
-      state = state.copyWith(selectedSubscriptionId: newlyCreated.first.id);
+      state = state.copyWith(selectedSubscriptionId: newlyCreated.first.sub.id);
       await reload();
       await _syncScheduler(reason: 'batch_added');
-      for (final sub in newlyCreated) {
-        await syncNow(subscriptionId: sub.id);
+      var renamedAny = false;
+      for (final item in newlyCreated) {
+        await syncNow(
+          subscriptionId: item.sub.id,
+          autoResolveName: item.autoResolve,
+        );
+        if (item.autoResolve) {
+          final updated = await _db.getSubscription(item.sub.id);
+          if (updated != null && updated.name != item.sub.name) {
+            renamedAny = true;
+          }
+        }
+      }
+      if (renamedAny) {
+        await _syncScheduler(reason: 'batch_renamed');
+        await reload();
       }
     }
     return (addedCount: newlyCreated.length, skippedCount: skipped);
@@ -1101,7 +1130,10 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     );
   }
 
-  Future<HeaderSnapshot?> syncNow({String? subscriptionId}) async {
+  Future<HeaderSnapshot?> syncNow({
+    String? subscriptionId,
+    bool autoResolveName = false,
+  }) async {
     if (_disposed) {
       return null;
     }
@@ -1115,6 +1147,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             target,
             triggerSource: SnapshotTriggerSource.manual,
             force: true,
+            autoResolveName: autoResolveName,
           );
         }
       } else {
@@ -1201,6 +1234,22 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     return importBackupJson(raw.trim());
   }
 
+  Future<bool> deleteAutoBackupFile(String path) async {
+    final deleted = await _autoBackup.deleteBackup(path);
+    if (deleted && !_disposed) {
+      await reload();
+    }
+    return deleted;
+  }
+
+  Future<int> clearAllAutoBackups() async {
+    final count = await _autoBackup.deleteAllBackups();
+    if (count > 0 && !_disposed) {
+      await reload();
+    }
+    return count;
+  }
+
   Future<void> requestIgnoreBatteryOptimizations() async {
     await batteryOptimization?.requestIgnore();
   }
@@ -1227,12 +1276,24 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
   Future<Map<String, Object?>> sendTestTelegram({
     required String botToken,
     required String chatId,
+    String apiBaseUrl = '',
   }) async {
-    final result = await subscriptionStatsScheduler?.sendTestTelegram(
-      botToken: botToken,
-      chatId: chatId,
-    );
-    return result ?? const <String, Object?>{'ok': false, 'error': 'failed'};
+    try {
+      final result = await subscriptionStatsScheduler?.sendTestTelegram(
+        botToken: botToken,
+        chatId: chatId,
+        apiBaseUrl: apiBaseUrl,
+      );
+      if (!_disposed) {
+        await reload();
+      }
+      return result ?? const <String, Object?>{'ok': false, 'error': 'failed'};
+    } catch (e) {
+      return <String, Object?>{
+        'ok': false,
+        'error': SubscriptionHeaderParser.sanitizeErrorMessage(e.toString()),
+      };
+    }
   }
 
   Future<void> _syncScheduler({
@@ -1304,6 +1365,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
       'telegramEnabled': settings.telegramEnabled,
       'telegramBotToken': settings.telegramBotToken,
       'telegramChatId': settings.telegramChatId,
+      'telegramApiBaseUrl': settings.telegramApiBaseUrl,
       'telegramOnAutoSync': settings.telegramOnAutoSync,
       'telegramOnSmartAlert': settings.telegramOnSmartAlert,
       'telegramDailySummaryEnabled': settings.telegramDailySummaryEnabled,

@@ -8537,7 +8537,7 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsShowMiniChart.
   ///
   /// In en, this message translates to:
-  /// **'Show 7-day mini bar chart'**
+  /// **'Interval usage timeline chart'**
   String get trafficStatsShowMiniChart;
 
   /// No description provided for @trafficStatsSourcesSection.
@@ -8869,6 +8869,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved auto-backup: {name}'**
   String trafficStatsAutoBackupSaved(String name);
+
+  /// No description provided for @trafficStatsTelegramApiBaseUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram API Proxy URL'**
+  String get trafficStatsTelegramApiBaseUrl;
+
+  /// No description provided for @trafficStatsTelegramApiBaseUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: https://api.telegram.org (custom reverse proxy if blocked by ISP)'**
+  String get trafficStatsTelegramApiBaseUrlHint;
+
+  /// No description provided for @trafficStatsQuickAddLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick add from link'**
+  String get trafficStatsQuickAddLink;
+
+  /// No description provided for @trafficStatsDetailedAddLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add with full options'**
+  String get trafficStatsDetailedAddLink;
+
+  /// No description provided for @trafficStatsAutoNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to auto-detect name'**
+  String get trafficStatsAutoNameHint;
+
+  /// No description provided for @trafficStatsDeleteAutoBackupConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete auto-backup file {name}?'**
+  String trafficStatsDeleteAutoBackupConfirm(String name);
+
+  /// No description provided for @trafficStatsClearAllAutoBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all auto-backups'**
+  String get trafficStatsClearAllAutoBackups;
+
+  /// No description provided for @trafficStatsClearAllAutoBackupsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all locally saved auto-backup JSON files?'**
+  String get trafficStatsClearAllAutoBackupsConfirm;
+
+  /// No description provided for @trafficStatsDeletedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {count} backup(s).'**
+  String trafficStatsDeletedCount(int count);
+
+  /// No description provided for @trafficStatsSortByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get trafficStatsSortByLabel;
+
+  /// No description provided for @trafficStatsSortUrgencyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota >=80% or expiring first'**
+  String get trafficStatsSortUrgencyDesc;
+
+  /// No description provided for @trafficStatsSortRemainingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewest estimated days left'**
+  String get trafficStatsSortRemainingDesc;
+
+  /// No description provided for @trafficStatsSortTodayDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest usage today first'**
+  String get trafficStatsSortTodayDesc;
+
+  /// No description provided for @trafficStatsSortNameDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Alphabetical (A-Z)'**
+  String get trafficStatsSortNameDesc;
+
+  /// No description provided for @trafficStatsIntervalChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval consumption timeline'**
+  String get trafficStatsIntervalChartTitle;
+
+  /// No description provided for @trafficStatsIntervalToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get trafficStatsIntervalToday;
+
+  /// No description provided for @trafficStatsIntervalRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get trafficStatsIntervalRecent;
+
+  /// No description provided for @trafficStatsIntervalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Need at least 2 syncs to draw interval usage timeline.'**
+  String get trafficStatsIntervalEmpty;
 }
 
 class _AppLocalizationsDelegate

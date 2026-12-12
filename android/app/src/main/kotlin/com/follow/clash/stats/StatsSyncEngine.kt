@@ -147,9 +147,7 @@ object StatsSyncEngine {
         },
         clock: () -> Long = { System.currentTimeMillis() },
         delayFn: suspend (Long) -> Unit = { ms -> delay(ms) },
-        telegramSender: (String, String, String) -> TelegramSendResult = { token, chatId, text ->
-            StatsTelegramSender.sendMessage(token, chatId, text)
-        },
+        telegramSender: ((String, String, String) -> TelegramSendResult)? = null,
         onSnapshotSaved: (String) -> Unit = {},
         onNotifyDelta: (
             sub: WorkerSubConfig,
@@ -736,6 +734,7 @@ object StatsSyncEngine {
                         sendTelegramWithLog(
                             token = config.telegramBotToken,
                             chatId = config.telegramChatId,
+                            apiBaseUrl = config.telegramApiBaseUrl,
                             text = tgText,
                             sub = sub,
                             store = store,
@@ -801,6 +800,7 @@ object StatsSyncEngine {
                         val res = sendTelegramWithLog(
                             token = config.telegramBotToken,
                             chatId = config.telegramChatId,
+                            apiBaseUrl = config.telegramApiBaseUrl,
                             text = lines.joinToString("\n"),
                             sub = null,
                             store = store,
@@ -886,7 +886,7 @@ object StatsSyncEngine {
         config: WorkerConfigPayload,
         store: StatsWorkerStore,
         logSource: String,
-        telegramSender: (String, String, String) -> TelegramSendResult,
+        telegramSender: ((String, String, String) -> TelegramSendResult)?,
         onSmartAlert: (WorkerSubConfig, SmartAlertEvent) -> Unit,
     ) {
         if (alerts.isEmpty()) return
@@ -923,6 +923,7 @@ object StatsSyncEngine {
                 sendTelegramWithLog(
                     token = config.telegramBotToken,
                     chatId = config.telegramChatId,
+                    apiBaseUrl = config.telegramApiBaseUrl,
                     text = "⚠️ ${alert.title}\n${alert.body}",
                     sub = sub,
                     store = store,
@@ -936,13 +937,23 @@ object StatsSyncEngine {
     private fun sendTelegramWithLog(
         token: String,
         chatId: String,
+        apiBaseUrl: String,
         text: String,
         sub: WorkerSubConfig?,
         store: StatsWorkerStore,
         logSource: String,
-        telegramSender: (String, String, String) -> TelegramSendResult,
+        telegramSender: ((String, String, String) -> TelegramSendResult)?,
     ): TelegramSendResult {
-        val res = telegramSender(token, chatId, text)
+        val res = if (telegramSender != null) {
+            telegramSender(token, chatId, text)
+        } else {
+            StatsTelegramSender.sendMessage(
+                botToken = token,
+                chatId = chatId,
+                text = text,
+                apiBaseUrl = apiBaseUrl,
+            )
+        }
         store.appendLog(
             SyncLogRecord(
                 eventType = if (res.ok) "telegram_sent" else "telegram_failed",

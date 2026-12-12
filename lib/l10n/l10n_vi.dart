@@ -4869,7 +4869,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsSevenDayChart => '7 ngày gần nhất';
 
   @override
-  String get trafficStatsShowMiniChart => 'Biểu đồ cột 7 ngày';
+  String get trafficStatsShowMiniChart => 'Biểu đồ đường thời gian tiêu thụ';
 
   @override
   String get trafficStatsSourcesSection => 'Nguồn theo dõi';
@@ -5048,4 +5048,66 @@ class AppLocalizationsVi extends AppLocalizations {
   String trafficStatsAutoBackupSaved(String name) {
     return 'Đã lưu sao lưu tự động: $name';
   }
+
+  @override
+  String get trafficStatsTelegramApiBaseUrl => 'Telegram API Proxy URL';
+
+  @override
+  String get trafficStatsTelegramApiBaseUrlHint =>
+      'Mặc định: https://api.telegram.org (dùng proxy nếu nhà mạng chặn)';
+
+  @override
+  String get trafficStatsQuickAddLink => 'Thêm nhanh từ liên kết';
+
+  @override
+  String get trafficStatsDetailedAddLink => 'Thêm chi tiết (Reseller / Chu kỳ)';
+
+  @override
+  String get trafficStatsAutoNameHint => 'Để trống để tự lấy tên từ link';
+
+  @override
+  String trafficStatsDeleteAutoBackupConfirm(String name) {
+    return 'Xóa tệp sao lưu tự động $name?';
+  }
+
+  @override
+  String get trafficStatsClearAllAutoBackups =>
+      'Xóa toàn bộ file sao lưu tự động';
+
+  @override
+  String get trafficStatsClearAllAutoBackupsConfirm =>
+      'Xóa toàn bộ các file sao lưu tự động cục bộ? Lịch sử hiện tại vẫn giữ nguyên.';
+
+  @override
+  String trafficStatsDeletedCount(int count) {
+    return 'Đã xóa $count tệp sao lưu.';
+  }
+
+  @override
+  String get trafficStatsSortByLabel => 'Sắp xếp theo';
+
+  @override
+  String get trafficStatsSortUrgencyDesc => 'Ưu tiên nguồn sắp hết / lỗi';
+
+  @override
+  String get trafficStatsSortRemainingDesc => 'Còn ít ngày ước tính nhất';
+
+  @override
+  String get trafficStatsSortTodayDesc => 'Dùng nhiều hôm nay trước';
+
+  @override
+  String get trafficStatsSortNameDesc => 'Theo tên A-Z';
+
+  @override
+  String get trafficStatsIntervalChartTitle => 'Biểu đồ tiêu thụ theo mốc';
+
+  @override
+  String get trafficStatsIntervalToday => 'Hôm nay';
+
+  @override
+  String get trafficStatsIntervalRecent => 'Gần đây';
+
+  @override
+  String get trafficStatsIntervalEmpty =>
+      'Cần ít nhất 2 lần sync để vẽ biểu đồ đường tiêu thụ.';
 }

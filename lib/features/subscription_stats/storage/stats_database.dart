@@ -364,6 +364,8 @@ class StatsDatabase extends GeneratedDatabase {
       telegramEnabled: readBool('telegram_enabled', defaults.telegramEnabled),
       telegramBotToken: map['telegram_bot_token'] ?? defaults.telegramBotToken,
       telegramChatId: map['telegram_chat_id'] ?? defaults.telegramChatId,
+      telegramApiBaseUrl:
+          map['telegram_api_base_url'] ?? defaults.telegramApiBaseUrl,
       telegramOnAutoSync: readBool(
         'telegram_on_auto_sync',
         defaults.telegramOnAutoSync,
@@ -427,6 +429,7 @@ class StatsDatabase extends GeneratedDatabase {
       'telegram_enabled': settings.telegramEnabled ? '1' : '0',
       'telegram_bot_token': settings.telegramBotToken,
       'telegram_chat_id': settings.telegramChatId,
+      'telegram_api_base_url': settings.telegramApiBaseUrl,
       'telegram_on_auto_sync': settings.telegramOnAutoSync ? '1' : '0',
       'telegram_on_smart_alert': settings.telegramOnSmartAlert ? '1' : '0',
       'telegram_daily_summary_enabled': settings.telegramDailySummaryEnabled

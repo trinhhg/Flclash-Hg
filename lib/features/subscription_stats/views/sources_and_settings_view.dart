@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
-import 'package:fl_clash/pages/scan.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -104,19 +103,6 @@ class _SourcesAndSettingsViewState
             : BannerLevel.warning,
       );
     }
-  }
-
-  Future<void> _scanQrUrl() async {
-    String? url;
-    if (system.isDesktop) {
-      url = await picker.pickerConfigQRCode();
-    } else {
-      url = await BaseNavigator.push<String>(context, const ScanPage());
-    }
-    if (url == null || url.trim().isEmpty || !mounted) {
-      return;
-    }
-    await showCreateSubscriptionSheet(context, initialUrl: url.trim());
   }
 
   Future<void> _pickCustomInterval(StatsGlobalSettings settings) async {
@@ -294,6 +280,44 @@ class _SourcesAndSettingsViewState
     }
   }
 
+  Future<void> _deleteAutoBackup(String path, String name) async {
+    final l10n = context.appLocalizations;
+    final confirmed = await dialogs.showMessage(
+      title: l10n.delete,
+      message: TextSpan(text: l10n.trafficStatsDeleteAutoBackupConfirm(name)),
+      destructive: true,
+    );
+    if (confirmed != true) return;
+    final deleted = await ref
+        .read(subscriptionStatsProvider.notifier)
+        .deleteAutoBackupFile(path);
+    if (mounted && deleted) {
+      dialogs.showBanner(
+        l10n.trafficStatsDeletedCount(1),
+        level: BannerLevel.info,
+      );
+    }
+  }
+
+  Future<void> _clearAllAutoBackups() async {
+    final l10n = context.appLocalizations;
+    final confirmed = await dialogs.showMessage(
+      title: l10n.trafficStatsClearAllAutoBackups,
+      message: TextSpan(text: l10n.trafficStatsClearAllAutoBackupsConfirm),
+      destructive: true,
+    );
+    if (confirmed != true) return;
+    final count = await ref
+        .read(subscriptionStatsProvider.notifier)
+        .clearAllAutoBackups();
+    if (mounted && count > 0) {
+      dialogs.showBanner(
+        l10n.trafficStatsDeletedCount(count),
+        level: BannerLevel.info,
+      );
+    }
+  }
+
   Future<void> _sendTestNotification() async {
     final l10n = context.appLocalizations;
     final res = await ref
@@ -363,8 +387,13 @@ class _SourcesAndSettingsViewState
         title: l10n.trafficStatsSourcesSection,
         items: [
           ListItem(
+            leading: const GlyphIcon(AppGlyphs.cloudDownload),
+            title: Text(l10n.trafficStatsQuickAddLink),
+            onTap: () => unawaited(openQuickAddUrlsFlow(context, ref)),
+          ),
+          ListItem(
             leading: const GlyphIcon(AppGlyphs.addCircle),
-            title: Text(l10n.trafficStatsCreateSubscription),
+            title: Text(l10n.trafficStatsDetailedAddLink),
             onTap: () => unawaited(showCreateSubscriptionSheet(context)),
           ),
           ListItem(
@@ -375,7 +404,7 @@ class _SourcesAndSettingsViewState
           ListItem(
             leading: const GlyphIcon(AppGlyphs.qrCode),
             title: Text(l10n.trafficStatsScanQrUrl),
-            onTap: () => unawaited(_scanQrUrl()),
+            onTap: () => unawaited(openQrAddSubscriptionFlow(context, ref)),
           ),
           for (final sub in subscriptions)
             ListItem(
@@ -763,8 +792,8 @@ class _SourcesAndSettingsViewState
             title: Text(l10n.trafficStatsAutoBackupNow),
             onTap: () => unawaited(_runAutoBackupNow()),
           ),
-          if (state.autoBackups.isNotEmpty)
-            for (final backup in state.autoBackups.take(5))
+          if (state.autoBackups.isNotEmpty) ...[
+            for (final backup in state.autoBackups.take(10))
               ListItem(
                 leading: const GlyphIcon(AppGlyphs.profiles),
                 title: Text(
@@ -775,10 +804,35 @@ class _SourcesAndSettingsViewState
                 subtitle: Text(
                   '${(backup.sizeBytes / 1024).toStringAsFixed(1)} KB',
                 ),
-                trailing: Text(l10n.restore),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    Text(l10n.restore),
+                    IconButton(
+                      tooltip: l10n.delete,
+                      onPressed: () => unawaited(
+                        _deleteAutoBackup(backup.path, backup.name),
+                      ),
+                      icon: const GlyphIcon(AppGlyphs.delete, size: 18),
+                    ),
+                  ],
+                ),
                 onTap: () =>
                     unawaited(_restoreAutoBackup(backup.path, backup.name)),
               ),
+            ListItem(
+              leading: GlyphIcon(
+                AppGlyphs.delete,
+                color: context.colorScheme.destructive,
+              ),
+              title: Text(
+                l10n.trafficStatsClearAllAutoBackups,
+                style: TextStyle(color: context.colorScheme.destructive),
+              ),
+              onTap: () => unawaited(_clearAllAutoBackups()),
+            ),
+          ],
         ],
       ),
       generateSection(
@@ -816,6 +870,15 @@ class _SourcesAndSettingsViewState
 
     return Scaffold(
       title: l10n.trafficStatsSourcesSettingsTab,
+      actions: [
+        AddSubscriptionMenu(
+          builder: (open) => IconButton(
+            tooltip: l10n.trafficStatsCreateSubscription,
+            onPressed: open,
+            icon: const GlyphIcon(AppGlyphs.addCircle),
+          ),
+        ),
+      ],
       body: Builder(
         builder: (context) => PrismListView(
           controller: _scrollController,

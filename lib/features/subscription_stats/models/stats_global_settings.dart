@@ -60,6 +60,7 @@ class StatsGlobalSettings {
     this.telegramEnabled = false,
     this.telegramBotToken = '',
     this.telegramChatId = '',
+    this.telegramApiBaseUrl = '',
     this.telegramOnAutoSync = false,
     this.telegramOnSmartAlert = true,
     this.telegramDailySummaryEnabled = true,
@@ -195,6 +196,7 @@ class StatsGlobalSettings {
           : false,
       telegramBotToken: (json['telegramBotToken'] as String?)?.trim() ?? '',
       telegramChatId: (json['telegramChatId'] as String?)?.trim() ?? '',
+      telegramApiBaseUrl: (json['telegramApiBaseUrl'] as String?)?.trim() ?? '',
       telegramOnAutoSync: json['telegramOnAutoSync'] is bool
           ? json['telegramOnAutoSync']! as bool
           : false,
@@ -282,6 +284,7 @@ class StatsGlobalSettings {
   final bool telegramEnabled;
   final String telegramBotToken;
   final String telegramChatId;
+  final String telegramApiBaseUrl;
   final bool telegramOnAutoSync;
   final bool telegramOnSmartAlert;
   final bool telegramDailySummaryEnabled;
@@ -329,6 +332,7 @@ class StatsGlobalSettings {
     bool? telegramEnabled,
     String? telegramBotToken,
     String? telegramChatId,
+    String? telegramApiBaseUrl,
     bool? telegramOnAutoSync,
     bool? telegramOnSmartAlert,
     bool? telegramDailySummaryEnabled,
@@ -393,6 +397,8 @@ class StatsGlobalSettings {
       telegramEnabled: telegramEnabled ?? this.telegramEnabled,
       telegramBotToken: (telegramBotToken ?? this.telegramBotToken).trim(),
       telegramChatId: (telegramChatId ?? this.telegramChatId).trim(),
+      telegramApiBaseUrl: (telegramApiBaseUrl ?? this.telegramApiBaseUrl)
+          .trim(),
       telegramOnAutoSync: telegramOnAutoSync ?? this.telegramOnAutoSync,
       telegramOnSmartAlert: telegramOnSmartAlert ?? this.telegramOnSmartAlert,
       telegramDailySummaryEnabled:
@@ -437,6 +443,7 @@ class StatsGlobalSettings {
       'telegramEnabled': telegramEnabled,
       'telegramBotToken': telegramBotToken,
       'telegramChatId': telegramChatId,
+      'telegramApiBaseUrl': telegramApiBaseUrl,
       'telegramOnAutoSync': telegramOnAutoSync,
       'telegramOnSmartAlert': telegramOnSmartAlert,
       'telegramDailySummaryEnabled': telegramDailySummaryEnabled,
@@ -484,6 +491,7 @@ class StatsGlobalSettings {
         other.telegramEnabled == telegramEnabled &&
         other.telegramBotToken == telegramBotToken &&
         other.telegramChatId == telegramChatId &&
+        other.telegramApiBaseUrl == telegramApiBaseUrl &&
         other.telegramOnAutoSync == telegramOnAutoSync &&
         other.telegramOnSmartAlert == telegramOnSmartAlert &&
         other.telegramDailySummaryEnabled == telegramDailySummaryEnabled &&
@@ -526,6 +534,7 @@ class StatsGlobalSettings {
     telegramEnabled,
     telegramBotToken,
     telegramChatId,
+    telegramApiBaseUrl,
     telegramOnAutoSync,
     telegramOnSmartAlert,
     telegramDailySummaryEnabled,

@@ -2,6 +2,7 @@ import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/subscription_stats/views/portfolio_overview_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/sources_and_settings_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/sync_history_logs_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/ui/icons/app_glyphs.dart';
@@ -25,6 +26,11 @@ class Navigation implements NavigationPort {
         glyph: AppGlyphs.dataUsage,
         label: PageLabel.trafficStats,
         builder: (_) => const TrafficStatsView(),
+      ),
+      NavigationItem(
+        glyph: AppGlyphs.logs,
+        label: PageLabel.logs,
+        builder: (_) => const SyncHistoryLogsView(),
       ),
       NavigationItem(
         glyph: AppGlyphs.sliders,

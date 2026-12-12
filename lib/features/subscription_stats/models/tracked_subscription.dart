@@ -56,7 +56,7 @@ class TrackedSubscription {
     this.userAgent,
     this.useLocalProxy = false,
     this.enabled = true,
-    this.notifyOnAutoSync = false,
+    this.notifyOnAutoSync = true,
     this.intervalMinutes = 60,
     this.tzOffsetMinutesOverride,
     this.dayStartMinuteOverride,

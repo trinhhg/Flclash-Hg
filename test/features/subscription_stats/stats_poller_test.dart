@@ -8,6 +8,8 @@ void main() {
   late HttpServer server;
   late int requestCount;
   String? nextHeaderValue;
+  String? nextProfileTitle;
+  String? nextContentDisposition;
   int nextStatusCode = 200;
   String? lastAuthHeader;
   String? lastUserAgent;
@@ -17,6 +19,8 @@ void main() {
     requestCount = 0;
     nextHeaderValue =
         'upload=1024; download=2048; total=1048576; expire=1798732800';
+    nextProfileTitle = null;
+    nextContentDisposition = null;
     nextStatusCode = 200;
     lastAuthHeader = null;
     lastUserAgent = null;
@@ -29,6 +33,15 @@ void main() {
       req.response.statusCode = nextStatusCode;
       if (nextHeaderValue != null) {
         req.response.headers.set('subscription-userinfo', nextHeaderValue!);
+      }
+      if (nextProfileTitle != null) {
+        req.response.headers.set('profile-title', nextProfileTitle!);
+      }
+      if (nextContentDisposition != null) {
+        req.response.headers.set(
+          'content-disposition',
+          nextContentDisposition!,
+        );
       }
       req.response.write('proxies:\n  - name: test');
       await req.response.close();
@@ -303,6 +316,44 @@ void main() {
         expect(
           logs.any((l) => l.eventType == SyncLogEventType.http403Fallback),
           isTrue,
+        );
+      },
+    );
+
+    test(
+      'autoResolveName updates subscription name from headers while manual mode keeps custom name',
+      () async {
+        final subAuto = makeSub(
+          id: 'sub-auto-name',
+        ).copyWith(name: '127.0.0.1');
+        final subManual = makeSub(
+          id: 'sub-manual-name',
+        ).copyWith(name: 'Custom Name');
+        await db.upsertSubscription(subAuto);
+        await db.upsertSubscription(subManual);
+
+        nextProfileTitle = 'base64:S2l0dHkgTmV0d29yaw==';
+        nextContentDisposition = 'attachment; filename="fallback.yaml"';
+
+        final poller = SubscriptionStatsPoller(database: db);
+        await poller.pollSubscription(
+          subAuto,
+          force: true,
+          autoResolveName: true,
+        );
+        await poller.pollSubscription(
+          subManual,
+          force: true,
+          autoResolveName: false,
+        );
+
+        expect(
+          (await db.getSubscription('sub-auto-name'))?.name,
+          'Kitty Network',
+        );
+        expect(
+          (await db.getSubscription('sub-manual-name'))?.name,
+          'Custom Name',
         );
       },
     );

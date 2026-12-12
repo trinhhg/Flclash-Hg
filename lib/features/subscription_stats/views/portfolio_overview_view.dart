@@ -108,6 +108,15 @@ class PortfolioOverviewView extends ConsumerWidget {
           ),
         ],
       ],
+      actions: [
+        AddSubscriptionMenu(
+          builder: (open) => IconButton(
+            tooltip: l10n.trafficStatsCreateSubscription,
+            onPressed: open,
+            icon: const GlyphIcon(AppGlyphs.addCircle),
+          ),
+        ),
+      ],
       body: NullStatusSwitcher(
         isLoading: state.isLoading,
         isEmpty: state.subscriptions.isEmpty,
@@ -122,9 +131,8 @@ class PortfolioOverviewView extends ConsumerWidget {
             children: [
               TonalButton(
                 glyph: AppGlyphs.addCircle,
-                label: l10n.trafficStatsCreateSubscription,
-                onPressed: () =>
-                    unawaited(showCreateSubscriptionSheet(context)),
+                label: l10n.trafficStatsQuickAddLink,
+                onPressed: () => unawaited(openQuickAddUrlsFlow(context, ref)),
               ),
               TonalButton(
                 glyph: AppGlyphs.importFile,
@@ -167,11 +175,18 @@ class _PortfolioBody extends ConsumerWidget {
     final scheme = context.colorScheme;
     final settings = state.settings;
     final spacing = cardSpacingOf(context, ViewMode.mobile);
+    final horizontalMargin = context.listInsets.margin;
     final alertTotal = summary.warningCount + summary.errorCount;
+    final sortDesc = switch (settings.portfolioSortMode) {
+      PortfolioSortMode.urgency => l10n.trafficStatsSortUrgencyDesc,
+      PortfolioSortMode.remainingDays => l10n.trafficStatsSortRemainingDesc,
+      PortfolioSortMode.todayUsage => l10n.trafficStatsSortTodayDesc,
+      PortfolioSortMode.name => l10n.trafficStatsSortNameDesc,
+    };
 
     final sections = <Widget>[
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
         child: DashboardCard(
           semanticLabel: l10n.trafficStatsPortfolioTodayBurn,
           child: Column(
@@ -301,31 +316,62 @@ class _PortfolioBody extends ConsumerWidget {
         ),
       ),
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-        child: SegmentedControl<PortfolioSortMode>(
-          size: TonalButtonSize.compact,
-          stretches: true,
-          value: settings.portfolioSortMode,
-          segments: <PortfolioSortMode, String>{
-            PortfolioSortMode.urgency: l10n.trafficStatsSortUrgency,
-            PortfolioSortMode.remainingDays: l10n.trafficStatsSortRemaining,
-            PortfolioSortMode.todayUsage: l10n.trafficStatsSortToday,
-            PortfolioSortMode.name: l10n.trafficStatsSortName,
-          }.entries.map((e) => (e.key, e.value)).toList(growable: false),
-          onChanged: (next) {
-            unawaited(
-              ref
-                  .read(subscriptionStatsProvider.notifier)
-                  .updateGlobalSettings(
-                    settings.copyWith(portfolioSortMode: next),
+        padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
+        child: DashboardCard(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  Text(
+                    l10n.trafficStatsSortByLabel,
+                    style: DashboardText.cardTitle(context),
                   ),
-            );
-          },
+                  Expanded(
+                    child: Text(
+                      sortDesc,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.label(
+                        context,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SegmentedControl<PortfolioSortMode>(
+                size: TonalButtonSize.compact,
+                stretches: true,
+                value: settings.portfolioSortMode,
+                segments: <PortfolioSortMode, String>{
+                  PortfolioSortMode.urgency: l10n.trafficStatsSortUrgency,
+                  PortfolioSortMode.remainingDays:
+                      l10n.trafficStatsSortRemaining,
+                  PortfolioSortMode.todayUsage: l10n.trafficStatsSortToday,
+                  PortfolioSortMode.name: l10n.trafficStatsSortName,
+                }.entries.map((e) => (e.key, e.value)).toList(growable: false),
+                onChanged: (next) {
+                  unawaited(
+                    ref
+                        .read(subscriptionStatsProvider.notifier)
+                        .updateGlobalSettings(
+                          settings.copyWith(portfolioSortMode: next),
+                        ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
       for (final item in summary.items)
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+          padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
           child: _PortfolioItemCard(
             item: item,
             settings: settings,

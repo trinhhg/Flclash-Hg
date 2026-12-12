@@ -635,6 +635,38 @@ void main() {
           'flclash_hg_auto_2026-12-12.json',
           'flclash_hg_auto_2026-12-11.json',
         ]);
+
+        expect(makeSub(id: 'sub-default-notif').notifyOnAutoSync, isTrue);
+
+        final outsideFile = File(
+          p.join(backupDir.parent.path, 'outside_keep.json'),
+        );
+        await outsideFile.writeAsString('{}');
+        addTearDown(() async {
+          if (await outsideFile.exists()) {
+            await outsideFile.delete();
+          }
+        });
+        expect(await backupService.deleteBackup(outsideFile.path), isFalse);
+        expect(await outsideFile.exists(), isTrue);
+
+        expect(await backupService.deleteBackup(files.first.path), isTrue);
+        expect((await backupService.listBackups()).length, 1);
+        expect(await backupService.deleteAllBackups(), 1);
+        expect(await backupService.listBackups(), isEmpty);
+
+        final withProxy = (await db.getGlobalSettings()).copyWith(
+          telegramApiBaseUrl: 'https://tg.example.com',
+        );
+        await db.saveGlobalSettings(withProxy);
+        expect(
+          (await db.getGlobalSettings()).telegramApiBaseUrl,
+          'https://tg.example.com',
+        );
+        final legacySettings = StatsGlobalSettings.fromJson(
+          const <String, Object?>{},
+        );
+        expect(legacySettings.telegramApiBaseUrl, '');
       },
     );
   });

@@ -16,8 +16,8 @@ import '../models/stats_time_config.dart';
 import '../models/tracked_subscription.dart';
 import '../models/traffic_report.dart';
 import '../providers/stats_providers.dart';
+import '../widgets/interval_timeline_card.dart';
 import '../widgets/period_summary_card.dart';
-import '../widgets/sync_diagnostics_cards.dart';
 import 'snapshot_history_view.dart';
 import 'subscription_editor_sheet.dart';
 
@@ -118,12 +118,16 @@ class TrafficStatsView extends ConsumerWidget {
             onPressed: () =>
                 unawaited(showSubscriptionPickerSheet(context, ref)),
           ),
-          IconButtonData(
-            glyph: AppGlyphs.edit,
-            tooltip: appLocalizations.edit,
-            onPressed: () => unawaited(_openEdit(context, selected)),
-          ),
         ],
+      ],
+      actions: [
+        AddSubscriptionMenu(
+          builder: (open) => IconButton(
+            tooltip: appLocalizations.trafficStatsCreateSubscription,
+            onPressed: open,
+            icon: const GlyphIcon(AppGlyphs.addCircle),
+          ),
+        ),
       ],
       body: NullStatusSwitcher(
         isLoading: state.isLoading,
@@ -134,8 +138,8 @@ class TrafficStatsView extends ConsumerWidget {
           description: appLocalizations.trafficStatsPortfolioEmptyDesc,
           action: TonalButton(
             glyph: AppGlyphs.addCircle,
-            label: appLocalizations.trafficStatsCreateSubscription,
-            onPressed: () => unawaited(showCreateSubscriptionSheet(context)),
+            label: appLocalizations.trafficStatsQuickAddLink,
+            onPressed: () => unawaited(openQuickAddUrlsFlow(context, ref)),
           ),
         ),
         child: selected == null || report == null
@@ -144,7 +148,6 @@ class TrafficStatsView extends ConsumerWidget {
                 state: state,
                 subscription: selected,
                 report: report,
-                snapshots: state.selectedSnapshots,
                 onEditSubscription: () =>
                     unawaited(_openEdit(context, selected)),
                 onOpenSettings: () => _goToSettings(ref),
@@ -159,7 +162,6 @@ class _TrafficStatsBody extends ConsumerWidget {
     required this.state,
     required this.subscription,
     required this.report,
-    required this.snapshots,
     required this.onEditSubscription,
     required this.onOpenSettings,
   });
@@ -167,39 +169,18 @@ class _TrafficStatsBody extends ConsumerWidget {
   final SubscriptionStatsState state;
   final TrackedSubscription subscription;
   final TrafficReport report;
-  final List<HeaderSnapshot> snapshots;
   final VoidCallback onEditSubscription;
   final VoidCallback onOpenSettings;
 
-  Map<String, SnapshotDelta> _buildDeltaLookup() {
-    final map = <String, SnapshotDelta>{};
-    for (final delta in report.deltas) {
-      map[snapshotDeltaLookupKey(delta.currentSnapshot)] = delta;
-    }
-    return map;
-  }
-
-  String? _findBaselineKey() {
-    final usable = snapshots.where((s) => s.isUsableForTraffic).toList()
-      ..sort((a, b) => a.recordedAtMs.compareTo(b.recordedAtMs));
-    if (usable.isEmpty) {
-      return null;
-    }
-    return snapshotDeltaLookupKey(usable.first);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final appLocalizations = context.appLocalizations;
     final calculator = ref.read(statsCalculatorProvider);
     final spacing = cardSpacingOf(context, ViewMode.mobile);
+    final horizontalMargin = context.listInsets.margin;
     final settings = state.settings;
     final timeConfig = report.timeConfig;
     final unitSystem = report.unitSystem;
     final displayMode = settings.displayMode;
-    final deltaByKey = _buildDeltaLookup();
-    final baselineKey = _findBaselineKey();
-    final recentSnapshots = snapshots.reversed.take(5).toList(growable: false);
 
     final forecast = settings.showPortfolioForecast
         ? calculator.computeForecast(
@@ -218,11 +199,11 @@ class _TrafficStatsBody extends ConsumerWidget {
     final sections = <Widget>[
       if (state.lastError != null)
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+          padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
           child: ErrorBanner(message: state.lastError),
         ),
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
         child: _SubscriptionOverviewCard(
           subscription: subscription,
           report: report,
@@ -236,7 +217,7 @@ class _TrafficStatsBody extends ConsumerWidget {
         ),
       ),
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
         child: _LatestDeltaCard(
           latestDelta: report.latestDelta,
           timeConfig: timeConfig,
@@ -245,7 +226,7 @@ class _TrafficStatsBody extends ConsumerWidget {
         ),
       ),
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
         child: _TodaySummaryCard(
           report: report,
           today: report.todaySummary,
@@ -254,104 +235,21 @@ class _TrafficStatsBody extends ConsumerWidget {
           displayMode: displayMode,
         ),
       ),
+      if (settings.showMiniBarChart)
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
+          child: IntervalUsageTimelineCard(
+            report: report,
+            unitSystem: unitSystem,
+            displayMode: displayMode,
+          ),
+        ),
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
+        padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
         child: PeriodSummaryCard(
           report: report,
           unitSystem: unitSystem,
           displayMode: displayMode,
-          showMiniChart: settings.showMiniBarChart,
-        ),
-      ),
-      if (recentSnapshots.isNotEmpty)
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              InfoHeader(
-                padding: const EdgeInsets.only(bottom: 8),
-                info: Info(label: appLocalizations.trafficStatsHistory),
-              ),
-              for (final group in groupSnapshotsByDay(
-                recentSnapshots,
-                timeConfig,
-              )) ...[
-                HistoryDayBadgeHeader(
-                  dayKey: group.dayKey,
-                  sampleCount: group.snapshots.length,
-                  isToday: group.dayKey == report.todayDayKey,
-                  dailySummary: <String, DailyTrafficSummary>{
-                    for (final d in report.dailySummaries) d.dayKey: d,
-                  }[group.dayKey],
-                  unitSystem: unitSystem,
-                  displayMode: displayMode,
-                ),
-                const SizedBox(height: 6),
-                for (var i = 0; i < group.snapshots.length; i++)
-                  SnapshotRowTile(
-                    position: ItemPosition.get(i, group.snapshots.length),
-                    snapshot: group.snapshots[i],
-                    delta:
-                        deltaByKey[snapshotDeltaLookupKey(group.snapshots[i])],
-                    isBaseline:
-                        snapshotDeltaLookupKey(group.snapshots[i]) ==
-                        baselineKey,
-                    timeConfig: timeConfig,
-                    unitSystem: unitSystem,
-                    displayMode: displayMode,
-                  ),
-                const SizedBox(height: 8),
-              ],
-              ItemPositionProvider(
-                position: ItemPosition.get(0, 1),
-                child: ListItem(
-                  leading: const GlyphIcon(AppGlyphs.clock),
-                  title: Text(appLocalizations.trafficStatsViewAllHistory),
-                  trailing: Text(
-                    appLocalizations.trafficStatsSamplesCount(snapshots.length),
-                    style: DashboardText.label(context),
-                  ),
-                  onTap: () {
-                    unawaited(
-                      pushNestedPage<void>(
-                        context,
-                        SnapshotHistoryView(
-                          subscriptionName: subscription.name,
-                          snapshots: snapshots,
-                          deltaBySnapshotKey: deltaByKey,
-                          baselineSnapshotKey: baselineKey,
-                          timeConfig: timeConfig,
-                          unitSystem: unitSystem,
-                          displayMode: displayMode,
-                          dailySummariesByKey: <String, DailyTrafficSummary>{
-                            for (final d in report.dailySummaries) d.dayKey: d,
-                          },
-                          todayDayKey: report.todayDayKey,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-        child: SyncStatusCard(
-          status: state.selectedSyncStatus,
-          timeConfig: timeConfig,
-          onOpenSettings: onOpenSettings,
-        ),
-      ),
-      Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.leading),
-        child: SyncLogsCard(
-          logs: state.syncLogsFor(subscription.id),
-          timeConfig: timeConfig,
-          subscriptionId: subscription.id,
-          subscriptionName: subscription.name,
         ),
       ),
     ];

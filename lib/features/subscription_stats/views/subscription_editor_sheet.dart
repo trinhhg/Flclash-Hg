@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/pages/scan.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
@@ -52,8 +53,7 @@ class _SubscriptionEditorSheetState
     final existing = widget.existing;
     final settings = ref.read(subscriptionStatsProvider).settings;
     final initUrl = existing?.url ?? (widget.initialUrl ?? '');
-    final uri = Uri.tryParse(initUrl.trim());
-    final suggestedName = existing?.name ?? (uri?.host ?? '');
+    final suggestedName = existing?.name ?? '';
 
     _nameController = TextEditingController(text: suggestedName);
     _urlController = TextEditingController(text: initUrl);
@@ -73,7 +73,7 @@ class _SubscriptionEditorSheetState
     _notesController = TextEditingController(text: existing?.notes ?? '');
 
     _enabled = existing?.enabled ?? true;
-    _notifyOnAutoSync = existing?.notifyOnAutoSync ?? false;
+    _notifyOnAutoSync = existing?.notifyOnAutoSync ?? true;
     _smartAlertsEnabled = existing?.smartAlertsEnabled ?? true;
     _telegramEnabled = existing?.telegramEnabled ?? true;
     _tzOffsetOverride = existing?.tzOffsetMinutesOverride;
@@ -143,9 +143,8 @@ class _SubscriptionEditorSheetState
     try {
       final controller = ref.read(subscriptionStatsProvider.notifier);
       final uaText = _uaController.text.trim();
-      final nameText = _nameController.text.trim().isNotEmpty
-          ? _nameController.text.trim()
-          : uri.host;
+      final rawNameText = _nameController.text.trim();
+      final editNameText = rawNameText.isNotEmpty ? rawNameText : uri.host;
       final providerText = _providerController.text.trim();
       final costText = _costController.text.trim().replaceAll(',', '.');
       final parsedCost = double.tryParse(costText);
@@ -155,7 +154,7 @@ class _SubscriptionEditorSheetState
       if (_isEditing) {
         await controller.updateSubscription(
           widget.existing!.copyWith(
-            name: nameText,
+            name: editNameText,
             url: rawUrl,
             userAgent: uaText.isEmpty ? null : uaText,
             clearUserAgent: uaText.isEmpty,
@@ -178,7 +177,7 @@ class _SubscriptionEditorSheetState
         );
       } else {
         await controller.addStandaloneSubscription(
-          name: nameText,
+          name: rawNameText,
           url: rawUrl,
           userAgent: uaText.isEmpty ? null : uaText,
           enabled: _enabled,
@@ -261,7 +260,9 @@ class _SubscriptionEditorSheetState
               title: appLocalizations.trafficStatsSubName,
               trailing: FormRowTextField(
                 controller: _nameController,
-                hintText: 'Kitty Network',
+                hintText: _isEditing
+                    ? 'Kitty Network'
+                    : appLocalizations.trafficStatsAutoNameHint,
                 autocorrect: false,
               ),
             ),
@@ -435,6 +436,153 @@ Future<bool> showCreateSubscriptionSheet(
     builder: (_) => SubscriptionEditorSheet(initialUrl: initialUrl),
   );
   return res == true;
+}
+
+Future<void> openQuickAddUrlsFlow(BuildContext context, WidgetRef ref) async {
+  final l10n = context.appLocalizations;
+  final subs = ref.read(subscriptionStatsProvider).subscriptions;
+  final res = await showNamedUrlsForm(
+    context,
+    title: l10n.trafficStatsQuickAddLink,
+    urlLabel: l10n.trafficStatsSubUrl,
+    batchTip: l10n.trafficStatsAddBatchHint,
+    urlValidator: (value) {
+      final raw = value?.trim() ?? '';
+      if (raw.isEmpty) {
+        return l10n.emptyTip(l10n.trafficStatsSubUrl);
+      }
+      final uri = Uri.tryParse(raw);
+      if (uri == null ||
+          !(uri.isScheme('http') || uri.isScheme('https')) ||
+          uri.host.isEmpty) {
+        return l10n.trafficStatsInvalidUrl;
+      }
+      return null;
+    },
+    existingUrls: {
+      for (final sub in subs) ...[
+        sub.url.trim(),
+        normalizeSubscriptionUrl(sub.url),
+      ],
+    },
+  );
+  if (res == null || res.isEmpty) {
+    return;
+  }
+  final controller = ref.read(subscriptionStatsProvider.notifier);
+  if (system.isAndroid) {
+    unawaited(controller.requestNotificationPermission());
+  }
+  if (res.length == 1) {
+    final item = res.single;
+    final norm = normalizeSubscriptionUrl(item.url);
+    final isDup = subs.any((s) => normalizeSubscriptionUrl(s.url) == norm);
+    if (isDup) {
+      dialogs.showBanner(
+        l10n.trafficStatsDuplicateUrlError,
+        level: BannerLevel.warning,
+      );
+      return;
+    }
+    final created = await controller.addStandaloneSubscription(
+      name: item.label,
+      url: item.url,
+      notifyOnAutoSync: true,
+    );
+    final after = ref.read(subscriptionStatsProvider);
+    final latestSnap = after.snapshotsBySubId[created.id]?.lastOrNull;
+    if (latestSnap != null && !latestSnap.isSuccess) {
+      dialogs.showBanner(
+        l10n.trafficStatsSyncFailedBanner(
+          latestSnap.errorMessage ?? latestSnap.status.storageValue,
+        ),
+        level: BannerLevel.error,
+      );
+    }
+    return;
+  }
+  final result = await controller.addSubscriptionsBatch([
+    for (final item in res) (name: item.label, url: item.url),
+  ]);
+  dialogs.showBanner(
+    l10n.trafficStatsBatchAddedResult(result.addedCount, result.skippedCount),
+    level: result.addedCount > 0 ? BannerLevel.success : BannerLevel.warning,
+  );
+}
+
+Future<void> openQrAddSubscriptionFlow(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  String? url;
+  if (system.isDesktop) {
+    url = await picker.pickerConfigQRCode();
+  } else {
+    url = await BaseNavigator.push<String>(context, const ScanPage());
+  }
+  if (url == null || url.trim().isEmpty || !context.mounted) {
+    return;
+  }
+  final l10n = context.appLocalizations;
+  final trimmed = url.trim();
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null ||
+      !(uri.isScheme('http') || uri.isScheme('https')) ||
+      uri.host.isEmpty) {
+    dialogs.showBanner(l10n.trafficStatsInvalidUrl, level: BannerLevel.error);
+    return;
+  }
+  final subs = ref.read(subscriptionStatsProvider).subscriptions;
+  final norm = normalizeSubscriptionUrl(trimmed);
+  if (subs.any((s) => normalizeSubscriptionUrl(s.url) == norm)) {
+    dialogs.showBanner(
+      l10n.trafficStatsDuplicateUrlError,
+      level: BannerLevel.warning,
+    );
+    return;
+  }
+  final controller = ref.read(subscriptionStatsProvider.notifier);
+  if (system.isAndroid) {
+    unawaited(controller.requestNotificationPermission());
+  }
+  await controller.addStandaloneSubscription(
+    name: '',
+    url: trimmed,
+    notifyOnAutoSync: true,
+  );
+}
+
+class AddSubscriptionMenu extends ConsumerWidget {
+  const AddSubscriptionMenu({super.key, required this.builder});
+
+  final Widget Function(PopupOpen open) builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.appLocalizations;
+    return PopupAnchor(
+      targetBuilder: builder,
+      popupBuilder: (_) => PopupMenu(
+        items: [
+          PopupMenuItem(
+            glyph: AppGlyphs.cloudDownload,
+            label: l10n.trafficStatsQuickAddLink,
+            onPressed: () => unawaited(openQuickAddUrlsFlow(context, ref)),
+          ),
+          PopupMenuItem(
+            glyph: AppGlyphs.qrCode,
+            label: l10n.trafficStatsScanQrUrl,
+            onPressed: () => unawaited(openQrAddSubscriptionFlow(context, ref)),
+          ),
+          PopupMenuItem(
+            glyph: AppGlyphs.edit,
+            label: l10n.trafficStatsDetailedAddLink,
+            onPressed: () => unawaited(showCreateSubscriptionSheet(context)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Future<void> showSubscriptionPickerSheet(

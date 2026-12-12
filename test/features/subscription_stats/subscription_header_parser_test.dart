@@ -150,5 +150,49 @@ void main() {
       expect(bareParam, contains('token=***'));
       expect(bareParam, contains('OwO=***'));
     });
+
+    test(
+      'extractSubscriptionNameFromHeaders resolves title, disposition, and fragment',
+      () {
+        expect(
+          SubscriptionHeaderParser.extractSubscriptionNameFromHeaders(
+            profileTitle: 'base64:UmluZ28gVm9s',
+            contentDisposition: 'attachment; filename="ignored.yaml"',
+          ),
+          'Ringo Vol',
+        );
+        expect(
+          SubscriptionHeaderParser.extractSubscriptionNameFromHeaders(
+            profileTitle: 'Kitty%20Network',
+          ),
+          'Kitty Network',
+        );
+        expect(
+          SubscriptionHeaderParser.extractSubscriptionNameFromHeaders(
+            contentDisposition:
+                "attachment; filename*=UTF-8''G%C3%B3i%20VIP.yaml",
+          ),
+          'Gói VIP',
+        );
+        expect(
+          SubscriptionHeaderParser.extractSubscriptionNameFromHeaders(
+            contentDisposition: 'attachment; filename="node_pool.yml"',
+          ),
+          'node_pool',
+        );
+        expect(
+          SubscriptionHeaderParser.extractSubscriptionNameFromHeaders(
+            fallbackUrl: 'https://sub.example.com/api?t=1#My%20Sub',
+          ),
+          'My Sub',
+        );
+        expect(
+          SubscriptionHeaderParser.extractSubscriptionNameFromHeaders(
+            fallbackUrl: 'https://sub.example.com/api?t=1',
+          ),
+          isNull,
+        );
+      },
+    );
   });
 }

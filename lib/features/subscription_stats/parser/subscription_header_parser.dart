@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import '../models/header_snapshot.dart';
 
 class SubscriptionHeaderParser {
@@ -9,6 +12,125 @@ class SubscriptionHeaderParser {
     'total',
     'expire',
   ];
+
+  static final RegExp _fileExtPattern = RegExp(
+    r'\.(ya?ml|txt|conf)$',
+    caseSensitive: false,
+  );
+
+  static String? extractSubscriptionNameFromHeaders({
+    String? contentDisposition,
+    String? profileTitle,
+    String? fallbackUrl,
+  }) {
+    final fromTitle = _parseProfileTitle(profileTitle);
+    if (fromTitle != null) {
+      return fromTitle;
+    }
+    final fromDisp = _parseContentDispositionFileName(contentDisposition);
+    if (fromDisp != null) {
+      return fromDisp;
+    }
+    return extractNameFromUrlFragment(fallbackUrl);
+  }
+
+  static String? extractNameFromUrlFragment(String? rawUrl) {
+    if (rawUrl == null || rawUrl.trim().isEmpty) {
+      return null;
+    }
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || !uri.hasFragment || uri.fragment.trim().isEmpty) {
+      return null;
+    }
+    final decoded = _safeDecodeComponent(uri.fragment.trim());
+    return decoded.trim().isEmpty ? null : decoded.trim();
+  }
+
+  static String? _parseProfileTitle(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.toLowerCase().startsWith('base64:')) {
+      final b64 = trimmed.substring(7).trim();
+      final decoded = _decodeBase64Utf8(b64);
+      if (decoded != null && decoded.trim().isNotEmpty) {
+        return decoded.trim();
+      }
+      return null;
+    }
+    final unescaped = _safeDecodeComponent(trimmed).trim();
+    return unescaped.isEmpty ? null : unescaped;
+  }
+
+  static String? _parseContentDispositionFileName(String? disposition) {
+    if (disposition == null || disposition.trim().isEmpty) {
+      return null;
+    }
+    String? rawName;
+    try {
+      final parsed = HeaderValue.parse(disposition);
+      final params = parsed.parameters;
+      final extKey = params.keys.firstWhere(
+        (k) => k.toLowerCase() == 'filename*',
+        orElse: () => '',
+      );
+      if (extKey.isNotEmpty) {
+        final value = params[extKey] ?? '';
+        final parts = value.split("''");
+        if (parts.length >= 2) {
+          rawName = _safeDecodeComponent(parts.sublist(1).join("''"));
+        } else {
+          rawName = _safeDecodeComponent(value);
+        }
+      }
+      if (rawName == null || rawName.trim().isEmpty) {
+        final plainKey = params.keys.firstWhere(
+          (k) => k.toLowerCase() == 'filename',
+          orElse: () => '',
+        );
+        if (plainKey.isNotEmpty) {
+          rawName = _safeDecodeComponent(params[plainKey] ?? '');
+        }
+      }
+    } catch (_) {
+      final starMatch = RegExp(
+        r"""filename\*\s*=\s*(?:[^']*''|\x22)?([^;\x22]+)""",
+        caseSensitive: false,
+      ).firstMatch(disposition);
+      if (starMatch != null) {
+        rawName = _safeDecodeComponent(starMatch.group(1) ?? '');
+      } else {
+        final plainMatch = RegExp(
+          r'filename\s*=\s*(?:"([^"]+)"|([^;\s]+))',
+          caseSensitive: false,
+        ).firstMatch(disposition);
+        rawName = _safeDecodeComponent(
+          plainMatch?.group(1) ?? plainMatch?.group(2) ?? '',
+        );
+      }
+    }
+    if (rawName == null) return null;
+    final cleaned = rawName.trim().replaceFirst(_fileExtPattern, '').trim();
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  static String? _decodeBase64Utf8(String input) {
+    if (input.isEmpty) return null;
+    try {
+      final normalized = base64.normalize(input);
+      return utf8.decode(base64.decode(normalized), allowMalformed: true);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _safeDecodeComponent(String input) {
+    try {
+      return Uri.decodeComponent(input);
+    } on ArgumentError {
+      return input;
+    }
+  }
 
   static final RegExp _urlPattern = RegExp(
     r'https?://[^\s\x22\x27<>]+',

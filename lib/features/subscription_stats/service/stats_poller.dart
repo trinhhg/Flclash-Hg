@@ -85,6 +85,7 @@ class SubscriptionStatsPoller {
     TrackedSubscription subscription, {
     SnapshotTriggerSource triggerSource = SnapshotTriggerSource.manual,
     bool force = false,
+    bool autoResolveName = false,
   }) {
     final existing = _inFlight[subscription.id];
     if (existing != null) {
@@ -95,6 +96,7 @@ class SubscriptionStatsPoller {
       subscription,
       triggerSource: triggerSource,
       force: force,
+      autoResolveName: autoResolveName,
     );
     _inFlight[subscription.id] = future;
     future.whenComplete(() => _inFlight.remove(subscription.id));
@@ -211,6 +213,7 @@ class SubscriptionStatsPoller {
     TrackedSubscription subscription, {
     required SnapshotTriggerSource triggerSource,
     required bool force,
+    bool autoResolveName = false,
   }) async {
     final nowMs = _nowUtcMsProvider();
     if (!force &&
@@ -239,6 +242,17 @@ class SubscriptionStatsPoller {
       timestampMs: nowMs,
     );
     final fetched = await _fetchHeader(subscription, settings);
+    var effectiveSub = subscription;
+    if (autoResolveName &&
+        fetched.resolvedName != null &&
+        fetched.resolvedName!.trim().isNotEmpty &&
+        fetched.resolvedName!.trim() != subscription.name) {
+      effectiveSub = subscription.copyWith(
+        name: fetched.resolvedName!.trim(),
+        updatedAtMs: fetched.recordedAtMs,
+      );
+      await database.upsertSubscription(effectiveSub);
+    }
     if (fetched.usedFallbackUa) {
       final ok =
           fetched.httpStatus != null &&
@@ -270,7 +284,7 @@ class SubscriptionStatsPoller {
       600000,
     );
     await _recordHeaderDiagnosticLogs(
-      subscription: subscription,
+      subscription: effectiveSub,
       snapshot: snapshot,
       previousValid: previousValid,
       source: triggerSource.storageValue,
@@ -521,6 +535,12 @@ class SubscriptionStatsPoller {
 
       final rawHeader = response.headers.value('subscription-userinfo');
       final parsed = SubscriptionHeaderParser.parse(rawHeader);
+      final resolvedName =
+          SubscriptionHeaderParser.extractSubscriptionNameFromHeaders(
+            contentDisposition: response.headers.value('content-disposition'),
+            profileTitle: response.headers.value('profile-title'),
+            fallbackUrl: rawUrl,
+          );
       return _FetchOutcome(
         requestedAtMs: requestedAtMs,
         recordedAtMs: recordedAtMs,
@@ -531,6 +551,7 @@ class SubscriptionStatsPoller {
         wafDetected: wafDetected,
         usedFallbackUa: false,
         effectiveUa: userAgent,
+        resolvedName: resolvedName,
       );
     } on TimeoutException catch (e) {
       return _FetchOutcome(
@@ -667,6 +688,7 @@ class _FetchOutcome {
     required this.wafDetected,
     required this.usedFallbackUa,
     required this.effectiveUa,
+    this.resolvedName,
   });
 
   final int requestedAtMs;
@@ -678,6 +700,7 @@ class _FetchOutcome {
   final bool wafDetected;
   final bool usedFallbackUa;
   final String effectiveUa;
+  final String? resolvedName;
 
   _FetchOutcome copyWith({bool? usedFallbackUa}) {
     return _FetchOutcome(
@@ -690,6 +713,7 @@ class _FetchOutcome {
       wafDetected: wafDetected,
       usedFallbackUa: usedFallbackUa ?? this.usedFallbackUa,
       effectiveUa: effectiveUa,
+      resolvedName: resolvedName,
     );
   }
 }

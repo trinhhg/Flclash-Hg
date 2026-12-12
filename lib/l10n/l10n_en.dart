@@ -4861,7 +4861,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trafficStatsSevenDayChart => 'Last 7 days';
 
   @override
-  String get trafficStatsShowMiniChart => 'Show 7-day mini bar chart';
+  String get trafficStatsShowMiniChart => 'Interval usage timeline chart';
 
   @override
   String get trafficStatsSourcesSection => 'Tracked sources';
@@ -5039,4 +5039,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String trafficStatsAutoBackupSaved(String name) {
     return 'Saved auto-backup: $name';
   }
+
+  @override
+  String get trafficStatsTelegramApiBaseUrl => 'Telegram API Proxy URL';
+
+  @override
+  String get trafficStatsTelegramApiBaseUrlHint =>
+      'Default: https://api.telegram.org (custom reverse proxy if blocked by ISP)';
+
+  @override
+  String get trafficStatsQuickAddLink => 'Quick add from link';
+
+  @override
+  String get trafficStatsDetailedAddLink => 'Add with full options';
+
+  @override
+  String get trafficStatsAutoNameHint => 'Leave empty to auto-detect name';
+
+  @override
+  String trafficStatsDeleteAutoBackupConfirm(String name) {
+    return 'Delete auto-backup file $name?';
+  }
+
+  @override
+  String get trafficStatsClearAllAutoBackups => 'Delete all auto-backups';
+
+  @override
+  String get trafficStatsClearAllAutoBackupsConfirm =>
+      'Delete all locally saved auto-backup JSON files?';
+
+  @override
+  String trafficStatsDeletedCount(int count) {
+    return 'Deleted $count backup(s).';
+  }
+
+  @override
+  String get trafficStatsSortByLabel => 'Sort by';
+
+  @override
+  String get trafficStatsSortUrgencyDesc => 'Quota >=80% or expiring first';
+
+  @override
+  String get trafficStatsSortRemainingDesc => 'Fewest estimated days left';
+
+  @override
+  String get trafficStatsSortTodayDesc => 'Highest usage today first';
+
+  @override
+  String get trafficStatsSortNameDesc => 'Alphabetical (A-Z)';
+
+  @override
+  String get trafficStatsIntervalChartTitle => 'Interval consumption timeline';
+
+  @override
+  String get trafficStatsIntervalToday => 'Today';
+
+  @override
+  String get trafficStatsIntervalRecent => 'Recent';
+
+  @override
+  String get trafficStatsIntervalEmpty =>
+      'Need at least 2 syncs to draw interval usage timeline.';
 }

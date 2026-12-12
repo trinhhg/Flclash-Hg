@@ -710,4 +710,49 @@ class StatsSyncEngineTest {
         assertEquals("1 tiếng", StatsNotifier.formatElapsedVi(60 * 60_000L))
         assertEquals("2 tiếng 17 phút", StatsNotifier.formatElapsedVi(137 * 60_000L))
     }
+
+    @Test
+    fun `StatsTelegramSender normalizes token, builds escaped payload and supports custom proxy URL`() {
+        assertEquals(
+            "123456:ABC-DEF",
+            StatsTelegramSender.normalizeBotToken("  bot123456:ABC-DEF  "),
+        )
+        assertEquals(
+            "https://proxy.example.com/bot123456:ABC-DEF/sendMessage",
+            StatsTelegramSender.buildEndpointUrl(
+                botToken = "bot123456:ABC-DEF",
+                apiBaseUrl = "https://proxy.example.com/",
+            ),
+        )
+        val payload = StatsTelegramSender.buildSendMessagePayload(
+            chatId = " 987654 ",
+            text = "Dòng 1 \"nháy\" \\\nDòng 2",
+        )
+        assertTrue(payload.contains("\"chat_id\":\"987654\""))
+        assertTrue(payload.contains("Dòng 1 \\\"nháy\\\" \\\\\\nDòng 2"))
+
+        var seenUrl = ""
+        val okRes = StatsTelegramSender.sendMessage(
+            botToken = "bot123456:SECRET_TOK",
+            chatId = "987654",
+            text = "Xin chào",
+            apiBaseUrl = "tg-proxy.example.org",
+            transport = { url, _ ->
+                seenUrl = url
+                TelegramSendResult(ok = true, statusCode = 200)
+            },
+        )
+        assertTrue(okRes.ok)
+        assertEquals("https://tg-proxy.example.org/bot123456:SECRET_TOK/sendMessage", seenUrl)
+
+        val errRes = StatsTelegramSender.sendMessage(
+            botToken = "123456:SECRET_TOK",
+            chatId = "987654",
+            text = "test",
+            transport = { _, _ -> throw RuntimeException("failed https://api.telegram.org/bot123456:SECRET_TOK/sendMessage") },
+        )
+        assertFalse(errRes.ok)
+        assertNotNull(errRes.error)
+        assertFalse(errRes.error!!.contains("SECRET_TOK"))
+    }
 }

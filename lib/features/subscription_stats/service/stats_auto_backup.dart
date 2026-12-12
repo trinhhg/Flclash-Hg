@@ -111,4 +111,32 @@ class StatsAutoBackupService {
   Future<String> readBackup(String path) async {
     return File(path).readAsString();
   }
+
+  Future<bool> deleteBackup(String path) async {
+    final dirPath = p.normalize(await _directoryPathProvider());
+    final normalized = p.normalize(path);
+    final name = p.basename(normalized);
+    if (p.dirname(normalized) != dirPath ||
+        !name.startsWith('flclash_hg_auto_') ||
+        !name.endsWith('.json')) {
+      return false;
+    }
+    final file = File(normalized);
+    if (!await file.exists()) {
+      return false;
+    }
+    await file.delete();
+    return true;
+  }
+
+  Future<int> deleteAllBackups() async {
+    final backups = await listBackups();
+    var deleted = 0;
+    for (final backup in backups) {
+      if (await deleteBackup(backup.path)) {
+        deleted++;
+      }
+    }
+    return deleted;
+  }
 }

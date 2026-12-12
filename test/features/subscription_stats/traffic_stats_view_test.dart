@@ -4,6 +4,7 @@ import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
 import 'package:fl_clash/features/subscription_stats/views/portfolio_overview_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/smart_alerts_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/sources_and_settings_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/sync_history_logs_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/telegram_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -36,6 +37,12 @@ class _FakeAutoBackupService extends StatsAutoBackupService {
 
   @override
   Future<int> pruneOldBackups({int keepCount = 7}) async => 0;
+
+  @override
+  Future<bool> deleteBackup(String path) async => false;
+
+  @override
+  Future<int> deleteAllBackups() async => 0;
 }
 
 void main() {
@@ -146,7 +153,7 @@ void main() {
         final l10n = lookupAppLocalizations(const Locale('vi'));
         expect(find.text(l10n.trafficStats), findsOneWidget);
         expect(find.text(l10n.trafficStatsEmptyTitle), findsOneWidget);
-        expect(find.text(l10n.trafficStatsCreateSubscription), findsOneWidget);
+        expect(find.text(l10n.trafficStatsQuickAddLink), findsOneWidget);
       },
     );
 
@@ -329,14 +336,29 @@ void main() {
         expect(find.text('2012 GB / 10 TB'), findsOneWidget);
         expect(find.textContaining('8228 GB'), findsOneWidget);
         expect(find.textContaining('Vĩnh viễn'), findsOneWidget);
-
         await tester.scrollUntilVisible(
-          find.text('Trạng thái đồng bộ'),
+          find.text('Biểu đồ tiêu thụ theo mốc'),
           250,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
+        expect(find.text('Biểu đồ tiêu thụ theo mốc'), findsOneWidget);
 
+        await tester.pumpWidget(
+          TestApp(
+            locale: const Locale('vi'),
+            overrides: [
+              statsDatabaseProvider.overrideWithValue(db),
+              statsAutoBackupProvider.overrideWithValue(
+                createTempBackupService(),
+              ),
+            ],
+            child: const SyncHistoryLogsView(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
         expect(find.text('Trạng thái đồng bộ'), findsOneWidget);
         expect(find.text('Worker gần nhất'), findsOneWidget);
         expect(find.text('HTTP thành công'), findsOneWidget);
@@ -350,8 +372,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Nhật ký đồng bộ'), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Mở rộng'));
-        await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.textContaining('HTTP 502 error in test'),
           150,
@@ -375,17 +395,15 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('HTTP 502 error in test'), findsNothing);
-        // History, day badge header, and other sub logs remain intact after clearing selected sub logs
         final remainingIds = (await db.getSyncLogs()).map((e) => e.id).toList();
         expect(remainingIds, contains('log-other-sub'));
         expect(remainingIds, isNot(contains('log-err-1')));
         await tester.scrollUntilVisible(
-          find.text('2012 GB / 10 TB'),
+          find.textContaining('Lịch sử cập nhật'),
           -250,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
-        expect(find.text('2012 GB / 10 TB'), findsOneWidget);
         expect(
           find.textContaining(
             const StatsTimeConfig(tzOffsetMinutes: 420).dayKeyFor(nowMs),
@@ -485,6 +503,7 @@ void main() {
         for (final view in <Widget>[
           const PortfolioOverviewView(),
           const TrafficStatsView(),
+          const SyncHistoryLogsView(),
           const SourcesAndSettingsView(),
           const SmartAlertsSettingsView(),
           const TelegramSettingsView(),

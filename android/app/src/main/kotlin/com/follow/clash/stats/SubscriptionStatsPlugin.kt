@@ -279,9 +279,26 @@ class SubscriptionStatsPlugin :
             "sendTestTelegram" -> {
                 val botToken = call.argument<String>("botToken").orEmpty()
                 val chatId = call.argument<String>("chatId").orEmpty()
+                val apiBaseUrl = call.argument<String>("apiBaseUrl").orEmpty()
                 GlobalState.launch(Dispatchers.IO) {
                     runCatching {
-                        val res = StatsTelegramSender.sendTestMessage(botToken, chatId)
+                        val res = StatsTelegramSender.sendTestMessage(
+                            botToken = botToken,
+                            chatId = chatId,
+                            apiBaseUrl = apiBaseUrl,
+                        )
+                        StatsWorkerStore(context).appendLog(
+                            SyncLogRecord(
+                                eventType = if (res.ok) "telegram_sent" else "telegram_failed",
+                                level = if (res.ok) "success" else "error",
+                                source = "manual",
+                                message = if (res.ok) {
+                                    "Gửi thử tin nhắn Telegram thành công"
+                                } else {
+                                    "Gửi thử Telegram thất bại: ${res.error ?: "không rõ lỗi"}"
+                                },
+                            ),
+                        )
                         mapOf(
                             "ok" to res.ok,
                             "statusCode" to res.statusCode,
