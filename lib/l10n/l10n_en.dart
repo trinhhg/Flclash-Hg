@@ -5191,4 +5191,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trafficStatsWeekdaySun => 'Sun';
+
+  @override
+  String get trafficStatsMonthlyResetDay => 'Monthly reset day';
+
+  @override
+  String get trafficStatsMonthlyResetAuto => 'Auto (from expiry date)';
+
+  @override
+  String trafficStatsMonthlyResetDayValue(int day) {
+    return 'Day $day';
+  }
+
+  @override
+  String trafficStatsResetInDays(String days) {
+    return 'Resets in ${days}d';
+  }
+
+  @override
+  String trafficStatsResetInDaysWithDate(String days, int resetDay) {
+    return 'Resets in ${days}d (day $resetDay)';
+  }
+
+  @override
+  String trafficStatsExpiryInDays(String days) {
+    return 'Expires in ${days}d';
+  }
+
+  @override
+  String trafficStatsBurnVsBudget(String pace, String budget) {
+    return 'Pace: $pace/d · Budget: $budget/d';
+  }
+
+  @override
+  String trafficStatsSlotMoveOut(String days) {
+    return 'Move slots out (runs out ~${days}d early)';
+  }
+
+  @override
+  String trafficStatsSlotCanAdd(String headroom) {
+    return 'Room to add slots (+$headroom/d spare)';
+  }
+
+  @override
+  String trafficStatsSlotBalanced(int pct) {
+    return 'Healthy pace (~$pct% of cycle)';
+  }
+
+  @override
+  String trafficStatsPermanentPace(String days, String pace) {
+    return 'Est. ${days}d left · avg $pace/d';
+  }
 }

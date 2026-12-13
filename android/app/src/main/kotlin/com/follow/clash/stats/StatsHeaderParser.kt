@@ -50,7 +50,11 @@ object StatsHeaderParser {
             val eqIndex = segment.indexOf('=')
             if (eqIndex < 0) {
                 val bareKey = segment.lowercase()
-                if (bareKey in expectedFields) {
+                if (bareKey == "expire") {
+                    seenKeys.add(bareKey)
+                    invalidSet.remove(bareKey)
+                    values[bareKey] = null
+                } else if (bareKey in expectedFields) {
                     seenKeys.add(bareKey)
                     invalidSet.add(bareKey)
                     values[bareKey] = null
@@ -154,7 +158,16 @@ object StatsHeaderParser {
     private fun isEmptyPermanentExpire(rawValue: String): Boolean {
         if (rawValue.isEmpty()) return true
         val lower = rawValue.lowercase()
-        return lower == "null" || lower == "none" || lower == "never" || lower == "-"
+        return lower == "null" ||
+            lower == "none" ||
+            lower == "never" ||
+            lower == "-" ||
+            lower == "undefined" ||
+            lower == "unlimited" ||
+            lower == "permanent" ||
+            lower == "false" ||
+            lower == "-1" ||
+            lower == "∞"
     }
 
     private fun parseNonNegativeLong(rawValue: String): Long? {

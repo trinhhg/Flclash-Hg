@@ -811,6 +811,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     double? costAmount,
     String? costCurrency,
     int? billingCycleMonths,
+    int? monthlyResetDay,
     String? notes,
     bool telegramEnabled = true,
     bool smartAlertsEnabled = true,
@@ -851,6 +852,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             costCurrency: costCurrency ?? existing.costCurrency,
             billingCycleMonths:
                 billingCycleMonths ?? existing.billingCycleMonths,
+            monthlyResetDay: monthlyResetDay ?? existing.monthlyResetDay,
             notes: notes ?? existing.notes,
             telegramEnabled: telegramEnabled,
             smartAlertsEnabled: smartAlertsEnabled,
@@ -890,6 +892,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
                 ? null
                 : costCurrency?.trim(),
             billingCycleMonths: billingCycleMonths,
+            monthlyResetDay: monthlyResetDay,
             notes: notes?.trim().isEmpty == true ? null : notes?.trim(),
             telegramEnabled: telegramEnabled,
             smartAlertsEnabled: smartAlertsEnabled,

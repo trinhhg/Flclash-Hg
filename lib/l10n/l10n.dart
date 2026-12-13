@@ -9141,6 +9141,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sun'**
   String get trafficStatsWeekdaySun;
+
+  /// No description provided for @trafficStatsMonthlyResetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly reset day'**
+  String get trafficStatsMonthlyResetDay;
+
+  /// No description provided for @trafficStatsMonthlyResetAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (from expiry date)'**
+  String get trafficStatsMonthlyResetAuto;
+
+  /// No description provided for @trafficStatsMonthlyResetDayValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String trafficStatsMonthlyResetDayValue(int day);
+
+  /// No description provided for @trafficStatsResetInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {days}d'**
+  String trafficStatsResetInDays(String days);
+
+  /// No description provided for @trafficStatsResetInDaysWithDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {days}d (day {resetDay})'**
+  String trafficStatsResetInDaysWithDate(String days, int resetDay);
+
+  /// No description provided for @trafficStatsExpiryInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {days}d'**
+  String trafficStatsExpiryInDays(String days);
+
+  /// No description provided for @trafficStatsBurnVsBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Pace: {pace}/d · Budget: {budget}/d'**
+  String trafficStatsBurnVsBudget(String pace, String budget);
+
+  /// No description provided for @trafficStatsSlotMoveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Move slots out (runs out ~{days}d early)'**
+  String trafficStatsSlotMoveOut(String days);
+
+  /// No description provided for @trafficStatsSlotCanAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Room to add slots (+{headroom}/d spare)'**
+  String trafficStatsSlotCanAdd(String headroom);
+
+  /// No description provided for @trafficStatsSlotBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy pace (~{pct}% of cycle)'**
+  String trafficStatsSlotBalanced(int pct);
+
+  /// No description provided for @trafficStatsPermanentPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. {days}d left · avg {pace}/d'**
+  String trafficStatsPermanentPace(String days, String pace);
 }
 
 class _AppLocalizationsDelegate

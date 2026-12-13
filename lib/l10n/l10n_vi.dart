@@ -5201,4 +5201,55 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trafficStatsWeekdaySun => 'CN';
+
+  @override
+  String get trafficStatsMonthlyResetDay => 'Ngày reset hàng tháng';
+
+  @override
+  String get trafficStatsMonthlyResetAuto => 'Tự động (theo ngày hết hạn)';
+
+  @override
+  String trafficStatsMonthlyResetDayValue(int day) {
+    return 'Ngày $day';
+  }
+
+  @override
+  String trafficStatsResetInDays(String days) {
+    return 'Reset sau $days ngày';
+  }
+
+  @override
+  String trafficStatsResetInDaysWithDate(String days, int resetDay) {
+    return 'Reset sau $days ngày (ngày $resetDay)';
+  }
+
+  @override
+  String trafficStatsExpiryInDays(String days) {
+    return 'HSD còn $days ngày';
+  }
+
+  @override
+  String trafficStatsBurnVsBudget(String pace, String budget) {
+    return 'Nhịp: $pace/ngày · Định mức: $budget/ngày';
+  }
+
+  @override
+  String trafficStatsSlotMoveOut(String days) {
+    return 'Nên chuyển bớt slot (hết sớm ~$days ngày)';
+  }
+
+  @override
+  String trafficStatsSlotCanAdd(String headroom) {
+    return 'Có thể thêm slot (dư +$headroom/ngày)';
+  }
+
+  @override
+  String trafficStatsSlotBalanced(int pct) {
+    return 'Nhịp ổn định (~$pct% chu kỳ)';
+  }
+
+  @override
+  String trafficStatsPermanentPace(String days, String pace) {
+    return 'Ước tính còn ~$days ngày · TB $pace/ngày';
+  }
 }

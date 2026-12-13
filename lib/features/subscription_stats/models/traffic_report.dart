@@ -141,6 +141,8 @@ class SubscriptionHealthStatus {
       latestSnapshot != null && !latestSnapshot!.isSuccess;
 }
 
+enum ForecastPaceStatus { permanent, overPace, underPace, balanced }
+
 class ForecastEstimate {
   const ForecastEstimate({
     required this.remainingBytes,
@@ -149,6 +151,13 @@ class ForecastEstimate {
     required this.runsOutBeforeExpiry,
     required this.windowDays,
     this.isMonthlyResetCycle = false,
+    this.daysUntilExpiry,
+    this.daysUntilCycleReset,
+    this.cycleResetDayOfMonth,
+    this.safeDailyBudgetBytes,
+    this.headroomBytesPerDay,
+    this.projectedCycleRatio,
+    this.paceStatus = ForecastPaceStatus.permanent,
   });
 
   final int remainingBytes;
@@ -157,6 +166,13 @@ class ForecastEstimate {
   final bool runsOutBeforeExpiry;
   final int windowDays;
   final bool isMonthlyResetCycle;
+  final double? daysUntilExpiry;
+  final double? daysUntilCycleReset;
+  final int? cycleResetDayOfMonth;
+  final double? safeDailyBudgetBytes;
+  final double? headroomBytesPerDay;
+  final double? projectedCycleRatio;
+  final ForecastPaceStatus paceStatus;
 }
 
 class CostEstimate {

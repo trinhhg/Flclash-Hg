@@ -806,4 +806,62 @@ class StatsSyncEngineTest {
         assertEquals("manual_sync_reset", plan.reason)
         assertTrue(plan.initialDelayMinutes >= 59L)
     }
+
+    @Test
+    fun `StatsTelegramSender formats rich HTML sync, daily summary and alert messages safely`() {
+        assertEquals("A &amp; B &lt;1TB&gt;", StatsTelegramSender.escapeHtml("A & B <1TB>"))
+        assertEquals("█████░░░░░", StatsTelegramSender.buildProgressBar(0.5, 10))
+
+        val htmlPayload = StatsTelegramSender.buildSendMessagePayload(
+            chatId = "12345",
+            text = "<b>Hi</b>",
+            parseMode = "HTML",
+        )
+        assertTrue(htmlPayload.contains("\"parse_mode\":\"HTML\""))
+
+        val gib = 1024L * 1024L * 1024L
+        val currMs = 1_765_555_200_000L
+        val syncMsg = StatsTelegramSender.formatAutoSyncMessage(
+            subscriptionName = "Gói <VIP> & 1TB",
+            deltaBytes = 2L * gib,
+            upDeltaBytes = 512L * 1024L * 1024L,
+            downDeltaBytes = 1536L * 1024L * 1024L,
+            prevMs = currMs - 3_600_000L,
+            currMs = currMs,
+            todayTotalBytes = 5L * gib,
+            usedTotalBytes = 250L * gib,
+            quotaTotalBytes = 1000L * gib,
+            expireEpochSec = null,
+            resetDetected = false,
+            tzOffsetMinutes = 480,
+        )
+        assertTrue(syncMsg.contains("<b>Gói &lt;VIP&gt; &amp; 1TB</b>"))
+        assertTrue(syncMsg.contains("Vĩnh viễn"))
+        assertTrue(syncMsg.contains("25.0%"))
+
+        val summaryMsg = StatsTelegramSender.formatDailySummaryMessage(
+            dayKey = "2026-12-13",
+            sources = listOf(
+                TelegramDailySourceLine("Alpha", 3L * gib, 100L * gib, 1000L * gib, null),
+                TelegramDailySourceLine("Beta", 7L * gib, 500L * gib, 1000L * gib, null),
+            ),
+            tzOffsetMinutes = 480,
+        )
+        assertTrue(summaryMsg.contains("2026-12-13"))
+        assertTrue(summaryMsg.indexOf("Beta") < summaryMsg.indexOf("Alpha"))
+
+        val alertMsg = StatsTelegramSender.formatSmartAlertMessage(
+            subscriptionName = "Alpha",
+            alert = SmartAlertEvent(
+                kind = SmartAlertKind.QUOTA_THRESHOLD,
+                title = "Alpha · Đã dùng 91.0%",
+                body = "Đã vượt ngưỡng 90%",
+                isCritical = true,
+            ),
+            currMs = currMs,
+            tzOffsetMinutes = 480,
+        )
+        assertTrue(alertMsg.contains("91.0%"))
+        assertTrue(alertMsg.contains("<b>Alpha · Đã dùng 91.0%</b>"))
+    }
 }

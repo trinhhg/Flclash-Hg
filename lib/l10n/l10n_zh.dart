@@ -4913,4 +4913,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trafficStatsWeekdaySun => '周日';
+
+  @override
+  String get trafficStatsMonthlyResetDay => '每月重置日';
+
+  @override
+  String get trafficStatsMonthlyResetAuto => '自动（按到期日）';
+
+  @override
+  String trafficStatsMonthlyResetDayValue(int day) {
+    return '每月 $day 日';
+  }
+
+  @override
+  String trafficStatsResetInDays(String days) {
+    return '$days 天后重置';
+  }
+
+  @override
+  String trafficStatsResetInDaysWithDate(String days, int resetDay) {
+    return '$days 天后重置（$resetDay 日）';
+  }
+
+  @override
+  String trafficStatsExpiryInDays(String days) {
+    return '有效期剩 $days 天';
+  }
+
+  @override
+  String trafficStatsBurnVsBudget(String pace, String budget) {
+    return '日均: $pace/天 · 预算: $budget/天';
+  }
+
+  @override
+  String trafficStatsSlotMoveOut(String days) {
+    return '建议移出名额（提前约 $days 天用尽）';
+  }
+
+  @override
+  String trafficStatsSlotCanAdd(String headroom) {
+    return '可增加名额（每日富余 +$headroom）';
+  }
+
+  @override
+  String trafficStatsSlotBalanced(int pct) {
+    return '消耗均衡（预计占周期 $pct%）';
+  }
+
+  @override
+  String trafficStatsPermanentPace(String days, String pace) {
+    return '预计可用约 $days 天 · 日均 $pace/天';
+  }
 }

@@ -54,6 +54,10 @@ class StatsHeaderParserTest {
             "upload=1024; download=2048; total=10995116277760; expire=",
             "upload=1024; download=2048; total=10995116277760; expire=null",
             "upload=1024; download=2048; total=10995116277760; expire=never",
+            "upload=1024; download=2048; total=10995116277760; expire=undefined",
+            "upload=1024; download=2048; total=10995116277760; expire=unlimited",
+            "upload=1024; download=2048; total=10995116277760; expire=-1",
+            "upload=1024; download=2048; total=10995116277760; expire",
         )) {
             val parsed = StatsHeaderParser.parse(raw)
             assertEquals("ok", parsed.status)

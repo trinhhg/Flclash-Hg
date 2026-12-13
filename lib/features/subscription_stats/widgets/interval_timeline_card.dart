@@ -32,8 +32,10 @@ class IntervalUsageTimelineCard extends StatefulWidget {
 }
 
 class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
-  static const double _slotWidth = 68.0;
-  static const double _padX = 16.0;
+  static const double _padX = 28.0;
+  static const double _minGap = 48.0;
+  static const double _maxGap = 108.0;
+  static const double _hourWidth = 68.0;
   static const int _recentRowsLimit = 8;
 
   late final ScrollController _chartScrollController;
@@ -90,6 +92,22 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
     );
   }
 
+  List<double> _computeXPositions(List<SnapshotDelta> chronological) {
+    if (chronological.isEmpty) {
+      return const <double>[];
+    }
+    final positions = <double>[_padX];
+    for (var i = 1; i < chronological.length; i++) {
+      final dtMs =
+          chronological[i].currentSnapshot.recordedAtMs -
+          chronological[i - 1].currentSnapshot.recordedAtMs;
+      final dtHours = math.max(0.0, dtMs / StatsTimeConfig.msPerHour);
+      final gap = (dtHours * _hourWidth).clamp(_minGap, _maxGap);
+      positions.add(positions.last + gap);
+    }
+    return positions;
+  }
+
   String _formatClock(int utcMs) {
     final tc = widget.report.timeConfig;
     final dt = DateTime.fromMillisecondsSinceEpoch(
@@ -109,6 +127,7 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
   void _selectIndex(
     int idx,
     List<SnapshotDelta> chronological,
+    List<double> xPositions,
     double viewportWidth,
   ) {
     if (idx < 0 || idx >= chronological.length) {
@@ -117,15 +136,11 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
     setState(() {
       _selectedTimestampMs = chronological[idx].currentSnapshot.recordedAtMs;
     });
-    if (!_chartScrollController.hasClients) {
+    if (!_chartScrollController.hasClients || idx >= xPositions.length) {
       return;
     }
-    final canvasWidth = math.max(
-      viewportWidth,
-      chronological.length * _slotWidth + _padX * 2,
-    );
-    final centerFromLeft = _padX + idx * _slotWidth + _slotWidth / 2;
-    final targetFromRight = (canvasWidth - centerFromLeft) - viewportWidth / 2;
+    final canvasWidth = math.max(viewportWidth, xPositions.last + _padX);
+    final targetFromRight = (canvasWidth - xPositions[idx]) - viewportWidth / 2;
     final clamped = targetFromRight.clamp(
       0.0,
       _chartScrollController.position.maxScrollExtent,
@@ -187,10 +202,6 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
         ? selectedBytes / (selected.durationMs / StatsTimeConfig.msPerHour)
         : 0.0;
 
-    final startClocks = <String>[
-      for (final d in chronological)
-        _formatClock(d.previousSnapshot.recordedAtMs),
-    ];
     final endClocks = <String>[
       for (final d in chronological)
         _formatClock(d.currentSnapshot.recordedAtMs),
@@ -210,6 +221,7 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
       displayMode: widget.displayMode,
       decimals: 1,
     );
+    final xPositions = _computeXPositions(chronological);
 
     return DashboardCard(
       semanticLabel: l10n.trafficStatsIntervalChartTitle,
@@ -256,7 +268,7 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                         );
                         final canvasWidth = math.max(
                           viewportWidth,
-                          chronological.length * _slotWidth + _padX * 2,
+                          xPositions.last + _padX,
                         );
                         final canSwipe = canvasWidth > viewportWidth + 1.0;
 
@@ -296,53 +308,54 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTapUp: (details) {
-                                    final idx =
-                                        ((details.localPosition.dx - _padX) /
-                                                _slotWidth)
-                                            .floor()
-                                            .clamp(0, chronological.length - 1);
+                                    var nearestIdx = 0;
+                                    var minDist = double.infinity;
+                                    for (
+                                      var i = 0;
+                                      i < xPositions.length;
+                                      i++
+                                    ) {
+                                      final dist =
+                                          (details.localPosition.dx -
+                                                  xPositions[i])
+                                              .abs();
+                                      if (dist < minDist) {
+                                        minDist = dist;
+                                        nearestIdx = i;
+                                      }
+                                    }
                                     _selectIndex(
-                                      idx,
+                                      nearestIdx,
                                       chronological,
+                                      xPositions,
                                       viewportWidth,
                                     );
                                   },
                                   child: SizedBox(
                                     width: canvasWidth,
-                                    height: 132,
+                                    height: 136,
                                     child: CustomPaint(
-                                      painter: _CleanIntervalBarPainter(
-                                        downloadValues: [
-                                          for (final d in chronological)
-                                            (d.downloadDeltaBytes ?? 0)
-                                                .toDouble(),
-                                        ],
-                                        uploadValues: [
-                                          for (final d in chronological)
-                                            (d.uploadDeltaBytes ?? 0)
-                                                .toDouble(),
-                                        ],
-                                        totalValues: [
+                                      painter: _PencilLineTimelinePainter(
+                                        values: [
                                           for (final d in chronological)
                                             (d.totalDeltaBytes ?? 0).toDouble(),
                                         ],
+                                        xPositions: xPositions,
                                         valueLabels: valueLabels,
-                                        startClocks: startClocks,
                                         endClocks: endClocks,
                                         resetFlags: [
                                           for (final d in chronological)
                                             d.hasAnyReset,
                                         ],
                                         selectedIndex: selectedIndex,
-                                        slotWidth: _slotWidth,
                                         padX: _padX,
-                                        downloadColor: scheme.primary,
-                                        uploadColor: colors.series2,
+                                        lineColor: scheme.primary,
                                         warnColor: colors.warn,
                                         labelColor: scheme.onSurfaceVariant,
                                         selectedLabelColor: scheme.onSurface,
                                         baselineColor: scheme.onSurface
-                                            .withValues(alpha: 0.1),
+                                            .withValues(alpha: 0.18),
+                                        dotHoleColor: colors.tone,
                                       ),
                                     ),
                                   ),
@@ -459,6 +472,7 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                                 _selectIndex(
                                   idx,
                                   chronological,
+                                  xPositions,
                                   math.max(120.0, constraints.maxWidth - 24.0),
                                 );
                               },
@@ -478,159 +492,145 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
   }
 }
 
-class _CleanIntervalBarPainter extends CustomPainter {
-  const _CleanIntervalBarPainter({
-    required this.downloadValues,
-    required this.uploadValues,
-    required this.totalValues,
+class _PencilLineTimelinePainter extends CustomPainter {
+  const _PencilLineTimelinePainter({
+    required this.values,
+    required this.xPositions,
     required this.valueLabels,
-    required this.startClocks,
     required this.endClocks,
     required this.resetFlags,
     required this.selectedIndex,
-    required this.slotWidth,
     required this.padX,
-    required this.downloadColor,
-    required this.uploadColor,
+    required this.lineColor,
     required this.warnColor,
     required this.labelColor,
     required this.selectedLabelColor,
     required this.baselineColor,
+    required this.dotHoleColor,
   });
 
-  static const double _barWidth = 18.0;
-
-  final List<double> downloadValues;
-  final List<double> uploadValues;
-  final List<double> totalValues;
+  final List<double> values;
+  final List<double> xPositions;
   final List<String> valueLabels;
-  final List<String> startClocks;
   final List<String> endClocks;
   final List<bool> resetFlags;
   final int selectedIndex;
-  final double slotWidth;
   final double padX;
-  final Color downloadColor;
-  final Color uploadColor;
+  final Color lineColor;
   final Color warnColor;
   final Color labelColor;
   final Color selectedLabelColor;
   final Color baselineColor;
-
-  Path _capsulePath(Rect rect) {
-    final r = math.min(
-      math.min(rect.width, rect.height) / 2,
-      rect.width * 0.45,
-    );
-    return Path()
-      ..moveTo(rect.left + r, rect.top)
-      ..lineTo(rect.right - r, rect.top)
-      ..arcToPoint(Offset(rect.right, rect.top + r), radius: Radius.circular(r))
-      ..lineTo(rect.right, rect.bottom - r)
-      ..arcToPoint(
-        Offset(rect.right - r, rect.bottom),
-        radius: Radius.circular(r),
-      )
-      ..lineTo(rect.left + r, rect.bottom)
-      ..arcToPoint(
-        Offset(rect.left, rect.bottom - r),
-        radius: Radius.circular(r),
-      )
-      ..lineTo(rect.left, rect.top + r)
-      ..arcToPoint(Offset(rect.left + r, rect.top), radius: Radius.circular(r))
-      ..close();
-  }
+  final Color dotHoleColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (totalValues.isEmpty) {
+    if (values.isEmpty || xPositions.length != values.length) {
       return;
     }
-    const topPad = 20.0;
-    const bottomAxisHeight = 22.0;
+    const topPad = 24.0;
+    const bottomAxisHeight = 24.0;
     final plotBottom = math.max(topPad + 16.0, size.height - bottomAxisHeight);
     final plotHeight = plotBottom - topPad;
-    final totalW = totalValues.length * slotWidth;
 
-    final basePaint = Paint()
+    final axisPaint = Paint()
       ..color = baselineColor
-      ..strokeWidth = 1;
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+
+    final axisStartX = math.max(4.0, xPositions.first - 14.0);
+    final axisEndX = math.max(size.width - 6.0, xPositions.last + 14.0);
     canvas.drawLine(
-      Offset(padX, plotBottom),
-      Offset(padX + totalW, plotBottom),
-      basePaint,
+      Offset(axisStartX, plotBottom),
+      Offset(axisEndX, plotBottom),
+      axisPaint,
     );
 
     var maxVal = 0.0;
-    for (final v in totalValues) {
+    for (final v in values) {
       if (v > maxVal) maxVal = v;
     }
 
-    for (var i = 0; i < totalValues.length; i++) {
-      final xStart = padX + i * slotWidth;
-      final centerX = xStart + slotWidth / 2;
-      final isSelected = i == selectedIndex;
-      final isReset = i < resetFlags.length && resetFlags[i];
-      final accent = isReset ? warnColor : downloadColor;
+    final points = <Offset>[];
+    for (var i = 0; i < values.length; i++) {
+      final norm = maxVal > 0 ? (values[i] / maxVal).clamp(0.0, 1.0) : 0.0;
+      final y = plotBottom - plotHeight * norm;
+      points.add(Offset(xPositions[i], y));
+    }
 
-      if (isSelected) {
-        canvas.drawRect(
-          Rect.fromLTRB(
-            xStart + 3.0,
-            topPad,
-            xStart + slotWidth - 3.0,
-            plotBottom,
-          ),
-          Paint()..color = accent.withValues(alpha: 0.08),
-        );
+    if (points.length >= 2) {
+      final areaPath = Path()..moveTo(points.first.dx, plotBottom);
+      for (final p in points) {
+        areaPath.lineTo(p.dx, p.dy);
       }
-
-      final totalVal = totalValues[i];
-      final barHeight = totalVal > 0 && maxVal > 0
-          ? math.max(3.5, (totalVal / maxVal).clamp(0.0, 1.0) * plotHeight)
-          : 2.5;
-      final barTop = plotBottom - barHeight;
-      final barLeft = centerX - _barWidth / 2;
-      final barRect = Rect.fromLTRB(
-        barLeft,
-        barTop,
-        barLeft + _barWidth,
+      areaPath
+        ..lineTo(points.last.dx, plotBottom)
+        ..close();
+      final fillRect = Rect.fromLTRB(
+        points.first.dx,
+        topPad,
+        points.last.dx,
         plotBottom,
       );
+      canvas.drawPath(
+        areaPath,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              lineColor.withValues(alpha: 0.10),
+              lineColor.withValues(alpha: 0.0),
+            ],
+          ).createShader(fillRect),
+      );
 
-      if (totalVal <= 0) {
-        canvas.drawPath(
-          _capsulePath(barRect),
-          Paint()..color = baselineColor.withValues(alpha: 0.45),
-        );
-      } else {
-        final downVal = math.max(0.0, downloadValues[i]);
-        final upVal = math.max(0.0, uploadValues[i]);
-        final sum = downVal + upVal;
-        final downShare = sum > 0 ? (downVal / sum).clamp(0.0, 1.0) : 1.0;
-        final downHeight = barHeight * downShare;
+      final linePath = Path()..moveTo(points.first.dx, points.first.dy);
+      for (var i = 1; i < points.length; i++) {
+        linePath.lineTo(points[i].dx, points[i].dy);
+      }
+      canvas.drawPath(
+        linePath,
+        Paint()
+          ..color = lineColor
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..style = PaintingStyle.stroke,
+      );
+    }
 
-        canvas.save();
-        canvas.clipPath(_capsulePath(barRect));
-        canvas.drawRect(
-          barRect,
-          Paint()
-            ..color = isReset
-                ? warnColor.withValues(alpha: 0.45)
-                : uploadColor.withValues(alpha: isSelected ? 1.0 : 0.72),
-        );
-        if (downHeight > 0) {
-          canvas.drawRect(
-            Rect.fromLTRB(
-              barRect.left,
-              plotBottom - downHeight,
-              barRect.right,
-              plotBottom,
-            ),
-            Paint()..color = accent.withValues(alpha: isSelected ? 1.0 : 0.78),
+    for (var i = 0; i < points.length; i++) {
+      final pt = points[i];
+      final isSelected = i == selectedIndex;
+      final isReset = i < resetFlags.length && resetFlags[i];
+      final accent = isReset ? warnColor : lineColor;
+
+      canvas.drawLine(
+        Offset(pt.dx, plotBottom - 3.5),
+        Offset(pt.dx, plotBottom + 3.5),
+        axisPaint,
+      );
+
+      if (isSelected) {
+        if (plotBottom > pt.dy) {
+          canvas.drawLine(
+            Offset(pt.dx, pt.dy),
+            Offset(pt.dx, plotBottom),
+            Paint()
+              ..color = accent.withValues(alpha: 0.25)
+              ..strokeWidth = 1.0,
           );
         }
-        canvas.restore();
+        canvas.drawCircle(
+          pt,
+          8.5,
+          Paint()..color = accent.withValues(alpha: 0.18),
+        );
+        canvas.drawCircle(pt, 4.2, Paint()..color = accent);
+        canvas.drawCircle(pt, 1.6, Paint()..color = dotHoleColor);
+      } else {
+        canvas.drawCircle(pt, 3.4, Paint()..color = accent);
       }
 
       _paintText(
@@ -639,43 +639,20 @@ class _CleanIntervalBarPainter extends CustomPainter {
         color: isSelected ? accent : labelColor,
         fontSize: isSelected ? 10.0 : 9.0,
         bold: isSelected,
-        anchor: Offset(centerX, math.max(1.0, barTop - 14.0)),
-        maxWidth: slotWidth - 4.0,
+        anchor: Offset(pt.dx, math.max(1.0, pt.dy - 16.0)),
+        maxWidth: 58.0,
       );
 
-      canvas.drawLine(
-        Offset(xStart, plotBottom),
-        Offset(xStart, plotBottom + 4.0),
-        basePaint,
-      );
       _paintText(
         canvas,
-        text: startClocks[i],
+        text: endClocks[i],
         color: isSelected ? selectedLabelColor : labelColor,
         fontSize: 9.5,
         bold: isSelected,
-        anchor: Offset(xStart, plotBottom + 6.0),
-        maxWidth: slotWidth * 0.74,
+        anchor: Offset(pt.dx, plotBottom + 6.0),
+        maxWidth: 46.0,
       );
     }
-
-    final finalX = padX + totalValues.length * slotWidth;
-    canvas.drawLine(
-      Offset(finalX, plotBottom),
-      Offset(finalX, plotBottom + 4.0),
-      basePaint,
-    );
-    _paintText(
-      canvas,
-      text: endClocks.last,
-      color: selectedIndex == totalValues.length - 1
-          ? selectedLabelColor
-          : labelColor,
-      fontSize: 9.5,
-      bold: selectedIndex == totalValues.length - 1,
-      anchor: Offset(finalX, plotBottom + 6.0),
-      maxWidth: slotWidth * 0.74,
-    );
   }
 
   void _paintText(
@@ -704,10 +681,11 @@ class _CleanIntervalBarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CleanIntervalBarPainter oldDelegate) =>
+  bool shouldRepaint(_PencilLineTimelinePainter oldDelegate) =>
       oldDelegate.selectedIndex != selectedIndex ||
-      oldDelegate.downloadColor != downloadColor ||
-      !listEquals(oldDelegate.totalValues, totalValues) ||
+      oldDelegate.lineColor != lineColor ||
+      !listEquals(oldDelegate.xPositions, xPositions) ||
+      !listEquals(oldDelegate.values, values) ||
       !listEquals(oldDelegate.valueLabels, valueLabels);
 }
 

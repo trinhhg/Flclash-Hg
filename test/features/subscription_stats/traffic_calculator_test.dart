@@ -623,6 +623,132 @@ void main() {
         );
         expect(quickText, contains('Alpha 1TB'));
         expect(quickText, contains('Beta 2TB'));
+        expect(quickText, contains('📊 Flclash Hg'));
+      },
+    );
+
+    test(
+      'ignores legacy partialHeader flag when both upload and download counters exist',
+      () {
+        const utc8 = StatsTimeConfig(tzOffsetMinutes: 480);
+        final t0 = DateTime.utc(2026, 12, 13, 1, 0).millisecondsSinceEpoch;
+        final report = calculator.buildReport(
+          subscriptionId: 'sub-legacy',
+          timeConfig: utc8,
+          nowUtcMs: t0,
+          snapshots: <HeaderSnapshot>[
+            makeSnapshot(
+              id: 1,
+              utcMs: t0,
+              status: SnapshotStatus.partialHeader,
+              upload: 500,
+              download: 1500,
+              expire: null,
+            ),
+          ],
+        );
+        expect(report.todaySummary!.hasPartialData, isFalse);
+      },
+    );
+
+    test(
+      'computes reseller cycle reset countdown, safe daily budget, headroom, and permanent pace',
+      () {
+        const utc8 = StatsTimeConfig(tzOffsetMinutes: 480);
+        // 2026-12-10 10:00 UTC+8 == 2026-12-10 02:00 UTC
+        final nowMs = DateTime.utc(2026, 12, 10, 2, 0).millisecondsSinceEpoch;
+        final t0 = nowMs - StatsTimeConfig.msPerDay;
+        final expireOn20thNextYear =
+            DateTime.utc(2027, 12, 20, 0, 0).millisecondsSinceEpoch ~/ 1000;
+
+        HeaderSnapshot makeSnap(int utcMs, int downBytes, int? expireSec) {
+          return HeaderSnapshot(
+            subscriptionId: 'sub-cycle',
+            requestedAtMs: utcMs - 100,
+            recordedAtMs: utcMs,
+            statDayKey: utc8.dayKeyFor(utcMs),
+            statHourSlot: utc8.hourSlotFor(utcMs),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 0,
+            downloadBytes: downBytes,
+            totalBytes: 1000 * gib,
+            expireEpochSec: expireSec,
+          );
+        }
+
+        // Case 1: Under-pace monthly reset (used 100 GB, avg 25 GB/d, reset on day 20 -> ~9.58d left)
+        // Remaining = 900 GB, budget ~93.9 GB/d -> headroom +68.9 GB/d -> underPace!
+        final underReport = calculator.buildReport(
+          subscriptionId: 'sub-cycle',
+          timeConfig: utc8,
+          nowUtcMs: nowMs,
+          snapshots: <HeaderSnapshot>[
+            makeSnap(t0, 75 * gib, expireOn20thNextYear),
+            makeSnap(nowMs, 100 * gib, expireOn20thNextYear),
+          ],
+        );
+        final underForecast = calculator.computeForecast(
+          report: underReport,
+          windowDays: 7,
+          billingCycleMonths: 12,
+          nowUtcMs: nowMs,
+        )!;
+        expect(underForecast.paceStatus, ForecastPaceStatus.underPace);
+        expect(underForecast.cycleResetDayOfMonth, 20);
+        expect(underForecast.daysUntilCycleReset, closeTo(9.58, 0.25));
+        expect(underForecast.headroomBytesPerDay!, greaterThan(50 * gib));
+
+        // Explicit monthlyResetDay override = 15 (~4.58d until Dec 15)
+        final overrideForecast = calculator.computeForecast(
+          report: underReport,
+          windowDays: 7,
+          billingCycleMonths: 12,
+          monthlyResetDay: 15,
+          nowUtcMs: nowMs,
+        )!;
+        expect(overrideForecast.cycleResetDayOfMonth, 15);
+        expect(overrideForecast.daysUntilCycleReset, closeTo(4.58, 0.25));
+
+        // Case 2: Balanced pace (~88% of cycle used: 800 GB used, +80 GB across 1d vs ~11d reset)
+        final balancedReport = calculator.buildReport(
+          subscriptionId: 'sub-cycle',
+          timeConfig: utc8,
+          nowUtcMs: nowMs,
+          snapshots: <HeaderSnapshot>[
+            makeSnap(t0, 780 * gib, expireOn20thNextYear),
+            makeSnap(nowMs, 800 * gib, expireOn20thNextYear),
+          ],
+        );
+        final balancedForecast = calculator.computeForecast(
+          report: balancedReport,
+          windowDays: 7,
+          billingCycleMonths: 12,
+          nowUtcMs: nowMs,
+        )!;
+        expect(balancedForecast.paceStatus, ForecastPaceStatus.balanced);
+        expect(balancedForecast.projectedCycleRatio, greaterThanOrEqualTo(0.8));
+
+        // Case 3: Permanent plan (no expire, no monthly reset)
+        final permReport = calculator.buildReport(
+          subscriptionId: 'sub-cycle',
+          timeConfig: utc8,
+          nowUtcMs: nowMs,
+          snapshots: <HeaderSnapshot>[
+            makeSnap(t0, 100 * gib, null),
+            makeSnap(nowMs, 150 * gib, null),
+          ],
+        );
+        final permForecast = calculator.computeForecast(
+          report: permReport,
+          windowDays: 7,
+          billingCycleMonths: null,
+          nowUtcMs: nowMs,
+        )!;
+        expect(permForecast.paceStatus, ForecastPaceStatus.permanent);
+        expect(permForecast.runsOutBeforeExpiry, isFalse);
+        expect(permForecast.estimatedDaysRemaining, closeTo(34.0, 0.2));
       },
     );
   });

@@ -1882,5 +1882,88 @@
   "trafficStatsWeekdayThu": "Thu",
   "trafficStatsWeekdayFri": "Fri",
   "trafficStatsWeekdaySat": "Sat",
-  "trafficStatsWeekdaySun": "Sun"
+  "trafficStatsWeekdaySun": "Sun",
+  "trafficStatsMonthlyResetDay": "Monthly reset day",
+  "trafficStatsMonthlyResetAuto": "Auto (from expiry date)",
+  "trafficStatsMonthlyResetDayValue": "Day {day}",
+  "@trafficStatsMonthlyResetDayValue": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsResetInDays": "Resets in {days}d",
+  "@trafficStatsResetInDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsResetInDaysWithDate": "Resets in {days}d (day {resetDay})",
+  "@trafficStatsResetInDaysWithDate": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "resetDay": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsExpiryInDays": "Expires in {days}d",
+  "@trafficStatsExpiryInDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsBurnVsBudget": "Pace: {pace}/d · Budget: {budget}/d",
+  "@trafficStatsBurnVsBudget": {
+    "placeholders": {
+      "pace": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsSlotMoveOut": "Move slots out (runs out ~{days}d early)",
+  "@trafficStatsSlotMoveOut": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsSlotCanAdd": "Room to add slots (+{headroom}/d spare)",
+  "@trafficStatsSlotCanAdd": {
+    "placeholders": {
+      "headroom": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsSlotBalanced": "Healthy pace (~{pct}% of cycle)",
+  "@trafficStatsSlotBalanced": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsPermanentPace": "Est. {days}d left · avg {pace}/d",
+  "@trafficStatsPermanentPace": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "pace": {
+        "type": "String"
+      }
+    }
+  }
 }

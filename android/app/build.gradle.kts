@@ -37,7 +37,7 @@ android {
         minSdk = flutter.minSdkVersion
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode
-        versionName = "${flutter.versionName} hg 5"
+        versionName = "${flutter.versionName} hg 6"
     }
 
     signingConfigs {

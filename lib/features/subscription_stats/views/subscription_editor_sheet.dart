@@ -42,6 +42,7 @@ class _SubscriptionEditorSheetState
   late bool _smartAlertsEnabled;
   late bool _telegramEnabled;
   int? _billingCycleMonths;
+  int? _monthlyResetDay;
   int? _tzOffsetOverride;
   String? _errorMessage;
   bool _saving = false;
@@ -78,6 +79,7 @@ class _SubscriptionEditorSheetState
     _smartAlertsEnabled = existing?.smartAlertsEnabled ?? true;
     _telegramEnabled = existing?.telegramEnabled ?? true;
     _billingCycleMonths = existing?.billingCycleMonths;
+    _monthlyResetDay = existing?.monthlyResetDay;
     _tzOffsetOverride = existing?.tzOffsetMinutesOverride;
   }
 
@@ -175,6 +177,11 @@ class _SubscriptionEditorSheetState
             clearCostCurrency: currencyText.isEmpty,
             billingCycleMonths: _billingCycleMonths,
             clearBillingCycleMonths: _billingCycleMonths == null,
+            monthlyResetDay: _billingCycleMonths != null
+                ? _monthlyResetDay
+                : null,
+            clearMonthlyResetDay:
+                _billingCycleMonths == null || _monthlyResetDay == null,
             notes: notesText.isEmpty ? null : notesText,
             clearNotes: notesText.isEmpty,
           ),
@@ -194,6 +201,9 @@ class _SubscriptionEditorSheetState
           costAmount: parsedCost != null && parsedCost > 0 ? parsedCost : null,
           costCurrency: currencyText.isEmpty ? null : currencyText,
           billingCycleMonths: _billingCycleMonths,
+          monthlyResetDay: _billingCycleMonths != null
+              ? _monthlyResetDay
+              : null,
           notes: notesText.isEmpty ? null : notesText,
         );
       }
@@ -345,6 +355,16 @@ class _SubscriptionEditorSheetState
                   : appLocalizations.trafficStatsBillingPlanMonths(months),
               onChanged: (value) => setState(() => _billingCycleMonths = value),
             ),
+            if (_billingCycleMonths != null)
+              ListItem<int?>.options(
+                title: Text(appLocalizations.trafficStatsMonthlyResetDay),
+                options: <int?>[null, for (var d = 1; d <= 31; d++) d],
+                value: _monthlyResetDay,
+                textBuilder: (day) => day == null
+                    ? appLocalizations.trafficStatsMonthlyResetAuto
+                    : appLocalizations.trafficStatsMonthlyResetDayValue(day),
+                onChanged: (value) => setState(() => _monthlyResetDay = value),
+              ),
             FormRow(
               title: appLocalizations.trafficStatsCostAmount,
               trailing: FormRowTextField(

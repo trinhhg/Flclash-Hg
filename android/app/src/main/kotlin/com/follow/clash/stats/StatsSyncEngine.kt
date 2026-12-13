@@ -735,12 +735,28 @@ object StatsSyncEngine {
                         config.telegramBotToken.isNotBlank() &&
                         config.telegramChatId.isNotBlank()
                     ) {
-                        val tgText = StatsNotifier.formatSyncNotificationText(
+                        val afterState = store.getSubState(sub.id)
+                        val todayTotal = afterState?.takeIf { it.dailyUsageDayKey == dayKey }?.dailyUsageBytes
+                            ?: totalDelta
+                        val usedTotal = if (newUp != null || newDown != null) {
+                            (newUp ?: 0L) + (newDown ?: 0L)
+                        } else {
+                            null
+                        }
+                        val tgText = StatsTelegramSender.formatAutoSyncMessage(
                             subscriptionName = sub.name,
                             deltaBytes = totalDelta,
+                            upDeltaBytes = upDelta,
+                            downDeltaBytes = downDelta,
                             prevMs = prevSuccessMs!!,
                             currMs = result.recordedAtMs,
+                            todayTotalBytes = todayTotal,
+                            usedTotalBytes = usedTotal,
+                            quotaTotalBytes = newTotal,
+                            expireEpochSec = newExpire,
+                            resetDetected = resetDetected,
                             tzOffsetMinutes = tzOffset,
+                            dayStartMinute = dayStart,
                             unitSystem = config.unitSystem,
                             displayMode = config.displayMode,
                         )
@@ -753,6 +769,7 @@ object StatsSyncEngine {
                             store = store,
                             logSource = logSource,
                             telegramSender = telegramSender,
+                            parseMode = "HTML",
                         )
                     }
                 }
@@ -788,9 +805,7 @@ object StatsSyncEngine {
                     val allStates = store.getAllSubStates()
                     val eligibleSubs = config.subscriptions.filter { it.enabled && it.telegramEnabled }
                     if (eligibleSubs.isNotEmpty()) {
-                        val lines = mutableListOf<String>()
-                        lines.add("Flclash Hg · Tổng kết ngày $finishedDayKey")
-                        var totalDayBytes = 0L
+                        val summarySources = mutableListOf<TelegramDailySourceLine>()
                         for (s in eligibleSubs) {
                             val st = allStates[s.id]
                             val usedThatDay = if (st?.dailyUsageDayKey == finishedDayKey) {
@@ -798,27 +813,39 @@ object StatsSyncEngine {
                             } else {
                                 rolledOverDaySummaries.firstOrNull { it.first.id == s.id }?.second?.dailyUsageBytes ?: 0L
                             }
-                            totalDayBytes += usedThatDay
-                            val dayStr = StatsNotifier.formatTraffic(usedThatDay, config.unitSystem, config.displayMode)
-                            val usedTotal = (st?.lastUploadBytes ?: 0L) + (st?.lastDownloadBytes ?: 0L)
-                            val remainStr = if (st?.lastTotalBytes != null && st.lastTotalBytes > 0L) {
-                                val rem = (st.lastTotalBytes - usedTotal).coerceAtLeast(0L)
-                                " | Còn ${StatsNotifier.formatTraffic(rem, config.unitSystem, config.displayMode)}"
+                            val usedTotal = if (st?.lastUploadBytes != null || st?.lastDownloadBytes != null) {
+                                (st.lastUploadBytes ?: 0L) + (st.lastDownloadBytes ?: 0L)
                             } else {
-                                ""
+                                null
                             }
-                            lines.add("• ${s.name}: $dayStr$remainStr")
+                            summarySources.add(
+                                TelegramDailySourceLine(
+                                    name = s.name,
+                                    dayBytes = usedThatDay,
+                                    usedTotalBytes = usedTotal,
+                                    quotaTotalBytes = st?.lastTotalBytes,
+                                    expireEpochSec = st?.lastExpireEpochSec,
+                                ),
+                            )
                         }
-                        lines.add("Tổng tất cả nguồn: ${StatsNotifier.formatTraffic(totalDayBytes, config.unitSystem, config.displayMode)}")
+                        val summaryText = StatsTelegramSender.formatDailySummaryMessage(
+                            dayKey = finishedDayKey,
+                            sources = summarySources,
+                            tzOffsetMinutes = config.tzOffsetMinutes,
+                            dayStartMinute = config.dayStartMinute,
+                            unitSystem = config.unitSystem,
+                            displayMode = config.displayMode,
+                        )
                         val res = sendTelegramWithLog(
                             token = config.telegramBotToken,
                             chatId = config.telegramChatId,
                             apiBaseUrl = config.telegramApiBaseUrl,
-                            text = lines.joinToString("\n"),
+                            text = summaryText,
                             sub = null,
                             store = store,
                             logSource = logSource,
                             telegramSender = telegramSender,
+                            parseMode = "HTML",
                         )
                         if (res.ok) {
                             store.updateRuntimeMeta { it.copy(lastDailySummaryDayKey = finishedDayKey) }
@@ -933,15 +960,24 @@ object StatsSyncEngine {
                 config.telegramBotToken.isNotBlank() &&
                 config.telegramChatId.isNotBlank()
             ) {
+                val dayStart = sub.dayStartMinuteOverride ?: config.dayStartMinute
+                val alertMsg = StatsTelegramSender.formatSmartAlertMessage(
+                    subscriptionName = sub.name,
+                    alert = alert,
+                    currMs = currMs,
+                    tzOffsetMinutes = tzOffsetMinutes,
+                    dayStartMinute = dayStart,
+                )
                 sendTelegramWithLog(
                     token = config.telegramBotToken,
                     chatId = config.telegramChatId,
                     apiBaseUrl = config.telegramApiBaseUrl,
-                    text = "⚠️ ${alert.title}\n${alert.body}",
+                    text = alertMsg,
                     sub = sub,
                     store = store,
                     logSource = logSource,
                     telegramSender = telegramSender,
+                    parseMode = "HTML",
                 )
             }
         }
@@ -956,6 +992,7 @@ object StatsSyncEngine {
         store: StatsWorkerStore,
         logSource: String,
         telegramSender: ((String, String, String) -> TelegramSendResult)?,
+        parseMode: String? = "HTML",
     ): TelegramSendResult {
         val res = if (telegramSender != null) {
             telegramSender(token, chatId, text)
@@ -965,6 +1002,7 @@ object StatsSyncEngine {
                 chatId = chatId,
                 text = text,
                 apiBaseUrl = apiBaseUrl,
+                parseMode = parseMode,
             )
         }
         store.appendLog(

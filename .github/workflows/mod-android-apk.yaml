@@ -160,7 +160,7 @@ jobs:
           VERSION_NAME=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:\s*([^+]+).*/\1/')
           TAG_PART="${GITHUB_REF_NAME}"
           if [[ "$TAG_PART" != v* ]]; then
-            TAG_PART="$VERSION_NAME-hg.5"
+            TAG_PART="$VERSION_NAME-hg.6"
           fi
           mkdir -p dist
           if [ "$ARCH_INPUT" = "arm64" ]; then

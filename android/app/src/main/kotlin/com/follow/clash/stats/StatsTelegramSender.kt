@@ -6,12 +6,22 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
+import java.util.Locale
 import javax.net.ssl.SSLException
+import kotlin.math.roundToInt
 
 data class TelegramSendResult(
     val ok: Boolean,
     val statusCode: Int? = null,
     val error: String? = null,
+)
+
+data class TelegramDailySourceLine(
+    val name: String,
+    val dayBytes: Long,
+    val usedTotalBytes: Long?,
+    val quotaTotalBytes: Long?,
+    val expireEpochSec: Long?,
 )
 
 object StatsTelegramSender {
@@ -47,10 +57,201 @@ object StatsTelegramSender {
         return "$base/bot$token/sendMessage"
     }
 
-    fun buildSendMessagePayload(chatId: String, text: String): String {
+    fun buildSendMessagePayload(
+        chatId: String,
+        text: String,
+        parseMode: String? = null,
+    ): String {
         val safeChat = escapeJsonString(chatId.trim())
         val safeText = escapeJsonString(text)
-        return """{"chat_id":"$safeChat","text":"$safeText","disable_web_page_preview":true}"""
+        val parseModePart = if (!parseMode.isNullOrBlank()) {
+            ""","parse_mode":"${escapeJsonString(parseMode.trim())}""""
+        } else {
+            ""
+        }
+        return """{"chat_id":"$safeChat","text":"$safeText","disable_web_page_preview":true$parseModePart}"""
+    }
+
+    fun escapeHtml(input: String): String {
+        if (input.isEmpty()) return ""
+        val sb = StringBuilder(input.length + 8)
+        for (ch in input) {
+            when (ch) {
+                '&' -> sb.append("&amp;")
+                '<' -> sb.append("&lt;")
+                '>' -> sb.append("&gt;")
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    fun buildProgressBar(ratio: Double, width: Int = 10): String {
+        val clamped = ratio.coerceIn(0.0, 1.0)
+        val filled = (clamped * width).roundToInt().coerceIn(0, width)
+        return "█".repeat(filled) + "░".repeat(width - filled)
+    }
+
+    fun formatUtcLabel(tzOffsetMinutes: Int): String {
+        if (tzOffsetMinutes == 0) return "UTC+0"
+        val sign = if (tzOffsetMinutes >= 0) "+" else "-"
+        val abs = kotlin.math.abs(tzOffsetMinutes)
+        val h = abs / 60
+        val m = abs % 60
+        return if (m == 0) "UTC$sign$h" else String.format(Locale.US, "UTC%s%d:%02d", sign, h, m)
+    }
+
+    fun formatAutoSyncMessage(
+        subscriptionName: String,
+        deltaBytes: Long,
+        upDeltaBytes: Long,
+        downDeltaBytes: Long,
+        prevMs: Long,
+        currMs: Long,
+        todayTotalBytes: Long,
+        usedTotalBytes: Long?,
+        quotaTotalBytes: Long?,
+        expireEpochSec: Long?,
+        resetDetected: Boolean,
+        tzOffsetMinutes: Int,
+        dayStartMinute: Int = 0,
+        unitSystem: String = "binary1024",
+        displayMode: String = "hybrid",
+    ): String {
+        val safeName = escapeHtml(subscriptionName)
+        val safeDelta = deltaBytes.coerceAtLeast(0L)
+        val deltaStr = StatsNotifier.formatTraffic(safeDelta, unitSystem, displayMode)
+        val signedDelta = if (safeDelta > 0L) "+$deltaStr" else deltaStr
+        val elapsedMs = (currMs - prevMs).coerceAtLeast(0L)
+        val elapsedText = StatsNotifier.formatElapsedVi(elapsedMs)
+        val prevClock = StatsNotifier.formatClock(prevMs, tzOffsetMinutes)
+        val currClock = StatsNotifier.formatClock(currMs, tzOffsetMinutes)
+        val step = if (unitSystem == "decimal1000") 1000.0 else 1024.0
+        val bytesPerGb = step * step * step
+        val rateGbH = if (elapsedMs > 0L && safeDelta > 0L) {
+            (safeDelta.toDouble() / bytesPerGb) / (elapsedMs.toDouble() / 3_600_000.0)
+        } else {
+            0.0
+        }
+        val rateStr = String.format(Locale.US, "%.2f GB/h", rateGbH)
+        val downStr = StatsNotifier.formatTraffic(downDeltaBytes.coerceAtLeast(0L), unitSystem, displayMode)
+        val upStr = StatsNotifier.formatTraffic(upDeltaBytes.coerceAtLeast(0L), unitSystem, displayMode)
+        val todayStr = StatsNotifier.formatTraffic(todayTotalBytes.coerceAtLeast(0L), unitSystem, displayMode)
+
+        val sb = StringBuilder()
+        sb.append("📡 <b>").append(safeName).append("</b>\n")
+        sb.append("🕒 <code>").append(prevClock).append(" → ").append(currClock).append("</code>")
+        sb.append(" · ").append(elapsedText).append("\n")
+        sb.append("━━━━━━━━━━━━━━\n")
+        sb.append("📈 Kỳ này: <b>").append(signedDelta).append("</b> (").append(rateStr).append(")\n")
+        if (safeDelta > 0L) {
+            sb.append("   ↓ ").append(downStr).append("  ·  ↑ ").append(upStr).append("\n")
+        }
+        sb.append("🔥 Hôm nay: <b>").append(todayStr).append("</b>\n")
+
+        if (usedTotalBytes != null && quotaTotalBytes != null && quotaTotalBytes > 0L) {
+            val ratio = (usedTotalBytes.toDouble() / quotaTotalBytes.toDouble()).coerceIn(0.0, 1.0)
+            val pct = String.format(Locale.US, "%.1f%%", ratio * 100.0)
+            val usedStr = StatsNotifier.formatTraffic(usedTotalBytes, unitSystem, displayMode)
+            val totalStr = StatsNotifier.formatTraffic(quotaTotalBytes, unitSystem, if (displayMode == "gbOnly") "gbOnly" else "auto")
+            val remain = (quotaTotalBytes - usedTotalBytes).coerceAtLeast(0L)
+            val remainStr = StatsNotifier.formatTraffic(remain, unitSystem, displayMode)
+            sb.append("📦 Hạn mức: <b>").append(usedStr).append(" / ").append(totalStr).append("</b>\n")
+            sb.append("<code>").append(buildProgressBar(ratio)).append("</code> ").append(pct)
+            sb.append(" · Còn <b>").append(remainStr).append("</b>\n")
+        }
+
+        if (expireEpochSec != null && expireEpochSec > 0L) {
+            val expDay = StatsTimeMath.dayKeyFor(expireEpochSec * 1000L, tzOffsetMinutes, dayStartMinute)
+            val daysLeft = ((expireEpochSec * 1000L) - currMs).toDouble() / StatsTimeMath.MS_PER_DAY.toDouble()
+            val expLabel = if (daysLeft <= 0.0) {
+                "$expDay (Đã hết hạn)"
+            } else {
+                "$expDay (còn ~${kotlin.math.ceil(daysLeft).toInt()} ngày)"
+            }
+            sb.append("📅 HSD: ").append(expLabel)
+        } else {
+            sb.append("♾️ Hạn dùng: Vĩnh viễn")
+        }
+
+        if (resetDetected) {
+            sb.append("\n🔄 <i>Phát hiện nhà cung cấp vừa reset bộ đếm</i>")
+        }
+        return sb.toString().trimEnd()
+    }
+
+    fun formatDailySummaryMessage(
+        dayKey: String,
+        sources: List<TelegramDailySourceLine>,
+        tzOffsetMinutes: Int,
+        dayStartMinute: Int = 0,
+        unitSystem: String = "binary1024",
+        displayMode: String = "hybrid",
+    ): String {
+        val sorted = sources.sortedWith(
+            compareByDescending<TelegramDailySourceLine> { it.dayBytes }
+                .thenBy { it.name.lowercase(Locale.US) },
+        )
+        val totalDayBytes = sorted.sumOf { it.dayBytes.coerceAtLeast(0L) }
+        val totalStr = StatsNotifier.formatTraffic(totalDayBytes, unitSystem, displayMode)
+        val utcLabel = formatUtcLabel(tzOffsetMinutes)
+
+        val sb = StringBuilder()
+        sb.append("🌙 <b>Tổng kết ngày ").append(escapeHtml(dayKey)).append("</b>\n")
+        sb.append("🔥 Tổng tiêu thụ: <b>").append(totalStr).append("</b> (").append(sorted.size).append(" nguồn)\n")
+        sb.append("━━━━━━━━━━━━━━\n")
+
+        for ((idx, item) in sorted.withIndex()) {
+            val dayStr = StatsNotifier.formatTraffic(item.dayBytes.coerceAtLeast(0L), unitSystem, displayMode)
+            sb.append(idx + 1).append(". <b>").append(escapeHtml(item.name)).append("</b> — <b>").append(dayStr).append("</b>\n")
+            val details = mutableListOf<String>()
+            if (item.usedTotalBytes != null && item.quotaTotalBytes != null && item.quotaTotalBytes > 0L) {
+                val remain = (item.quotaTotalBytes - item.usedTotalBytes).coerceAtLeast(0L)
+                val ratio = (item.usedTotalBytes.toDouble() / item.quotaTotalBytes.toDouble()).coerceIn(0.0, 1.0)
+                val pct = String.format(Locale.US, "%.0f%%", ratio * 100.0)
+                val remainStr = StatsNotifier.formatTraffic(remain, unitSystem, displayMode)
+                details.add("Còn $remainStr ($pct)")
+            }
+            if (item.expireEpochSec != null && item.expireEpochSec > 0L) {
+                val expDay = StatsTimeMath.dayKeyFor(item.expireEpochSec * 1000L, tzOffsetMinutes, dayStartMinute)
+                details.add("HSD $expDay")
+            } else {
+                details.add("Vĩnh viễn")
+            }
+            if (details.isNotEmpty()) {
+                sb.append("   ").append(details.joinToString(" · ")).append("\n")
+            }
+        }
+        sb.append("🕒 Múi giờ chốt ngày: ").append(utcLabel)
+        return sb.toString().trimEnd()
+    }
+
+    fun formatSmartAlertMessage(
+        subscriptionName: String,
+        alert: SmartAlertEvent,
+        currMs: Long,
+        tzOffsetMinutes: Int,
+        dayStartMinute: Int = 0,
+    ): String {
+        val icon = when (alert.kind) {
+            SmartAlertKind.QUOTA_THRESHOLD -> if (alert.isCritical) "🚨" else "⚠️"
+            SmartAlertKind.EXPIRY_SOON -> "⏳"
+            SmartAlertKind.TRAFFIC_SPIKE -> "⚡"
+            SmartAlertKind.SUB_REVOKED -> "❌"
+        }
+        val dayKey = StatsTimeMath.dayKeyFor(currMs, tzOffsetMinutes, dayStartMinute)
+        val clock = StatsNotifier.formatClock(currMs, tzOffsetMinutes)
+        val header = if (subscriptionName.isNotBlank() && !alert.title.contains(subscriptionName)) {
+            "$subscriptionName · ${alert.title}"
+        } else {
+            alert.title
+        }
+        return buildString {
+            append(icon).append(" <b>").append(escapeHtml(header)).append("</b>\n")
+            append("━━━━━━━━━━━━━━\n")
+            append(escapeHtml(alert.body)).append("\n")
+            append("🕒 ").append(dayKey).append(" ").append(clock).append(" (").append(formatUtcLabel(tzOffsetMinutes)).append(")")
+        }
     }
 
     private fun escapeJsonString(input: String): String {
@@ -94,6 +295,7 @@ object StatsTelegramSender {
         chatId: String,
         text: String,
         apiBaseUrl: String? = null,
+        parseMode: String? = null,
         transport: ((String, String) -> TelegramSendResult)? = null,
     ): TelegramSendResult {
         val token = normalizeBotToken(botToken)
@@ -108,7 +310,7 @@ object StatsTelegramSender {
             )
         }
         val base = normalizeApiBaseUrl(apiBaseUrl)
-        val payload = buildSendMessagePayload(chat, text)
+        val payload = buildSendMessagePayload(chat, text, parseMode)
         val url = "$base/bot$token/sendMessage"
         if (transport != null) {
             return runCatching { transport(url, payload) }.getOrElse { err ->
@@ -224,12 +426,17 @@ object StatsTelegramSender {
         chatId: String,
         apiBaseUrl: String? = null,
     ): TelegramSendResult {
-        val text = "Flclash Hg · Kết nối Telegram thành công!\nThông báo đồng bộ và cảnh báo hạn mức sẽ gửi về kênh này."
+        val text = buildString {
+            append("✅ <b>Flclash Hg · Kết nối Telegram thành công</b>\n")
+            append("━━━━━━━━━━━━━━\n")
+            append("Thông báo đồng bộ chu kỳ, cảnh báo hạn mức và tổng kết ngày sẽ gửi về kênh này.")
+        }
         return sendMessage(
             botToken = botToken,
             chatId = chatId,
             text = text,
             apiBaseUrl = apiBaseUrl,
+            parseMode = "HTML",
         )
     }
 }

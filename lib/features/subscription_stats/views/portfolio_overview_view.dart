@@ -446,13 +446,38 @@ class _PortfolioItemCard extends StatelessWidget {
     final forecast = item.forecast;
     String? forecastLabel;
     if (forecast != null) {
-      if (forecast.runsOutBeforeExpiry &&
+      final resetPart =
+          forecast.isMonthlyResetCycle && forecast.daysUntilCycleReset != null
+          ? l10n.trafficStatsResetInDays(
+              forecast.daysUntilCycleReset!.toStringAsFixed(0),
+            )
+          : null;
+      if (forecast.paceStatus == ForecastPaceStatus.overPace &&
           forecast.estimatedDaysRemaining != null) {
+        final daysPart = l10n.trafficStatsDaysRemaining(
+          forecast.estimatedDaysRemaining!.toStringAsFixed(0),
+        );
         final runoutSuffix = forecast.isMonthlyResetCycle
             ? l10n.trafficStatsRunsOutThisMonth
             : l10n.trafficStatsDaysRemainingRunout;
+        forecastLabel = resetPart != null
+            ? '$daysPart · $resetPart · $runoutSuffix'
+            : '$daysPart · $runoutSuffix';
+      } else if (forecast.paceStatus == ForecastPaceStatus.underPace &&
+          resetPart != null &&
+          forecast.headroomBytesPerDay != null) {
+        final headroomStr = TrafficFormatter.formatBytes(
+          forecast.headroomBytesPerDay!.round(),
+          unitSystem: settings.unitSystem,
+          displayMode: settings.displayMode,
+        );
         forecastLabel =
-            '${l10n.trafficStatsDaysRemaining(forecast.estimatedDaysRemaining!.toStringAsFixed(0))} · $runoutSuffix';
+            '$resetPart · ${l10n.trafficStatsSlotCanAdd(headroomStr)}';
+      } else if (forecast.paceStatus == ForecastPaceStatus.balanced &&
+          resetPart != null &&
+          forecast.projectedCycleRatio != null) {
+        final pct = (forecast.projectedCycleRatio! * 100).round();
+        forecastLabel = '$resetPart · ${l10n.trafficStatsSlotBalanced(pct)}';
       } else if (forecast.estimatedDaysRemaining != null) {
         forecastLabel = l10n.trafficStatsDaysRemaining(
           forecast.estimatedDaysRemaining!.toStringAsFixed(0),

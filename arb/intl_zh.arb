@@ -1505,5 +1505,16 @@
   "trafficStatsWeekdayThu": "周四",
   "trafficStatsWeekdayFri": "周五",
   "trafficStatsWeekdaySat": "周六",
-  "trafficStatsWeekdaySun": "周日"
+  "trafficStatsWeekdaySun": "周日",
+  "trafficStatsMonthlyResetDay": "每月重置日",
+  "trafficStatsMonthlyResetAuto": "自动（按到期日）",
+  "trafficStatsMonthlyResetDayValue": "每月 {day} 日",
+  "trafficStatsResetInDays": "{days} 天后重置",
+  "trafficStatsResetInDaysWithDate": "{days} 天后重置（{resetDay} 日）",
+  "trafficStatsExpiryInDays": "有效期剩 {days} 天",
+  "trafficStatsBurnVsBudget": "日均: {pace}/天 · 预算: {budget}/天",
+  "trafficStatsSlotMoveOut": "建议移出名额（提前约 {days} 天用尽）",
+  "trafficStatsSlotCanAdd": "可增加名额（每日富余 +{headroom}）",
+  "trafficStatsSlotBalanced": "消耗均衡（预计占周期 {pct}%）",
+  "trafficStatsPermanentPace": "预计可用约 {days} 天 · 日均 {pace}/天"
 }

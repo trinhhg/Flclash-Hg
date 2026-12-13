@@ -65,6 +65,7 @@ class TrackedSubscription {
     this.costAmount,
     this.costCurrency,
     this.billingCycleMonths,
+    this.monthlyResetDay,
     this.notes,
     this.telegramEnabled = true,
     this.smartAlertsEnabled = true,
@@ -79,6 +80,7 @@ class TrackedSubscription {
     final rawDayStart = json['dayStartMinuteOverride'];
     final rawCost = json['costAmount'];
     final rawBillingMonths = json['billingCycleMonths'];
+    final rawMonthlyResetDay = json['monthlyResetDay'];
     final rawSpike = json['spikeAlertGbPerHourOverride'];
     final rawThresholds = json['quotaAlertThresholdsOverride'];
     return TrackedSubscription(
@@ -113,6 +115,12 @@ class TrackedSubscription {
       billingCycleMonths: rawBillingMonths is int && rawBillingMonths > 0
           ? rawBillingMonths
           : null,
+      monthlyResetDay:
+          rawMonthlyResetDay is int &&
+              rawMonthlyResetDay >= 1 &&
+              rawMonthlyResetDay <= 31
+          ? rawMonthlyResetDay
+          : null,
       notes: (json['notes'] as String?)?.trim().isEmpty == true
           ? null
           : (json['notes'] as String?)?.trim(),
@@ -146,6 +154,7 @@ class TrackedSubscription {
   final double? costAmount;
   final String? costCurrency;
   final int? billingCycleMonths;
+  final int? monthlyResetDay;
   final String? notes;
   final bool telegramEnabled;
   final bool smartAlertsEnabled;
@@ -201,6 +210,8 @@ class TrackedSubscription {
     bool clearCostCurrency = false,
     int? billingCycleMonths,
     bool clearBillingCycleMonths = false,
+    int? monthlyResetDay,
+    bool clearMonthlyResetDay = false,
     String? notes,
     bool clearNotes = false,
     bool? telegramEnabled,
@@ -242,6 +253,9 @@ class TrackedSubscription {
       billingCycleMonths: clearBillingCycleMonths
           ? null
           : (billingCycleMonths ?? this.billingCycleMonths),
+      monthlyResetDay: clearMonthlyResetDay
+          ? null
+          : (monthlyResetDay ?? this.monthlyResetDay),
       notes: clearNotes ? null : (notes ?? this.notes),
       telegramEnabled: telegramEnabled ?? this.telegramEnabled,
       smartAlertsEnabled: smartAlertsEnabled ?? this.smartAlertsEnabled,
@@ -275,6 +289,7 @@ class TrackedSubscription {
       'costAmount': costAmount,
       'costCurrency': costCurrency,
       'billingCycleMonths': billingCycleMonths,
+      'monthlyResetDay': monthlyResetDay,
       'notes': notes,
       'telegramEnabled': telegramEnabled,
       'smartAlertsEnabled': smartAlertsEnabled,
@@ -308,6 +323,7 @@ class TrackedSubscription {
         other.costAmount == costAmount &&
         other.costCurrency == costCurrency &&
         other.billingCycleMonths == billingCycleMonths &&
+        other.monthlyResetDay == monthlyResetDay &&
         other.notes == notes &&
         other.telegramEnabled == telegramEnabled &&
         other.smartAlertsEnabled == smartAlertsEnabled &&
@@ -339,6 +355,7 @@ class TrackedSubscription {
     costAmount,
     costCurrency,
     billingCycleMonths,
+    monthlyResetDay,
     notes,
     telegramEnabled,
     smartAlertsEnabled,

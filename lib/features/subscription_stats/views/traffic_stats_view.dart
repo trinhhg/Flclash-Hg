@@ -187,6 +187,7 @@ class _TrafficStatsBody extends ConsumerWidget {
             report: report,
             windowDays: settings.forecastWindowDays,
             billingCycleMonths: subscription.billingCycleMonths,
+            monthlyResetDay: subscription.monthlyResetDay,
           )
         : null;
     final costEstimate = settings.showCostInfo
@@ -607,6 +608,15 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (forecast != null) ...[
+                  const SizedBox(height: 10),
+                  _ResellerPacePanel(
+                    forecast: forecast!,
+                    unitSystem: unitSystem,
+                    displayMode: displayMode,
+                    colors: colors,
+                  ),
+                ],
               ],
             ),
           ),
@@ -978,6 +988,152 @@ class _DirectionBox extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ResellerPacePanel extends StatelessWidget {
+  const _ResellerPacePanel({
+    required this.forecast,
+    required this.unitSystem,
+    required this.displayMode,
+    required this.colors,
+  });
+
+  final ForecastEstimate forecast;
+  final TrafficUnitSystem unitSystem;
+  final TrafficDisplayMode displayMode;
+  final DashboardColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.appLocalizations;
+    final scheme = context.colorScheme;
+
+    final avgStr = TrafficFormatter.formatBytes(
+      forecast.avgDailyBytes.round(),
+      unitSystem: unitSystem,
+      displayMode: displayMode,
+    );
+
+    if (forecast.paceStatus == ForecastPaceStatus.permanent) {
+      final permanentText = forecast.estimatedDaysRemaining != null
+          ? l10n.trafficStatsPermanentPace(
+              forecast.estimatedDaysRemaining!.toStringAsFixed(0),
+              avgStr,
+            )
+          : l10n.trafficStatsForecastStable;
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: ShapeDecoration(
+          color: colors.card,
+          shape: AppShape.all(AppCorner.md),
+        ),
+        child: Text(
+          permanentText,
+          style: DashboardText.label(context, color: scheme.primary).toTabular,
+        ),
+      );
+    }
+
+    final budgetStr = forecast.safeDailyBudgetBytes != null
+        ? TrafficFormatter.formatBytes(
+            forecast.safeDailyBudgetBytes!.round(),
+            unitSystem: unitSystem,
+            displayMode: displayMode,
+          )
+        : '—';
+
+    final cycleParts = <String>[];
+    if (forecast.isMonthlyResetCycle && forecast.daysUntilCycleReset != null) {
+      final daysText = forecast.daysUntilCycleReset!.toStringAsFixed(0);
+      cycleParts.add(
+        forecast.cycleResetDayOfMonth != null
+            ? l10n.trafficStatsResetInDaysWithDate(
+                daysText,
+                forecast.cycleResetDayOfMonth!,
+              )
+            : l10n.trafficStatsResetInDays(daysText),
+      );
+    }
+    if (forecast.daysUntilExpiry != null) {
+      cycleParts.add(
+        l10n.trafficStatsExpiryInDays(
+          forecast.daysUntilExpiry!.toStringAsFixed(0),
+        ),
+      );
+    }
+
+    final horizon = forecast.isMonthlyResetCycle
+        ? (forecast.daysUntilCycleReset ?? 30.0)
+        : (forecast.daysUntilExpiry ?? 0.0);
+    final est = forecast.estimatedDaysRemaining ?? 0.0;
+    final earlyDays = (horizon - est).ceil().clamp(1, 9999);
+    final headroomStr = TrafficFormatter.formatBytes(
+      (forecast.headroomBytesPerDay ?? 0.0).round().abs(),
+      unitSystem: unitSystem,
+      displayMode: displayMode,
+    );
+    final cyclePct = ((forecast.projectedCycleRatio ?? 0.0) * 100).round();
+
+    final (
+      Color badgeBg,
+      Color badgeFg,
+      String badgeText,
+    ) = switch (forecast.paceStatus) {
+      ForecastPaceStatus.overPace => (
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+        l10n.trafficStatsSlotMoveOut('$earlyDays'),
+      ),
+      ForecastPaceStatus.underPace => (
+        colors.okContainer,
+        colors.onOkContainer,
+        l10n.trafficStatsSlotCanAdd(headroomStr),
+      ),
+      _ => (
+        colors.tone,
+        scheme.primary,
+        l10n.trafficStatsSlotBalanced(cyclePct),
+      ),
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: ShapeDecoration(
+        color: colors.card,
+        shape: AppShape.all(AppCorner.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          if (cycleParts.isNotEmpty)
+            Text(
+              cycleParts.join(' · '),
+              style: DashboardText.label(
+                context,
+                color: scheme.onSurface,
+              ).toTabular,
+            ),
+          Text(
+            l10n.trafficStatsBurnVsBudget(avgStr, budgetStr),
+            style: DashboardText.label(context).toTabular,
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: TonalChip(
+              label: badgeText,
+              color: badgeBg,
+              foregroundColor: badgeFg,
+            ),
+          ),
         ],
       ),
     );

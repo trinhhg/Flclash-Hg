@@ -1505,5 +1505,16 @@
   "trafficStatsWeekdayThu": "T5",
   "trafficStatsWeekdayFri": "T6",
   "trafficStatsWeekdaySat": "T7",
-  "trafficStatsWeekdaySun": "CN"
+  "trafficStatsWeekdaySun": "CN",
+  "trafficStatsMonthlyResetDay": "Ngày reset hàng tháng",
+  "trafficStatsMonthlyResetAuto": "Tự động (theo ngày hết hạn)",
+  "trafficStatsMonthlyResetDayValue": "Ngày {day}",
+  "trafficStatsResetInDays": "Reset sau {days} ngày",
+  "trafficStatsResetInDaysWithDate": "Reset sau {days} ngày (ngày {resetDay})",
+  "trafficStatsExpiryInDays": "HSD còn {days} ngày",
+  "trafficStatsBurnVsBudget": "Nhịp: {pace}/ngày · Định mức: {budget}/ngày",
+  "trafficStatsSlotMoveOut": "Nên chuyển bớt slot (hết sớm ~{days} ngày)",
+  "trafficStatsSlotCanAdd": "Có thể thêm slot (dư +{headroom}/ngày)",
+  "trafficStatsSlotBalanced": "Nhịp ổn định (~{pct}% chu kỳ)",
+  "trafficStatsPermanentPace": "Ước tính còn ~{days} ngày · TB {pace}/ngày"
 }

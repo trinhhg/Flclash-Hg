@@ -63,7 +63,8 @@ class TrafficCalculator {
       final hourSlot = timeConfig.hourSlotFor(snapshot.recordedAtMs);
       final bucket = bucketFor(dayKey, hourSlot);
       bucket.sampleCount += 1;
-      if (snapshot.status == SnapshotStatus.partialHeader) {
+      if (snapshot.status == SnapshotStatus.partialHeader &&
+          (snapshot.uploadBytes == null || snapshot.downloadBytes == null)) {
         bucket.hasPartialData = true;
       }
     }
@@ -604,6 +605,7 @@ class TrafficCalculator {
     required TrafficReport report,
     int windowDays = 7,
     int? billingCycleMonths,
+    int? monthlyResetDay,
     int? nowUtcMs,
   }) {
     final latestValid = report.health.latestValidSnapshot;
@@ -633,25 +635,103 @@ class TrafficCalculator {
         : null;
 
     final isMonthlyReset = billingCycleMonths != null && billingCycleMonths > 0;
-    var runsOutBeforeExpiry = false;
     final expireEpochSec = latestValid.expireEpochSec;
     final nowMs = nowUtcMs ?? report.generatedAtMs;
     final double? daysToExpire = (expireEpochSec != null && expireEpochSec > 0)
-        ? ((expireEpochSec * 1000) - nowMs) / StatsTimeConfig.msPerDay
+        ? math.max(
+            0.0,
+            ((expireEpochSec * 1000) - nowMs) / StatsTimeConfig.msPerDay,
+          )
         : null;
 
-    if (estDays != null) {
-      if (isMonthlyReset) {
-        final horizonDays = (daysToExpire != null && daysToExpire > 0)
-            ? math.min(30.0, daysToExpire)
-            : 30.0;
-        if (estDays < horizonDays) {
-          runsOutBeforeExpiry = true;
+    int? resetDayOfMonth;
+    double? daysUntilCycleReset;
+    double? horizonDays;
+
+    if (isMonthlyReset) {
+      if (monthlyResetDay != null &&
+          monthlyResetDay >= 1 &&
+          monthlyResetDay <= 31) {
+        resetDayOfMonth = monthlyResetDay;
+      } else if (expireEpochSec != null && expireEpochSec > 0) {
+        resetDayOfMonth = report.timeConfig
+            .shiftedUtcDateTime(expireEpochSec * 1000)
+            .day;
+      } else {
+        for (var i = report.deltas.length - 1; i >= 0; i--) {
+          if (report.deltas[i].hasAnyReset) {
+            resetDayOfMonth = report.timeConfig
+                .shiftedUtcDateTime(
+                  report.deltas[i].currentSnapshot.recordedAtMs,
+                )
+                .day;
+            break;
+          }
         }
-      } else if (daysToExpire != null &&
-          daysToExpire > 0 &&
-          estDays < daysToExpire) {
-        runsOutBeforeExpiry = true;
+      }
+
+      double rawResetDays = 30.0;
+      if (resetDayOfMonth != null) {
+        final localNow = report.timeConfig.shiftedUtcDateTime(nowMs);
+        final lastDayThisMonth = DateTime.utc(
+          localNow.year,
+          localNow.month + 1,
+          0,
+        ).day;
+        final clampedThis = math.min(resetDayOfMonth, lastDayThisMonth);
+        var targetShiftedMs = DateTime.utc(
+          localNow.year,
+          localNow.month,
+          clampedThis,
+        ).millisecondsSinceEpoch;
+        if (targetShiftedMs <= localNow.millisecondsSinceEpoch) {
+          final nextMonth = localNow.month + 1;
+          final nextYear = localNow.year + (nextMonth > 12 ? 1 : 0);
+          final nm = nextMonth > 12 ? 1 : nextMonth;
+          final lastDayNext = DateTime.utc(nextYear, nm + 1, 0).day;
+          final clampedNext = math.min(resetDayOfMonth, lastDayNext);
+          targetShiftedMs = DateTime.utc(
+            nextYear,
+            nm,
+            clampedNext,
+          ).millisecondsSinceEpoch;
+        }
+        rawResetDays = math.max(
+          0.1,
+          (targetShiftedMs - localNow.millisecondsSinceEpoch) /
+              StatsTimeConfig.msPerDay,
+        );
+      }
+
+      daysUntilCycleReset =
+          (daysToExpire != null &&
+              daysToExpire > 0 &&
+              daysToExpire < rawResetDays)
+          ? daysToExpire
+          : rawResetDays;
+      horizonDays = daysUntilCycleReset;
+    } else if (daysToExpire != null && daysToExpire > 0) {
+      horizonDays = daysToExpire;
+    }
+
+    var runsOutBeforeExpiry = false;
+    double? safeDailyBudgetBytes;
+    double? headroomBytesPerDay;
+    double? projectedCycleRatio;
+    var paceStatus = ForecastPaceStatus.permanent;
+
+    if (horizonDays != null && horizonDays > 0) {
+      safeDailyBudgetBytes = remaining / horizonDays;
+      headroomBytesPerDay = safeDailyBudgetBytes - avgDailyBytes;
+      projectedCycleRatio = ((used + avgDailyBytes * horizonDays) / quotaTotal)
+          .clamp(0.0, 9.99);
+      runsOutBeforeExpiry = estDays != null && estDays < horizonDays;
+      if (runsOutBeforeExpiry) {
+        paceStatus = ForecastPaceStatus.overPace;
+      } else if (projectedCycleRatio < 0.80) {
+        paceStatus = ForecastPaceStatus.underPace;
+      } else {
+        paceStatus = ForecastPaceStatus.balanced;
       }
     }
 
@@ -662,6 +742,13 @@ class TrafficCalculator {
       runsOutBeforeExpiry: runsOutBeforeExpiry,
       windowDays: activeDays.isEmpty ? windowDays : activeDays.length,
       isMonthlyResetCycle: isMonthlyReset,
+      daysUntilExpiry: daysToExpire,
+      daysUntilCycleReset: daysUntilCycleReset,
+      cycleResetDayOfMonth: resetDayOfMonth,
+      safeDailyBudgetBytes: safeDailyBudgetBytes,
+      headroomBytesPerDay: headroomBytesPerDay,
+      projectedCycleRatio: projectedCycleRatio,
+      paceStatus: paceStatus,
     );
   }
 
@@ -779,6 +866,7 @@ class TrafficCalculator {
               report: report,
               windowDays: settings.forecastWindowDays,
               billingCycleMonths: sub.billingCycleMonths,
+              monthlyResetDay: sub.monthlyResetDay,
               nowUtcMs: nowMs,
             )
           : null;
@@ -885,20 +973,53 @@ class TrafficCalculator {
     final headerTs =
         '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} '
         '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')} (${tc.formatUtcOffset()})';
+    final todayTotalStr = TrafficFormatter.formatBytes(
+      summary.totalTodayBytes,
+      unitSystem: settings.unitSystem,
+      displayMode: settings.displayMode,
+    );
+    final todayUpStr = TrafficFormatter.formatBytes(
+      summary.totalTodayUpload,
+      unitSystem: settings.unitSystem,
+      displayMode: settings.displayMode,
+    );
+    final todayDownStr = TrafficFormatter.formatBytes(
+      summary.totalTodayDownload,
+      unitSystem: settings.unitSystem,
+      displayMode: settings.displayMode,
+    );
+    final weekStr = TrafficFormatter.formatBytes(
+      summary.totalWeekBytes,
+      unitSystem: settings.unitSystem,
+      displayMode: settings.displayMode,
+    );
+    final monthStr = TrafficFormatter.formatBytes(
+      summary.totalMonthBytes,
+      unitSystem: settings.unitSystem,
+      displayMode: settings.displayMode,
+    );
+
     final buf = StringBuffer()
-      ..writeln('Flclash Hg · Báo cáo lưu lượng · $headerTs')
+      ..writeln('📊 Flclash Hg · Báo cáo lưu lượng')
       ..writeln(
-        'Tổng hôm nay: ${TrafficFormatter.formatBytes(summary.totalTodayBytes, unitSystem: settings.unitSystem, displayMode: settings.displayMode)} '
-        '(↑ ${TrafficFormatter.formatBytes(summary.totalTodayUpload, unitSystem: settings.unitSystem, displayMode: settings.displayMode)} · '
-        '↓ ${TrafficFormatter.formatBytes(summary.totalTodayDownload, unitSystem: settings.unitSystem, displayMode: settings.displayMode)})',
+        '🕒 $headerTs · ${summary.activeCount}/${summary.items.length} nguồn bật',
       )
-      ..writeln(
-        'Tuần: ${TrafficFormatter.formatBytes(summary.totalWeekBytes, unitSystem: settings.unitSystem, displayMode: settings.displayMode)} | '
-        'Tháng: ${TrafficFormatter.formatBytes(summary.totalMonthBytes, unitSystem: settings.unitSystem, displayMode: settings.displayMode)}',
-      );
+      ..writeln('──────────────')
+      ..writeln('🔥 Hôm nay: $todayTotalStr (↓ $todayDownStr · ↑ $todayUpStr)')
+      ..writeln('📆 Tuần này: $weekStr · Tháng này: $monthStr');
+    if (settings.showCostInfo && summary.todayCostByCurrency.isNotEmpty) {
+      final costs = [
+        for (final entry in summary.todayCostByCurrency.entries)
+          TrafficFormatter.formatCurrency(entry.value, entry.key),
+      ].join(' + ');
+      buf.writeln('💵 Chi phí hôm nay: $costs');
+    }
     if (summary.items.isNotEmpty) {
-      buf.writeln('--- Chi tiết từng nguồn (${summary.items.length}) ---');
-      for (final item in summary.items) {
+      buf
+        ..writeln('')
+        ..writeln('📌 Chi tiết theo nguồn (${summary.items.length}):');
+      for (var i = 0; i < summary.items.length; i++) {
+        final item = summary.items[i];
         final todayStr = TrafficFormatter.formatBytes(
           item.todayBytes,
           unitSystem: settings.unitSystem,
@@ -914,18 +1035,72 @@ class TrafficCalculator {
         final totalStr = item.totalBytes != null && item.totalBytes! > 0
             ? ' / ${TrafficFormatter.formatBytes(item.totalBytes!, unitSystem: settings.unitSystem, displayMode: settings.displayMode, isQuotaTotal: true)}'
             : '';
+        final pctStr = item.usedRatio != null
+            ? ' (${(item.usedRatio! * 100).toStringAsFixed(1)}%)'
+            : '';
         final remainStr = item.remainingBytes != null
-            ? ' · Còn ${TrafficFormatter.formatBytes(item.remainingBytes!, unitSystem: settings.unitSystem, displayMode: settings.displayMode)}'
+            ? 'Còn ${TrafficFormatter.formatBytes(item.remainingBytes!, unitSystem: settings.unitSystem, displayMode: settings.displayMode)}'
             : '';
-        final daysStr = item.forecast?.estimatedDaysRemaining != null
-            ? ' (~${item.forecast!.estimatedDaysRemaining!.toStringAsFixed(0)}d)'
-            : '';
-        buf.writeln(
-          '• ${item.subscription.name}: Hôm nay $todayStr | Tổng $usedStr$totalStr$remainStr$daysStr',
-        );
+        final paceTag = _formatForecastTag(item.forecast, settings);
+        final secondLineParts = <String>[
+          if (remainStr.isNotEmpty) remainStr,
+          if (paceTag.isNotEmpty) paceTag,
+        ];
+        buf.writeln('${i + 1}. ${item.subscription.name} — Hôm nay: $todayStr');
+        buf.writeln('   Đã dùng: $usedStr$totalStr$pctStr');
+        if (secondLineParts.isNotEmpty) {
+          buf.writeln('   ${secondLineParts.join(' · ')}');
+        }
       }
     }
     return buf.toString().trimRight();
+  }
+
+  String _formatForecastTag(
+    ForecastEstimate? forecast,
+    StatsGlobalSettings settings,
+  ) {
+    if (forecast == null) {
+      return '';
+    }
+    final avgStr = TrafficFormatter.formatBytes(
+      forecast.avgDailyBytes.round(),
+      unitSystem: settings.unitSystem,
+      displayMode: settings.displayMode,
+    );
+    switch (forecast.paceStatus) {
+      case ForecastPaceStatus.permanent:
+        final days = forecast.estimatedDaysRemaining;
+        return days != null
+            ? '~${days.toStringAsFixed(0)} ngày ($avgStr/ngày)'
+            : 'Vĩnh viễn ($avgStr/ngày)';
+      case ForecastPaceStatus.overPace:
+        final resetPart =
+            forecast.isMonthlyResetCycle && forecast.daysUntilCycleReset != null
+            ? 'Reset sau ${forecast.daysUntilCycleReset!.toStringAsFixed(0)}d · '
+            : '';
+        final est = forecast.estimatedDaysRemaining?.toStringAsFixed(0) ?? '?';
+        return '${resetPart}Còn ~${est}d · ⚠️ Nên chuyển bớt slot';
+      case ForecastPaceStatus.underPace:
+        final headroom = forecast.headroomBytesPerDay ?? 0.0;
+        final headroomStr = TrafficFormatter.formatBytes(
+          headroom.round(),
+          unitSystem: settings.unitSystem,
+          displayMode: settings.displayMode,
+        );
+        final resetPart =
+            forecast.isMonthlyResetCycle && forecast.daysUntilCycleReset != null
+            ? 'Reset sau ${forecast.daysUntilCycleReset!.toStringAsFixed(0)}d · '
+            : '';
+        return '$resetPart✅ Dư +$headroomStr/ngày';
+      case ForecastPaceStatus.balanced:
+        final pct = ((forecast.projectedCycleRatio ?? 0.0) * 100).round();
+        final resetPart =
+            forecast.isMonthlyResetCycle && forecast.daysUntilCycleReset != null
+            ? 'Reset sau ${forecast.daysUntilCycleReset!.toStringAsFixed(0)}d · '
+            : '';
+        return '$resetPart~$pct% chu kỳ';
+    }
   }
 }
 

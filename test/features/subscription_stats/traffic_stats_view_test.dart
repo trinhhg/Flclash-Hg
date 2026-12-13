@@ -164,6 +164,37 @@ void main() {
       (tester) async {
         final db = await createSeededDb(tzOffsetMinutes: 480);
         addTearDown(db.close);
+        final tNow = DateTime.now().toUtc().millisecondsSinceEpoch;
+        await db.upsertSubscription(
+          TrackedSubscription(
+            id: 'url:cycle',
+            source: TrackedSubscriptionSource.standaloneUrl,
+            name: 'Annual Monthly Reset',
+            url: 'https://sub.example.com/annual',
+            billingCycleMonths: 12,
+            monthlyResetDay: 20,
+            costAmount: 900000,
+            costCurrency: 'VND',
+            createdAtMs: tNow,
+            updatedAtMs: tNow,
+          ),
+        );
+        await db.insertSnapshot(
+          HeaderSnapshot(
+            subscriptionId: 'url:cycle',
+            requestedAtMs: tNow - 100,
+            recordedAtMs: tNow - 50,
+            statDayKey: const StatsTimeConfig().dayKeyFor(tNow),
+            statHourSlot: const StatsTimeConfig().hourSlotFor(tNow),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 0,
+            downloadBytes: 200 * 1024 * 1024 * 1024,
+            totalBytes: 1000 * 1024 * 1024 * 1024,
+            expireEpochSec: (tNow ~/ 1000) + 300 * 86400,
+          ),
+        );
 
         await tester.pumpWidget(
           TestApp(
@@ -569,6 +600,37 @@ void main() {
       (tester) async {
         final db = await createSeededDb(tzOffsetMinutes: 480);
         addTearDown(db.close);
+        final tNow = DateTime.now().toUtc().millisecondsSinceEpoch;
+        await db.upsertSubscription(
+          TrackedSubscription(
+            id: 'url:cycle',
+            source: TrackedSubscriptionSource.standaloneUrl,
+            name: 'Annual Monthly Reset',
+            url: 'https://sub.example.com/annual',
+            billingCycleMonths: 12,
+            monthlyResetDay: 20,
+            costAmount: 900000,
+            costCurrency: 'VND',
+            createdAtMs: tNow,
+            updatedAtMs: tNow,
+          ),
+        );
+        await db.insertSnapshot(
+          HeaderSnapshot(
+            subscriptionId: 'url:cycle',
+            requestedAtMs: tNow - 100,
+            recordedAtMs: tNow - 50,
+            statDayKey: const StatsTimeConfig().dayKeyFor(tNow),
+            statHourSlot: const StatsTimeConfig().hourSlotFor(tNow),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 0,
+            downloadBytes: 200 * 1024 * 1024 * 1024,
+            totalBytes: 1000 * 1024 * 1024 * 1024,
+            expireEpochSec: (tNow ~/ 1000) + 300 * 86400,
+          ),
+        );
 
         await tester.pumpWidget(
           TestApp(
@@ -612,6 +674,37 @@ void main() {
 
         final db = await createSeededDb(tzOffsetMinutes: 480);
         addTearDown(db.close);
+        final tNow = DateTime.now().toUtc().millisecondsSinceEpoch;
+        await db.upsertSubscription(
+          TrackedSubscription(
+            id: 'url:cycle',
+            source: TrackedSubscriptionSource.standaloneUrl,
+            name: 'Annual Monthly Reset',
+            url: 'https://sub.example.com/annual',
+            billingCycleMonths: 12,
+            monthlyResetDay: 20,
+            costAmount: 900000,
+            costCurrency: 'VND',
+            createdAtMs: tNow,
+            updatedAtMs: tNow,
+          ),
+        );
+        await db.insertSnapshot(
+          HeaderSnapshot(
+            subscriptionId: 'url:cycle',
+            requestedAtMs: tNow - 100,
+            recordedAtMs: tNow - 50,
+            statDayKey: const StatsTimeConfig().dayKeyFor(tNow),
+            statHourSlot: const StatsTimeConfig().hourSlotFor(tNow),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 0,
+            downloadBytes: 200 * 1024 * 1024 * 1024,
+            totalBytes: 1000 * 1024 * 1024 * 1024,
+            expireEpochSec: (tNow ~/ 1000) + 300 * 86400,
+          ),
+        );
 
         for (final locale in <Locale>[
           const Locale('en'),

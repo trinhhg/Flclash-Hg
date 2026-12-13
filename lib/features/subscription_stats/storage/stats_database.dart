@@ -151,6 +151,7 @@ class StatsDatabase extends GeneratedDatabase {
           'cost_amount REAL NULL, '
           'cost_currency TEXT NULL, '
           'billing_cycle_months INTEGER NULL, '
+          'monthly_reset_day INTEGER NULL, '
           'notes TEXT NULL, '
           'telegram_enabled INTEGER NOT NULL DEFAULT 1, '
           'smart_alerts_enabled INTEGER NOT NULL DEFAULT 1, '
@@ -226,6 +227,7 @@ class StatsDatabase extends GeneratedDatabase {
       'cost_amount': 'REAL NULL',
       'cost_currency': 'TEXT NULL',
       'billing_cycle_months': 'INTEGER NULL',
+      'monthly_reset_day': 'INTEGER NULL',
       'notes': 'TEXT NULL',
       'telegram_enabled': 'INTEGER NOT NULL DEFAULT 1',
       'smart_alerts_enabled': 'INTEGER NOT NULL DEFAULT 1',
@@ -458,10 +460,11 @@ class StatsDatabase extends GeneratedDatabase {
       'enabled, notify_on_auto_sync, interval_minutes, '
       'tz_offset_minutes_override, day_start_minute_override, '
       'retention_days, created_at_ms, updated_at_ms, '
-      'provider_name, cost_amount, cost_currency, billing_cycle_months, notes, '
+      'provider_name, cost_amount, cost_currency, billing_cycle_months, '
+      'monthly_reset_day, notes, '
       'telegram_enabled, smart_alerts_enabled, '
       'quota_alert_thresholds, spike_alert_gb_per_hour'
-      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+      ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
       'ON CONFLICT(id) DO UPDATE SET '
       'source = excluded.source, '
       'profile_id = excluded.profile_id, '
@@ -480,6 +483,7 @@ class StatsDatabase extends GeneratedDatabase {
       'cost_amount = excluded.cost_amount, '
       'cost_currency = excluded.cost_currency, '
       'billing_cycle_months = excluded.billing_cycle_months, '
+      'monthly_reset_day = excluded.monthly_reset_day, '
       'notes = excluded.notes, '
       'telegram_enabled = excluded.telegram_enabled, '
       'smart_alerts_enabled = excluded.smart_alerts_enabled, '
@@ -505,6 +509,7 @@ class StatsDatabase extends GeneratedDatabase {
         subscription.costAmount,
         subscription.costCurrency,
         subscription.billingCycleMonths,
+        subscription.monthlyResetDay,
         subscription.notes,
         subscription.telegramEnabled ? 1 : 0,
         subscription.smartAlertsEnabled ? 1 : 0,
@@ -1053,6 +1058,7 @@ class StatsDatabase extends GeneratedDatabase {
                 costCurrency: sub.costCurrency ?? match.costCurrency,
                 billingCycleMonths:
                     sub.billingCycleMonths ?? match.billingCycleMonths,
+                monthlyResetDay: sub.monthlyResetDay ?? match.monthlyResetDay,
                 notes: sub.notes ?? match.notes,
                 telegramEnabled: sub.telegramEnabled,
                 smartAlertsEnabled: sub.smartAlertsEnabled,
@@ -1145,6 +1151,7 @@ class StatsDatabase extends GeneratedDatabase {
       costAmount: row.readNullable<double>('cost_amount'),
       costCurrency: row.readNullable<String>('cost_currency'),
       billingCycleMonths: row.readNullable<int>('billing_cycle_months'),
+      monthlyResetDay: row.readNullable<int>('monthly_reset_day'),
       notes: row.readNullable<String>('notes'),
       telegramEnabled: row.read<int>('telegram_enabled') == 1,
       smartAlertsEnabled: row.read<int>('smart_alerts_enabled') == 1,

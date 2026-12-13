@@ -157,7 +157,13 @@ class SubscriptionHeaderParser {
     return lower == 'null' ||
         lower == 'none' ||
         lower == 'never' ||
-        lower == '-';
+        lower == '-' ||
+        lower == 'undefined' ||
+        lower == 'unlimited' ||
+        lower == 'permanent' ||
+        lower == 'false' ||
+        lower == '-1' ||
+        lower == '∞';
   }
 
   static ParsedSubscriptionHeader parse(String? rawHeader) {
@@ -186,7 +192,11 @@ class SubscriptionHeaderParser {
       final eqIndex = segment.indexOf('=');
       if (eqIndex < 0) {
         final bareKey = segment.toLowerCase();
-        if (expectedFields.contains(bareKey)) {
+        if (bareKey == 'expire') {
+          seenKeys.add(bareKey);
+          invalidSet.remove(bareKey);
+          values[bareKey] = null;
+        } else if (expectedFields.contains(bareKey)) {
           seenKeys.add(bareKey);
           invalidSet.add(bareKey);
           values[bareKey] = null;
