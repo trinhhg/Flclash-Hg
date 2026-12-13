@@ -493,10 +493,13 @@ class _SourcesAndSettingsViewState
           ListItem(
             leading: const GlyphIcon(AppGlyphs.edit),
             title: Text('${l10n.custom} User-Agent'),
-            trailing: Text(
-              settings.defaultUserAgent,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            trailing: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 130),
+              child: Text(
+                settings.defaultUserAgent,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             onTap: () => unawaited(_pickCustomUa(settings)),
           ),
@@ -861,7 +864,7 @@ class _SourcesAndSettingsViewState
           ),
           const ListItem(
             leading: GlyphIcon(AppGlyphs.info),
-            title: Text('Flclash Hg · 0.9.5 hg 4'),
+            title: Text('Flclash Hg · 0.9.5 hg 5'),
             subtitle: Text('com.trinhhg.flclash'),
           ),
         ],

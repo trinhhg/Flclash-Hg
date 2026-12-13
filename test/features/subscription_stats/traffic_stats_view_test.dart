@@ -7,6 +7,8 @@ import 'package:fl_clash/features/subscription_stats/views/sources_and_settings_
 import 'package:fl_clash/features/subscription_stats/views/sync_history_logs_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/telegram_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/traffic_usage_view.dart';
+import 'package:fl_clash/features/subscription_stats/widgets/interval_timeline_card.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
@@ -337,12 +339,23 @@ void main() {
         expect(find.textContaining('8228 GB'), findsOneWidget);
         expect(find.textContaining('Vĩnh viễn'), findsOneWidget);
         await tester.scrollUntilVisible(
-          find.text('Biểu đồ tiêu thụ theo mốc'),
+          find.text(
+            lookupAppLocalizations(
+              const Locale('vi'),
+            ).trafficStatsIntervalChartTitle,
+          ),
           250,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
-        expect(find.text('Biểu đồ tiêu thụ theo mốc'), findsOneWidget);
+        expect(
+          find.text(
+            lookupAppLocalizations(
+              const Locale('vi'),
+            ).trafficStatsIntervalChartTitle,
+          ),
+          findsOneWidget,
+        );
 
         await tester.pumpWidget(
           TestApp(
@@ -491,7 +504,107 @@ void main() {
     );
 
     testWidgets(
-      'renders PortfolioOverviewView, TrafficStatsView chart, SourcesAndSettingsView, SmartAlertsSettingsView and TelegramSettingsView on 360x640 phone without overflow',
+      'IntervalUsageTimelineCard resets daily from 00:00 and excludes yesterday intervals',
+      (tester) async {
+        const gib = 1024 * 1024 * 1024;
+        const timeConfig = StatsTimeConfig(tzOffsetMinutes: 480);
+        // 2026-12-13 12:00 UTC+8
+        final nowMs = DateTime.utc(2026, 12, 13, 4, 0).millisecondsSinceEpoch;
+        HeaderSnapshot snap(DateTime utcTime, int up, int down) {
+          final ms = utcTime.millisecondsSinceEpoch;
+          return HeaderSnapshot(
+            subscriptionId: 'sub-day',
+            requestedAtMs: ms - 100,
+            recordedAtMs: ms,
+            statDayKey: timeConfig.dayKeyFor(ms),
+            statHourSlot: timeConfig.hourSlotFor(ms),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: up,
+            downloadBytes: down,
+            totalBytes: 100 * gib,
+          );
+        }
+
+        final report = const TrafficCalculator().buildReport(
+          subscriptionId: 'sub-day',
+          timeConfig: timeConfig,
+          nowUtcMs: nowMs,
+          snapshots: [
+            // Yesterday (2026-12-12 20:00 -> 21:00 UTC+8): delta = +7 GB
+            snap(DateTime.utc(2026, 12, 12, 12, 0), 0, 0),
+            snap(DateTime.utc(2026, 12, 12, 13, 0), 1 * gib, 6 * gib),
+            // Overnight pure yesterday grace rollover (23:10 -> 00:05 UTC+8): +1 GB
+            snap(DateTime.utc(2026, 12, 12, 15, 10), 1 * gib, 6 * gib),
+            snap(DateTime.utc(2026, 12, 12, 16, 5), 1 * gib, 7 * gib),
+            // Today (2026-12-13 08:00 -> 09:00 UTC+8): delta = +3 GB
+            snap(DateTime.utc(2026, 12, 13, 0, 0), 1 * gib, 7 * gib),
+            snap(DateTime.utc(2026, 12, 13, 1, 0), 1 * gib, 10 * gib),
+          ],
+        );
+
+        await tester.pumpWidget(
+          TestApp(
+            locale: const Locale('vi'),
+            child: SingleChildScrollView(
+              child: IntervalUsageTimelineCard(
+                report: report,
+                unitSystem: TrafficUnitSystem.binary1024,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('+3 GB'), findsWidgets);
+        expect(find.text('+7 GB'), findsNothing);
+        expect(find.text('+1 GB'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'TrafficUsageView switches Day/Week/Month and navigates periods',
+      (tester) async {
+        final db = await createSeededDb(tzOffsetMinutes: 480);
+        addTearDown(db.close);
+
+        await tester.pumpWidget(
+          TestApp(
+            locale: const Locale('en'),
+            overrides: [
+              statsDatabaseProvider.overrideWithValue(db),
+              statsAutoBackupProvider.overrideWithValue(
+                createTempBackupService(),
+              ),
+            ],
+            child: const TrafficUsageView(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Traffic usage'), findsOneWidget);
+        expect(find.text('Today'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Previous period'));
+        await tester.pumpAndSettle();
+        expect(find.text('Yesterday'), findsOneWidget);
+
+        await tester.tap(find.text('Week'));
+        await tester.pumpAndSettle();
+        expect(find.text('This week'), findsOneWidget);
+
+        await tester.tap(find.text('Month'));
+        await tester.pumpAndSettle();
+        expect(find.text('This month'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'renders all views cleanly across en, vi, zh on 360x640 phone without overflow',
       (tester) async {
         tester.view.physicalSize = const Size(360, 640);
         tester.view.devicePixelRatio = 1.0;
@@ -500,32 +613,43 @@ void main() {
         final db = await createSeededDb(tzOffsetMinutes: 480);
         addTearDown(db.close);
 
-        for (final view in <Widget>[
-          const PortfolioOverviewView(),
-          const TrafficStatsView(),
-          const SyncHistoryLogsView(),
-          const SourcesAndSettingsView(),
-          const SmartAlertsSettingsView(),
-          const TelegramSettingsView(),
+        for (final locale in <Locale>[
+          const Locale('en'),
+          const Locale('vi'),
+          const Locale('zh'),
         ]) {
-          await tester.pumpWidget(
-            TestApp(
-              locale: const Locale('vi'),
-              overrides: [
-                statsDatabaseProvider.overrideWithValue(db),
-                statsAutoBackupProvider.overrideWithValue(
-                  createTempBackupService(),
-                ),
-              ],
-              child: view,
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: 'Failed on $view');
-          if (view is PortfolioOverviewView) {
-            expect(find.text('Sắp xếp theo'), findsNothing);
-          } else if (view is TrafficStatsView) {
-            expect(find.text('Gần đây'), findsNothing);
+          for (final view in <Widget>[
+            const PortfolioOverviewView(),
+            const TrafficUsageView(),
+            const TrafficStatsView(),
+            const SyncHistoryLogsView(),
+            const SourcesAndSettingsView(),
+            const SmartAlertsSettingsView(),
+            const TelegramSettingsView(),
+          ]) {
+            await tester.pumpWidget(
+              TestApp(
+                locale: locale,
+                overrides: [
+                  statsDatabaseProvider.overrideWithValue(db),
+                  statsAutoBackupProvider.overrideWithValue(
+                    createTempBackupService(),
+                  ),
+                ],
+                child: view,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'Failed on $view with locale $locale',
+            );
+            if (view is PortfolioOverviewView) {
+              expect(find.text('Sắp xếp theo'), findsNothing);
+            } else if (view is TrafficStatsView) {
+              expect(find.text('Gần đây'), findsNothing);
+            }
           }
         }
       },

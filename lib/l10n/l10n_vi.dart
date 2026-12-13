@@ -5099,7 +5099,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsSortNameDesc => 'Theo tên A-Z';
 
   @override
-  String get trafficStatsIntervalChartTitle => 'Biểu đồ tiêu thụ theo mốc';
+  String get trafficStatsIntervalChartTitle => 'Tiêu thụ theo mốc';
 
   @override
   String get trafficStatsIntervalToday => 'Hôm nay';
@@ -5109,7 +5109,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trafficStatsIntervalEmpty =>
-      'Cần ít nhất 2 lần sync để vẽ biểu đồ đường tiêu thụ.';
+      'Hôm nay chưa có mốc tiêu thụ nào (tự làm mới lúc 00:00).';
 
   @override
   String get trafficStatsBillingPlanType => 'Loại gói / Chu kỳ';
@@ -5131,6 +5131,74 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsRunsOutThisMonth => 'Có thể vượt hạn mức tháng';
 
   @override
-  String get trafficStatsSwipeTimelineHint =>
-      'Vuốt sang phải trên biểu đồ để xem các mốc trước';
+  String get trafficStatsSwipeTimelineHint => 'Vuốt biểu đồ để xem mốc trước';
+
+  @override
+  String get trafficStatsUsageTab => 'Lưu lượng';
+
+  @override
+  String get trafficStatsUsageTitle => 'Lưu lượng sử dụng';
+
+  @override
+  String get trafficStatsUsageDay => 'Ngày';
+
+  @override
+  String get trafficStatsUsageWeek => 'Tuần';
+
+  @override
+  String get trafficStatsUsageMonth => 'Tháng';
+
+  @override
+  String get trafficStatsUsageYesterday => 'Hôm qua';
+
+  @override
+  String get trafficStatsUsageThisWeekLabel => 'Tuần này';
+
+  @override
+  String get trafficStatsUsageLastWeekLabel => 'Tuần trước';
+
+  @override
+  String get trafficStatsUsageThisMonthLabel => 'Tháng này';
+
+  @override
+  String get trafficStatsUsageLastMonthLabel => 'Tháng trước';
+
+  @override
+  String get trafficStatsUsagePrevPeriod => 'Kỳ trước';
+
+  @override
+  String get trafficStatsUsageNextPeriod => 'Kỳ sau';
+
+  @override
+  String get trafficStatsUsageAllSources => 'Tất cả nguồn';
+
+  @override
+  String get trafficStatsUsageSelectScope => 'Chọn nguồn xem';
+
+  @override
+  String get trafficStatsUsageBySource => 'Theo từng nguồn';
+
+  @override
+  String get trafficStatsUsageNoData => 'Chưa có lưu lượng trong kỳ này';
+
+  @override
+  String get trafficStatsWeekdayMon => 'T2';
+
+  @override
+  String get trafficStatsWeekdayTue => 'T3';
+
+  @override
+  String get trafficStatsWeekdayWed => 'T4';
+
+  @override
+  String get trafficStatsWeekdayThu => 'T5';
+
+  @override
+  String get trafficStatsWeekdayFri => 'T6';
+
+  @override
+  String get trafficStatsWeekdaySat => 'T7';
+
+  @override
+  String get trafficStatsWeekdaySun => 'CN';
 }

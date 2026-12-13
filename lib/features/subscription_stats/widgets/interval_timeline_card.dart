@@ -20,7 +20,7 @@ class IntervalUsageTimelineCard extends StatefulWidget {
     this.displayMode = TrafficDisplayMode.auto,
   });
 
-  static const int maxTimelineIntervals = 48;
+  static const int maxTimelineIntervals = 96;
 
   final TrafficReport report;
   final TrafficUnitSystem unitSystem;
@@ -32,8 +32,8 @@ class IntervalUsageTimelineCard extends StatefulWidget {
 }
 
 class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
-  static const double _slotWidth = 78.0;
-  static const double _padX = 18.0;
+  static const double _slotWidth = 68.0;
+  static const double _padX = 16.0;
   static const int _recentRowsLimit = 8;
 
   late final ScrollController _chartScrollController;
@@ -52,14 +52,41 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
   }
 
   List<SnapshotDelta> _selectDeltas() {
-    final usable = widget.report.deltas
-        .where((d) => d.totalDeltaBytes != null && d.durationMs > 0)
+    final tc = widget.report.timeConfig;
+    final todayKey = widget.report.todayDayKey;
+    final todayStartMs = tc.dayStartUtcMs(todayKey);
+    const graceMs = 15 * StatsTimeConfig.msPerMinute;
+
+    final todayDeltas = widget.report.deltas
+        .where((d) {
+          if (d.totalDeltaBytes == null || d.durationMs <= 0) {
+            return false;
+          }
+          if (tc.dayKeyFor(d.currentSnapshot.recordedAtMs) != todayKey) {
+            return false;
+          }
+          final prevDayKey = tc.dayKeyFor(d.previousSnapshot.recordedAtMs);
+          if (prevDayKey != todayKey) {
+            final afterMidnightMs =
+                d.currentSnapshot.recordedAtMs - todayStartMs;
+            final beforeMidnightMs =
+                todayStartMs - d.previousSnapshot.recordedAtMs;
+            final yesterdayShare = d.durationMs > 0
+                ? beforeMidnightMs / d.durationMs
+                : 0.0;
+            if (afterMidnightMs <= graceMs && yesterdayShare >= 0.75) {
+              return false;
+            }
+          }
+          return true;
+        })
         .toList(growable: false);
-    if (usable.length <= IntervalUsageTimelineCard.maxTimelineIntervals) {
-      return usable;
+
+    if (todayDeltas.length <= IntervalUsageTimelineCard.maxTimelineIntervals) {
+      return todayDeltas;
     }
-    return usable.sublist(
-      usable.length - IntervalUsageTimelineCard.maxTimelineIntervals,
+    return todayDeltas.sublist(
+      todayDeltas.length - IntervalUsageTimelineCard.maxTimelineIntervals,
     );
   }
 
@@ -74,26 +101,9 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
     return '$hh:$mm';
   }
 
-  String _formatShortDate(int utcMs) {
-    final tc = widget.report.timeConfig;
-    final dt = DateTime.fromMillisecondsSinceEpoch(
-      utcMs + tc.tzOffsetMinutes * StatsTimeConfig.msPerMinute,
-      isUtc: true,
-    );
-    final mm = dt.month.toString().padLeft(2, '0');
-    final dd = dt.day.toString().padLeft(2, '0');
-    return '$mm/$dd';
-  }
-
-  String _windowLabel(SnapshotDelta delta, {bool includeDateIfPast = true}) {
-    final base =
-        '${_formatClock(delta.previousSnapshot.recordedAtMs)} → '
+  String _windowLabel(SnapshotDelta delta) {
+    return '${_formatClock(delta.previousSnapshot.recordedAtMs)} → '
         '${_formatClock(delta.currentSnapshot.recordedAtMs)}';
-    if (!includeDateIfPast ||
-        delta.currentSnapshot.statDayKey == widget.report.todayDayKey) {
-      return base;
-    }
-    return '${_formatShortDate(delta.currentSnapshot.recordedAtMs)} · $base';
   }
 
   void _selectIndex(
@@ -185,14 +195,6 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
       for (final d in chronological)
         _formatClock(d.currentSnapshot.recordedAtMs),
     ];
-    final dayBadges = <String?>[
-      for (var i = 0; i < chronological.length; i++)
-        (i == 0 ||
-                chronological[i].currentSnapshot.statDayKey !=
-                    chronological[i - 1].currentSnapshot.statDayKey)
-            ? _formatShortDate(chronological[i].currentSnapshot.recordedAtMs)
-            : null,
-    ];
     final valueLabels = <String>[
       for (final d in chronological)
         TrafficFormatter.formatBytes(
@@ -202,6 +204,12 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
           decimals: 1,
         ),
     ];
+    final maxLabel = TrafficFormatter.formatBytes(
+      maxBytes,
+      unitSystem: widget.unitSystem,
+      displayMode: widget.displayMode,
+      decimals: 1,
+    );
 
     return DashboardCard(
       semanticLabel: l10n.trafficStatsIntervalChartTitle,
@@ -261,6 +269,26 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Row(
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    maxLabel,
+                                    style: DashboardText.label(
+                                      context,
+                                    ).toTabular,
+                                  ),
+                                  Expanded(
+                                    child: Container(
+                                      height: 1,
+                                      color: scheme.onSurface.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
                               SingleChildScrollView(
                                 controller: _chartScrollController,
                                 scrollDirection: Axis.horizontal,
@@ -281,17 +309,26 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                                   },
                                   child: SizedBox(
                                     width: canvasWidth,
-                                    height: 136,
+                                    height: 132,
                                     child: CustomPaint(
-                                      painter: _IntervalSpanPainter(
-                                        values: [
+                                      painter: _CleanIntervalBarPainter(
+                                        downloadValues: [
+                                          for (final d in chronological)
+                                            (d.downloadDeltaBytes ?? 0)
+                                                .toDouble(),
+                                        ],
+                                        uploadValues: [
+                                          for (final d in chronological)
+                                            (d.uploadDeltaBytes ?? 0)
+                                                .toDouble(),
+                                        ],
+                                        totalValues: [
                                           for (final d in chronological)
                                             (d.totalDeltaBytes ?? 0).toDouble(),
                                         ],
                                         valueLabels: valueLabels,
                                         startClocks: startClocks,
                                         endClocks: endClocks,
-                                        dayBadges: dayBadges,
                                         resetFlags: [
                                           for (final d in chronological)
                                             d.hasAnyReset,
@@ -299,14 +336,13 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                                         selectedIndex: selectedIndex,
                                         slotWidth: _slotWidth,
                                         padX: _padX,
-                                        lineColor: scheme.primary,
+                                        downloadColor: scheme.primary,
+                                        uploadColor: colors.series2,
                                         warnColor: colors.warn,
                                         labelColor: scheme.onSurfaceVariant,
                                         selectedLabelColor: scheme.onSurface,
-                                        gridColor: scheme.onSurface.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                        dotHoleColor: colors.tone,
+                                        baselineColor: scheme.onSurface
+                                            .withValues(alpha: 0.1),
                                       ),
                                     ),
                                   ),
@@ -331,34 +367,42 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                                       ),
                                     ),
                                   ),
-                                  Text(
-                                    TrafficFormatter.formatGbPerHour(
-                                      selectedRatePerHour,
-                                      unitSystem: widget.unitSystem,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: Text(
+                                        TrafficFormatter.formatGbPerHour(
+                                          selectedRatePerHour,
+                                          unitSystem: widget.unitSystem,
+                                        ),
+                                        maxLines: 1,
+                                        style: DashboardText.label(
+                                          context,
+                                          color: scheme.primary,
+                                        ).toTabular,
+                                      ),
                                     ),
-                                    maxLines: 1,
-                                    style: DashboardText.label(
-                                      context,
-                                      color: scheme.primary,
-                                    ).toTabular,
                                   ),
                                 ],
                               ),
                               if (canSwipe) ...[
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 6),
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  spacing: 8,
                                   children: [
-                                    Text(
-                                      l10n.trafficStatsSwipeTimelineHint,
-                                      style: DashboardText.label(context),
+                                    Expanded(
+                                      child: Text(
+                                        l10n.trafficStatsSwipeTimelineHint,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: DashboardText.label(context),
+                                      ),
                                     ),
-                                    Text(
-                                      '${chronological.length}',
-                                      style: DashboardText.label(
-                                        context,
-                                      ).toTabular,
+                                    TonalChip(
+                                      label: '${chronological.length}',
+                                      color: colors.card,
+                                      foregroundColor: scheme.onSurfaceVariant,
                                     ),
                                   ],
                                 ),
@@ -434,134 +478,175 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
   }
 }
 
-class _IntervalSpanPainter extends CustomPainter {
-  const _IntervalSpanPainter({
-    required this.values,
+class _CleanIntervalBarPainter extends CustomPainter {
+  const _CleanIntervalBarPainter({
+    required this.downloadValues,
+    required this.uploadValues,
+    required this.totalValues,
     required this.valueLabels,
     required this.startClocks,
     required this.endClocks,
-    required this.dayBadges,
     required this.resetFlags,
     required this.selectedIndex,
     required this.slotWidth,
     required this.padX,
-    required this.lineColor,
+    required this.downloadColor,
+    required this.uploadColor,
     required this.warnColor,
     required this.labelColor,
     required this.selectedLabelColor,
-    required this.gridColor,
-    required this.dotHoleColor,
+    required this.baselineColor,
   });
 
-  final List<double> values;
+  static const double _barWidth = 18.0;
+
+  final List<double> downloadValues;
+  final List<double> uploadValues;
+  final List<double> totalValues;
   final List<String> valueLabels;
   final List<String> startClocks;
   final List<String> endClocks;
-  final List<String?> dayBadges;
   final List<bool> resetFlags;
   final int selectedIndex;
   final double slotWidth;
   final double padX;
-  final Color lineColor;
+  final Color downloadColor;
+  final Color uploadColor;
   final Color warnColor;
   final Color labelColor;
   final Color selectedLabelColor;
-  final Color gridColor;
-  final Color dotHoleColor;
+  final Color baselineColor;
+
+  Path _capsulePath(Rect rect) {
+    final r = math.min(
+      math.min(rect.width, rect.height) / 2,
+      rect.width * 0.45,
+    );
+    return Path()
+      ..moveTo(rect.left + r, rect.top)
+      ..lineTo(rect.right - r, rect.top)
+      ..arcToPoint(Offset(rect.right, rect.top + r), radius: Radius.circular(r))
+      ..lineTo(rect.right, rect.bottom - r)
+      ..arcToPoint(
+        Offset(rect.right - r, rect.bottom),
+        radius: Radius.circular(r),
+      )
+      ..lineTo(rect.left + r, rect.bottom)
+      ..arcToPoint(
+        Offset(rect.left, rect.bottom - r),
+        radius: Radius.circular(r),
+      )
+      ..lineTo(rect.left, rect.top + r)
+      ..arcToPoint(Offset(rect.left + r, rect.top), radius: Radius.circular(r))
+      ..close();
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (values.isEmpty) {
+    if (totalValues.isEmpty) {
       return;
     }
-    const topPad = 24.0;
-    const bottomAxisHeight = 32.0;
+    const topPad = 20.0;
+    const bottomAxisHeight = 22.0;
     final plotBottom = math.max(topPad + 16.0, size.height - bottomAxisHeight);
     final plotHeight = plotBottom - topPad;
-    final totalW = values.length * slotWidth;
+    final totalW = totalValues.length * slotWidth;
 
-    final gridPaint = Paint()
-      ..color = gridColor
+    final basePaint = Paint()
+      ..color = baselineColor
       ..strokeWidth = 1;
-    for (final factor in const <double>[0.0, 0.5, 1.0]) {
-      final y = topPad + plotHeight * factor;
-      canvas.drawLine(Offset(padX, y), Offset(padX + totalW, y), gridPaint);
-    }
+    canvas.drawLine(
+      Offset(padX, plotBottom),
+      Offset(padX + totalW, plotBottom),
+      basePaint,
+    );
 
     var maxVal = 0.0;
-    for (final v in values) {
+    for (final v in totalValues) {
       if (v > maxVal) maxVal = v;
     }
 
-    final trendPoints = <Offset>[];
-    for (var i = 0; i < values.length; i++) {
+    for (var i = 0; i < totalValues.length; i++) {
       final xStart = padX + i * slotWidth;
-      final xEnd = xStart + slotWidth;
-      final norm = maxVal > 0 ? (values[i] / maxVal).clamp(0.0, 1.0) : 0.0;
-      final y = plotBottom - plotHeight * norm;
+      final centerX = xStart + slotWidth / 2;
       final isSelected = i == selectedIndex;
       final isReset = i < resetFlags.length && resetFlags[i];
-      final accent = isReset ? warnColor : lineColor;
+      final accent = isReset ? warnColor : downloadColor;
 
-      final spanLeft = xStart + 5.0;
-      final spanRight = xEnd - 5.0;
-      if (plotBottom > y) {
-        canvas.drawRect(
-          Rect.fromLTRB(spanLeft, y, spanRight, plotBottom),
-          Paint()..color = accent.withValues(alpha: isSelected ? 0.28 : 0.11),
-        );
-      }
-
-      canvas.drawLine(
-        Offset(spanLeft, y),
-        Offset(spanRight, y),
-        Paint()
-          ..color = accent
-          ..strokeWidth = isSelected ? 3.0 : 1.8
-          ..strokeCap = StrokeCap.round,
-      );
-
-      final dotRadius = isSelected ? 3.2 : 2.0;
-      canvas.drawCircle(
-        Offset(spanLeft, y),
-        dotRadius,
-        Paint()..color = accent,
-      );
-      canvas.drawCircle(
-        Offset(spanRight, y),
-        dotRadius,
-        Paint()..color = accent,
-      );
       if (isSelected) {
-        canvas.drawCircle(
-          Offset(spanLeft, y),
-          1.4,
-          Paint()..color = dotHoleColor,
-        );
-        canvas.drawCircle(
-          Offset(spanRight, y),
-          1.4,
-          Paint()..color = dotHoleColor,
+        canvas.drawRect(
+          Rect.fromLTRB(
+            xStart + 3.0,
+            topPad,
+            xStart + slotWidth - 3.0,
+            plotBottom,
+          ),
+          Paint()..color = accent.withValues(alpha: 0.08),
         );
       }
 
-      trendPoints.add(Offset((spanLeft + spanRight) / 2, y));
+      final totalVal = totalValues[i];
+      final barHeight = totalVal > 0 && maxVal > 0
+          ? math.max(3.5, (totalVal / maxVal).clamp(0.0, 1.0) * plotHeight)
+          : 2.5;
+      final barTop = plotBottom - barHeight;
+      final barLeft = centerX - _barWidth / 2;
+      final barRect = Rect.fromLTRB(
+        barLeft,
+        barTop,
+        barLeft + _barWidth,
+        plotBottom,
+      );
+
+      if (totalVal <= 0) {
+        canvas.drawPath(
+          _capsulePath(barRect),
+          Paint()..color = baselineColor.withValues(alpha: 0.45),
+        );
+      } else {
+        final downVal = math.max(0.0, downloadValues[i]);
+        final upVal = math.max(0.0, uploadValues[i]);
+        final sum = downVal + upVal;
+        final downShare = sum > 0 ? (downVal / sum).clamp(0.0, 1.0) : 1.0;
+        final downHeight = barHeight * downShare;
+
+        canvas.save();
+        canvas.clipPath(_capsulePath(barRect));
+        canvas.drawRect(
+          barRect,
+          Paint()
+            ..color = isReset
+                ? warnColor.withValues(alpha: 0.45)
+                : uploadColor.withValues(alpha: isSelected ? 1.0 : 0.72),
+        );
+        if (downHeight > 0) {
+          canvas.drawRect(
+            Rect.fromLTRB(
+              barRect.left,
+              plotBottom - downHeight,
+              barRect.right,
+              plotBottom,
+            ),
+            Paint()..color = accent.withValues(alpha: isSelected ? 1.0 : 0.78),
+          );
+        }
+        canvas.restore();
+      }
 
       _paintText(
         canvas,
         text: valueLabels[i],
         color: isSelected ? accent : labelColor,
-        fontSize: isSelected ? 10.5 : 9.5,
+        fontSize: isSelected ? 10.0 : 9.0,
         bold: isSelected,
-        anchor: Offset((xStart + xEnd) / 2, math.max(1.0, y - 15.0)),
-        centerHorizontally: true,
+        anchor: Offset(centerX, math.max(1.0, barTop - 14.0)),
         maxWidth: slotWidth - 4.0,
       );
 
       canvas.drawLine(
         Offset(xStart, plotBottom),
         Offset(xStart, plotBottom + 4.0),
-        gridPaint,
+        basePaint,
       );
       _paintText(
         canvas,
@@ -569,57 +654,27 @@ class _IntervalSpanPainter extends CustomPainter {
         color: isSelected ? selectedLabelColor : labelColor,
         fontSize: 9.5,
         bold: isSelected,
-        anchor: Offset(xStart, plotBottom + 5.0),
-        centerHorizontally: true,
-        maxWidth: slotWidth * 0.72,
-      );
-
-      final badge = i < dayBadges.length ? dayBadges[i] : null;
-      if (badge != null) {
-        _paintText(
-          canvas,
-          text: badge,
-          color: labelColor.withValues(alpha: 0.78),
-          fontSize: 8.5,
-          bold: false,
-          anchor: Offset(xStart, plotBottom + 18.0),
-          centerHorizontally: true,
-          maxWidth: slotWidth * 0.72,
-        );
-      }
-    }
-
-    if (trendPoints.length >= 2) {
-      final path = Path()..moveTo(trendPoints.first.dx, trendPoints.first.dy);
-      for (var i = 1; i < trendPoints.length; i++) {
-        path.lineTo(trendPoints[i].dx, trendPoints[i].dy);
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = lineColor.withValues(alpha: 0.45)
-          ..strokeWidth = 1.4
-          ..style = PaintingStyle.stroke,
+        anchor: Offset(xStart, plotBottom + 6.0),
+        maxWidth: slotWidth * 0.74,
       );
     }
 
-    final finalX = padX + values.length * slotWidth;
+    final finalX = padX + totalValues.length * slotWidth;
     canvas.drawLine(
       Offset(finalX, plotBottom),
       Offset(finalX, plotBottom + 4.0),
-      gridPaint,
+      basePaint,
     );
     _paintText(
       canvas,
       text: endClocks.last,
-      color: selectedIndex == values.length - 1
+      color: selectedIndex == totalValues.length - 1
           ? selectedLabelColor
           : labelColor,
       fontSize: 9.5,
-      bold: selectedIndex == values.length - 1,
-      anchor: Offset(finalX, plotBottom + 5.0),
-      centerHorizontally: true,
-      maxWidth: slotWidth * 0.72,
+      bold: selectedIndex == totalValues.length - 1,
+      anchor: Offset(finalX, plotBottom + 6.0),
+      maxWidth: slotWidth * 0.74,
     );
   }
 
@@ -630,7 +685,6 @@ class _IntervalSpanPainter extends CustomPainter {
     required double fontSize,
     required bool bold,
     required Offset anchor,
-    required bool centerHorizontally,
     required double maxWidth,
   }) {
     final painter = TextPainter(
@@ -646,15 +700,14 @@ class _IntervalSpanPainter extends CustomPainter {
       maxLines: 1,
       ellipsis: '…',
     )..layout(maxWidth: maxWidth);
-    final dx = centerHorizontally ? anchor.dx - painter.width / 2 : anchor.dx;
-    painter.paint(canvas, Offset(dx, anchor.dy));
+    painter.paint(canvas, Offset(anchor.dx - painter.width / 2, anchor.dy));
   }
 
   @override
-  bool shouldRepaint(_IntervalSpanPainter oldDelegate) =>
+  bool shouldRepaint(_CleanIntervalBarPainter oldDelegate) =>
       oldDelegate.selectedIndex != selectedIndex ||
-      oldDelegate.lineColor != lineColor ||
-      !listEquals(oldDelegate.values, values) ||
+      oldDelegate.downloadColor != downloadColor ||
+      !listEquals(oldDelegate.totalValues, totalValues) ||
       !listEquals(oldDelegate.valueLabels, valueLabels);
 }
 
@@ -714,17 +767,23 @@ class _TimelineIntervalRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  deltaText,
-                  maxLines: 1,
-                  style: DashboardText.figure(
-                    context,
-                    AppTextStyle.footnote,
-                    color: hasReset
-                        ? colors.warn
-                        : selected
-                        ? scheme.primary
-                        : null,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      deltaText,
+                      maxLines: 1,
+                      style: DashboardText.figure(
+                        context,
+                        AppTextStyle.footnote,
+                        color: hasReset
+                            ? colors.warn
+                            : selected
+                            ? scheme.primary
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
               ],

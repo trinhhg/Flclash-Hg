@@ -515,11 +515,14 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                   children: [
                     Flexible(
                       flex: 2,
-                      child: Text(
-                        appLocalizations.trafficStatsQuotaUsed,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DashboardText.label(context),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          appLocalizations.trafficStatsQuotaUsed,
+                          maxLines: 1,
+                          style: DashboardText.label(context),
+                        ),
                       ),
                     ),
                     Flexible(
@@ -688,24 +691,30 @@ class _LatestDeltaCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${_formatClock(delta.previousSnapshot.recordedAtMs)} → '
-                      '${_formatClock(delta.currentSnapshot.recordedAtMs)}',
-                      maxLines: 1,
-                      style: DashboardText.label(context).toTabular,
-                    ),
-                    if (delta.hasAnyReset) ...[
-                      const SizedBox(height: 4),
-                      TonalChip(
-                        label: appLocalizations.trafficStatsCounterReset,
-                        color: colors.warnContainer,
-                        foregroundColor: colors.onWarnContainer,
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          '${_formatClock(delta.previousSnapshot.recordedAtMs)} → '
+                          '${_formatClock(delta.currentSnapshot.recordedAtMs)}',
+                          maxLines: 1,
+                          style: DashboardText.label(context).toTabular,
+                        ),
                       ),
+                      if (delta.hasAnyReset) ...[
+                        const SizedBox(height: 4),
+                        TonalChip(
+                          label: appLocalizations.trafficStatsCounterReset,
+                          color: colors.warnContainer,
+                          foregroundColor: colors.onWarnContainer,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -803,6 +812,7 @@ class _TodaySummaryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
+                flex: 3,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
@@ -818,29 +828,39 @@ class _TodaySummaryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    appLocalizations.trafficStatsAvgPerHour,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DashboardText.label(context),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    TrafficFormatter.formatGbPerHour(
-                      avgBytesPerHour,
-                      unitSystem: unitSystem,
+              Flexible(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        appLocalizations.trafficStatsAvgPerHour,
+                        maxLines: 1,
+                        style: DashboardText.label(context),
+                      ),
                     ),
-                    maxLines: 1,
-                    style: DashboardText.figure(
-                      context,
-                      AppTextStyle.headline,
-                      color: scheme.primary,
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        TrafficFormatter.formatGbPerHour(
+                          avgBytesPerHour,
+                          unitSystem: unitSystem,
+                        ),
+                        maxLines: 1,
+                        style: DashboardText.figure(
+                          context,
+                          AppTextStyle.headline,
+                          color: scheme.primary,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

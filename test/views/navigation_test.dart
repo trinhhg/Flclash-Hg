@@ -36,10 +36,11 @@ void main() {
       if (item.modes.contains(mode)) item.label,
   ];
 
-  test('desktop sidebar keeps the 4 core tracker tabs', () {
+  test('desktop sidebar keeps the 5 core tracker tabs', () {
     for (final capturing in [false, true]) {
       expect(labelsFor(NavigationItemMode.desktop, capturing: capturing), [
         PageLabel.dashboard,
+        PageLabel.trafficUsage,
         PageLabel.trafficStats,
         PageLabel.logs,
         PageLabel.tools,
@@ -47,10 +48,11 @@ void main() {
     }
   });
 
-  test('mobile bar keeps the 4 core tracker tabs', () {
+  test('mobile bar keeps the 5 core tracker tabs', () {
     for (final capturing in [false, true]) {
       expect(labelsFor(NavigationItemMode.mobile, capturing: capturing), [
         PageLabel.dashboard,
+        PageLabel.trafficUsage,
         PageLabel.trafficStats,
         PageLabel.logs,
         PageLabel.tools,

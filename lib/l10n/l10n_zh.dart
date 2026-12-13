@@ -4812,7 +4812,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsSortNameDesc => '按名称 (A-Z)';
 
   @override
-  String get trafficStatsIntervalChartTitle => '时段消耗时间轴';
+  String get trafficStatsIntervalChartTitle => '时段消耗';
 
   @override
   String get trafficStatsIntervalToday => '今日';
@@ -4821,7 +4821,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsIntervalRecent => '最近';
 
   @override
-  String get trafficStatsIntervalEmpty => '至少需要 2 次同步记录才能绘制时段消耗时间轴。';
+  String get trafficStatsIntervalEmpty => '今日尚无时段记录（每日 00:00 自动重置）。';
 
   @override
   String get trafficStatsBillingPlanType => '套餐计费周期';
@@ -4843,5 +4843,74 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsRunsOutThisMonth => '可能超出本月配额';
 
   @override
-  String get trafficStatsSwipeTimelineHint => '在图表上向右滑动可查看更早时段';
+  String get trafficStatsSwipeTimelineHint => '右滑查看更早时段';
+
+  @override
+  String get trafficStatsUsageTab => '流量';
+
+  @override
+  String get trafficStatsUsageTitle => '流量使用';
+
+  @override
+  String get trafficStatsUsageDay => '日';
+
+  @override
+  String get trafficStatsUsageWeek => '周';
+
+  @override
+  String get trafficStatsUsageMonth => '月';
+
+  @override
+  String get trafficStatsUsageYesterday => '昨天';
+
+  @override
+  String get trafficStatsUsageThisWeekLabel => '本周';
+
+  @override
+  String get trafficStatsUsageLastWeekLabel => '上周';
+
+  @override
+  String get trafficStatsUsageThisMonthLabel => '本月';
+
+  @override
+  String get trafficStatsUsageLastMonthLabel => '上月';
+
+  @override
+  String get trafficStatsUsagePrevPeriod => '上一周期';
+
+  @override
+  String get trafficStatsUsageNextPeriod => '下一周期';
+
+  @override
+  String get trafficStatsUsageAllSources => '全部来源';
+
+  @override
+  String get trafficStatsUsageSelectScope => '筛选来源';
+
+  @override
+  String get trafficStatsUsageBySource => '按来源分布';
+
+  @override
+  String get trafficStatsUsageNoData => '该周期暂无流量记录';
+
+  @override
+  String get trafficStatsWeekdayMon => '周一';
+
+  @override
+  String get trafficStatsWeekdayTue => '周二';
+
+  @override
+  String get trafficStatsWeekdayWed => '周三';
+
+  @override
+  String get trafficStatsWeekdayThu => '周四';
+
+  @override
+  String get trafficStatsWeekdayFri => '周五';
+
+  @override
+  String get trafficStatsWeekdaySat => '周六';
+
+  @override
+  String get trafficStatsWeekdaySun => '周日';
 }

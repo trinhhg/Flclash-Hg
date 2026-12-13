@@ -137,12 +137,15 @@ class HistoryDayBadgeHeader extends StatelessWidget {
               : scheme.onSurface,
         ),
         Expanded(
-          child: Text(
-            summaryText,
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context).toTabular,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: Text(
+              summaryText,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              style: DashboardText.label(context).toTabular,
+            ),
           ),
         ),
       ],
@@ -380,13 +383,16 @@ class SnapshotRowTile extends StatelessWidget {
             spacing: 8,
             children: [
               Expanded(
-                child: Text(
-                  _formatTimestamp(snapshot.recordedAtMs),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.subheadline
-                      .of(context, emphasized: true)
-                      .toTabular,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    _formatTimestamp(snapshot.recordedAtMs),
+                    maxLines: 1,
+                    style: AppTextStyle.subheadline
+                        .of(context, emphasized: true)
+                        .toTabular,
+                  ),
                 ),
               ),
               TonalChip(

@@ -425,7 +425,7 @@ class _PortfolioItemCard extends StatelessWidget {
       (_, _, _, true) => (
         scheme.errorContainer,
         scheme.onErrorContainer,
-        health.lastErrorMessage ?? l10n.error,
+        l10n.error,
       ),
       _ => (
         colors.okContainer,
@@ -504,10 +504,13 @@ class _PortfolioItemCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                TonalChip(
-                  label: statusChip.$3,
-                  color: statusChip.$1,
-                  foregroundColor: statusChip.$2,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 132),
+                  child: TonalChip(
+                    label: statusChip.$3,
+                    color: statusChip.$1,
+                    foregroundColor: statusChip.$2,
+                  ),
                 ),
                 GlyphIcon(
                   AppGlyphs.chevronForward,

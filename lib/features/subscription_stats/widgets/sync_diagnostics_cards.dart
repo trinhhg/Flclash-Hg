@@ -664,22 +664,26 @@ class _SyncLogCompactRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    spacing: 6,
-                    children: [
-                      Expanded(
-                        child: Text(
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
                           ts,
                           maxLines: 1,
                           style: DashboardText.label(context).toTabular,
                         ),
-                      ),
-                      TonalChip(
-                        label: entry.eventType.storageValue,
-                        color: style.$1,
-                        foregroundColor: style.$2,
-                      ),
-                    ],
+                        TonalChip(
+                          label: entry.eventType.storageValue,
+                          color: style.$1,
+                          foregroundColor: style.$2,
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(

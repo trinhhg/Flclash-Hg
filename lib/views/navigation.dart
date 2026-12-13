@@ -4,6 +4,7 @@ import 'package:fl_clash/features/subscription_stats/views/portfolio_overview_vi
 import 'package:fl_clash/features/subscription_stats/views/sources_and_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/sync_history_logs_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/traffic_usage_view.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/ui/icons/app_glyphs.dart';
 
@@ -21,6 +22,11 @@ class Navigation implements NavigationPort {
         glyph: AppGlyphs.dashboard,
         label: PageLabel.dashboard,
         builder: (_) => const PortfolioOverviewView(),
+      ),
+      NavigationItem(
+        glyph: AppGlyphs.status,
+        label: PageLabel.trafficUsage,
+        builder: (_) => const TrafficUsageView(),
       ),
       NavigationItem(
         glyph: AppGlyphs.dataUsage,

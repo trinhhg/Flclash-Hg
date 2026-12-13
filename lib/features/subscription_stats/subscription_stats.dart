@@ -1,4 +1,5 @@
 export 'engine/traffic_calculator.dart';
+export 'engine/traffic_usage_aggregator.dart';
 export 'models/header_snapshot.dart';
 export 'models/stats_global_settings.dart';
 export 'models/stats_time_config.dart';

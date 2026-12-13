@@ -8947,7 +8947,7 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsIntervalChartTitle.
   ///
   /// In en, this message translates to:
-  /// **'Interval consumption timeline'**
+  /// **'Interval usage'**
   String get trafficStatsIntervalChartTitle;
 
   /// No description provided for @trafficStatsIntervalToday.
@@ -8965,7 +8965,7 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsIntervalEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Need at least 2 syncs to draw interval usage timeline.'**
+  /// **'No intervals recorded today yet (resets daily at 00:00).'**
   String get trafficStatsIntervalEmpty;
 
   /// No description provided for @trafficStatsBillingPlanType.
@@ -9001,8 +9001,146 @@ abstract class AppLocalizations {
   /// No description provided for @trafficStatsSwipeTimelineHint.
   ///
   /// In en, this message translates to:
-  /// **'Swipe right on chart to inspect earlier intervals'**
+  /// **'Swipe chart for earlier'**
   String get trafficStatsSwipeTimelineHint;
+
+  /// No description provided for @trafficStatsUsageTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get trafficStatsUsageTab;
+
+  /// No description provided for @trafficStatsUsageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic usage'**
+  String get trafficStatsUsageTitle;
+
+  /// No description provided for @trafficStatsUsageDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get trafficStatsUsageDay;
+
+  /// No description provided for @trafficStatsUsageWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get trafficStatsUsageWeek;
+
+  /// No description provided for @trafficStatsUsageMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get trafficStatsUsageMonth;
+
+  /// No description provided for @trafficStatsUsageYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get trafficStatsUsageYesterday;
+
+  /// No description provided for @trafficStatsUsageThisWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get trafficStatsUsageThisWeekLabel;
+
+  /// No description provided for @trafficStatsUsageLastWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get trafficStatsUsageLastWeekLabel;
+
+  /// No description provided for @trafficStatsUsageThisMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get trafficStatsUsageThisMonthLabel;
+
+  /// No description provided for @trafficStatsUsageLastMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get trafficStatsUsageLastMonthLabel;
+
+  /// No description provided for @trafficStatsUsagePrevPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period'**
+  String get trafficStatsUsagePrevPeriod;
+
+  /// No description provided for @trafficStatsUsageNextPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Next period'**
+  String get trafficStatsUsageNextPeriod;
+
+  /// No description provided for @trafficStatsUsageAllSources.
+  ///
+  /// In en, this message translates to:
+  /// **'All sources'**
+  String get trafficStatsUsageAllSources;
+
+  /// No description provided for @trafficStatsUsageSelectScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter source'**
+  String get trafficStatsUsageSelectScope;
+
+  /// No description provided for @trafficStatsUsageBySource.
+  ///
+  /// In en, this message translates to:
+  /// **'By source'**
+  String get trafficStatsUsageBySource;
+
+  /// No description provided for @trafficStatsUsageNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No usage recorded in this period'**
+  String get trafficStatsUsageNoData;
+
+  /// No description provided for @trafficStatsWeekdayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get trafficStatsWeekdayMon;
+
+  /// No description provided for @trafficStatsWeekdayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get trafficStatsWeekdayTue;
+
+  /// No description provided for @trafficStatsWeekdayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get trafficStatsWeekdayWed;
+
+  /// No description provided for @trafficStatsWeekdayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get trafficStatsWeekdayThu;
+
+  /// No description provided for @trafficStatsWeekdayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get trafficStatsWeekdayFri;
+
+  /// No description provided for @trafficStatsWeekdaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get trafficStatsWeekdaySat;
+
+  /// No description provided for @trafficStatsWeekdaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get trafficStatsWeekdaySun;
 }
 
 class _AppLocalizationsDelegate

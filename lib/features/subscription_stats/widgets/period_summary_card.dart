@@ -188,11 +188,17 @@ class _AverageKpiTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashboardText.cardTitle(context),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: DashboardText.cardTitle(context),
+              ),
+            ),
           ),
           const SizedBox(height: 4),
           SizedBox(
@@ -252,13 +258,15 @@ class _PeriodSummaryRow extends StatelessWidget {
         color: colors.tone,
         shape: AppShape.all(AppCorner.md),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
+          Row(
+            spacing: 8,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Wrap(
                   spacing: 6,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -283,43 +291,52 @@ class _PeriodSummaryRow extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '↑ ${TrafficFormatter.formatBytes(row.uploadBytes, unitSystem: unitSystem, displayMode: displayMode)}  ·  '
-                  '↓ ${TrafficFormatter.formatBytes(row.downloadBytes, unitSystem: unitSystem, displayMode: displayMode)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DashboardText.label(context),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: Text(
-                  TrafficFormatter.formatBytes(
-                    row.totalBytes,
-                    unitSystem: unitSystem,
-                    displayMode: displayMode,
-                  ),
-                  maxLines: 1,
-                  style: DashboardText.figure(context, AppTextStyle.headline),
-                ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                TrafficFormatter.formatGbPerHour(
-                  row.avgBytesPerHour,
-                  unitSystem: unitSystem,
-                ),
-                style: DashboardText.label(context),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      TrafficFormatter.formatBytes(
+                        row.totalBytes,
+                        unitSystem: unitSystem,
+                        displayMode: displayMode,
+                      ),
+                      maxLines: 1,
+                      style: DashboardText.figure(
+                        context,
+                        AppTextStyle.headline,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    TrafficFormatter.formatGbPerHour(
+                      row.avgBytesPerHour,
+                      unitSystem: unitSystem,
+                    ),
+                    maxLines: 1,
+                    style: DashboardText.label(context),
+                  ),
+                ],
               ),
             ],
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                '↑ ${TrafficFormatter.formatBytes(row.uploadBytes, unitSystem: unitSystem, displayMode: displayMode)}  ·  '
+                '↓ ${TrafficFormatter.formatBytes(row.downloadBytes, unitSystem: unitSystem, displayMode: displayMode)}',
+                maxLines: 1,
+                style: DashboardText.label(context).toTabular,
+              ),
+            ),
           ),
         ],
       ),

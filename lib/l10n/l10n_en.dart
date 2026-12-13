@@ -5089,7 +5089,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trafficStatsSortNameDesc => 'Alphabetical (A-Z)';
 
   @override
-  String get trafficStatsIntervalChartTitle => 'Interval consumption timeline';
+  String get trafficStatsIntervalChartTitle => 'Interval usage';
 
   @override
   String get trafficStatsIntervalToday => 'Today';
@@ -5099,7 +5099,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trafficStatsIntervalEmpty =>
-      'Need at least 2 syncs to draw interval usage timeline.';
+      'No intervals recorded today yet (resets daily at 00:00).';
 
   @override
   String get trafficStatsBillingPlanType => 'Package cycle';
@@ -5121,6 +5121,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trafficStatsRunsOutThisMonth => 'Exceeds monthly quota';
 
   @override
-  String get trafficStatsSwipeTimelineHint =>
-      'Swipe right on chart to inspect earlier intervals';
+  String get trafficStatsSwipeTimelineHint => 'Swipe chart for earlier';
+
+  @override
+  String get trafficStatsUsageTab => 'Usage';
+
+  @override
+  String get trafficStatsUsageTitle => 'Traffic usage';
+
+  @override
+  String get trafficStatsUsageDay => 'Day';
+
+  @override
+  String get trafficStatsUsageWeek => 'Week';
+
+  @override
+  String get trafficStatsUsageMonth => 'Month';
+
+  @override
+  String get trafficStatsUsageYesterday => 'Yesterday';
+
+  @override
+  String get trafficStatsUsageThisWeekLabel => 'This week';
+
+  @override
+  String get trafficStatsUsageLastWeekLabel => 'Last week';
+
+  @override
+  String get trafficStatsUsageThisMonthLabel => 'This month';
+
+  @override
+  String get trafficStatsUsageLastMonthLabel => 'Last month';
+
+  @override
+  String get trafficStatsUsagePrevPeriod => 'Previous period';
+
+  @override
+  String get trafficStatsUsageNextPeriod => 'Next period';
+
+  @override
+  String get trafficStatsUsageAllSources => 'All sources';
+
+  @override
+  String get trafficStatsUsageSelectScope => 'Filter source';
+
+  @override
+  String get trafficStatsUsageBySource => 'By source';
+
+  @override
+  String get trafficStatsUsageNoData => 'No usage recorded in this period';
+
+  @override
+  String get trafficStatsWeekdayMon => 'Mon';
+
+  @override
+  String get trafficStatsWeekdayTue => 'Tue';
+
+  @override
+  String get trafficStatsWeekdayWed => 'Wed';
+
+  @override
+  String get trafficStatsWeekdayThu => 'Thu';
+
+  @override
+  String get trafficStatsWeekdayFri => 'Fri';
+
+  @override
+  String get trafficStatsWeekdaySat => 'Sat';
+
+  @override
+  String get trafficStatsWeekdaySun => 'Sun';
 }

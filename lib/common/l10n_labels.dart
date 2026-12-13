@@ -11,6 +11,7 @@ extension PageLabelL10n on PageLabel {
       PageLabel.dashboard => appLocalizations.trafficStatsPortfolioTitle,
       PageLabel.proxies => appLocalizations.proxies,
       PageLabel.profiles => appLocalizations.profiles,
+      PageLabel.trafficUsage => appLocalizations.trafficStatsUsageTab,
       PageLabel.trafficStats => appLocalizations.trafficStats,
       PageLabel.tools => appLocalizations.settings,
       PageLabel.logs => appLocalizations.logs,
