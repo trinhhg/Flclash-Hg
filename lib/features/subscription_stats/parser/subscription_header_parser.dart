@@ -149,6 +149,17 @@ class SubscriptionHeaderParser {
     caseSensitive: false,
   );
 
+  static bool _isEmptyPermanentExpire(String rawValue) {
+    if (rawValue.isEmpty) {
+      return true;
+    }
+    final lower = rawValue.toLowerCase();
+    return lower == 'null' ||
+        lower == 'none' ||
+        lower == 'never' ||
+        lower == '-';
+  }
+
   static ParsedSubscriptionHeader parse(String? rawHeader) {
     if (rawHeader == null || rawHeader.trim().isEmpty) {
       return const ParsedSubscriptionHeader(
@@ -190,6 +201,11 @@ class SubscriptionHeaderParser {
 
       seenKeys.add(key);
       final rawValue = segment.substring(eqIndex + 1).trim();
+      if (key == 'expire' && _isEmptyPermanentExpire(rawValue)) {
+        invalidSet.remove(key);
+        values[key] = null;
+        continue;
+      }
       final parsed = _parseNonNegativeInt(rawValue);
       if (parsed == null) {
         invalidSet.add(key);

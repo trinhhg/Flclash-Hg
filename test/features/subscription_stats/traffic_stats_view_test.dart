@@ -522,6 +522,11 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: 'Failed on $view');
+          if (view is PortfolioOverviewView) {
+            expect(find.text('Sắp xếp theo'), findsNothing);
+          } else if (view is TrafficStatsView) {
+            expect(find.text('Gần đây'), findsNothing);
+          }
         }
       },
     );

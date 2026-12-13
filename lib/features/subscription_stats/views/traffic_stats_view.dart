@@ -186,6 +186,7 @@ class _TrafficStatsBody extends ConsumerWidget {
         ? calculator.computeForecast(
             report: report,
             windowDays: settings.forecastWindowDays,
+            billingCycleMonths: subscription.billingCycleMonths,
           )
         : null;
     final costEstimate = settings.showCostInfo
@@ -574,8 +575,27 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                       ),
                       if (costEstimate != null)
                         Text(
-                          '${appLocalizations.trafficStatsCostPerTb('${costEstimate!.costPerTb.toStringAsFixed(0)} ${costEstimate!.currency}')} · '
-                          '${appLocalizations.trafficStatsCostToday('${costEstimate!.todayCost >= 100 ? costEstimate!.todayCost.toStringAsFixed(0) : costEstimate!.todayCost.toStringAsFixed(2)} ${costEstimate!.currency}')}',
+                          [
+                            appLocalizations.trafficStatsCostPerTb(
+                              TrafficFormatter.formatCurrency(
+                                costEstimate!.costPerTb,
+                                costEstimate!.currency,
+                              ),
+                            ),
+                            if (costEstimate!.monthlyPackageCost != null)
+                              appLocalizations.trafficStatsCostPerMonth(
+                                TrafficFormatter.formatCurrency(
+                                  costEstimate!.monthlyPackageCost!,
+                                  costEstimate!.currency,
+                                ),
+                              ),
+                            appLocalizations.trafficStatsCostToday(
+                              TrafficFormatter.formatCurrency(
+                                costEstimate!.todayCost,
+                                costEstimate!.currency,
+                              ),
+                            ),
+                          ].join(' · '),
                           style: DashboardText.label(
                             context,
                             color: scheme.primary,

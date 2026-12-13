@@ -41,6 +41,7 @@ class _SubscriptionEditorSheetState
   late bool _notifyOnAutoSync;
   late bool _smartAlertsEnabled;
   late bool _telegramEnabled;
+  int? _billingCycleMonths;
   int? _tzOffsetOverride;
   String? _errorMessage;
   bool _saving = false;
@@ -76,6 +77,7 @@ class _SubscriptionEditorSheetState
     _notifyOnAutoSync = existing?.notifyOnAutoSync ?? true;
     _smartAlertsEnabled = existing?.smartAlertsEnabled ?? true;
     _telegramEnabled = existing?.telegramEnabled ?? true;
+    _billingCycleMonths = existing?.billingCycleMonths;
     _tzOffsetOverride = existing?.tzOffsetMinutesOverride;
   }
 
@@ -171,6 +173,8 @@ class _SubscriptionEditorSheetState
             clearCostAmount: parsedCost == null || parsedCost <= 0,
             costCurrency: currencyText.isEmpty ? null : currencyText,
             clearCostCurrency: currencyText.isEmpty,
+            billingCycleMonths: _billingCycleMonths,
+            clearBillingCycleMonths: _billingCycleMonths == null,
             notes: notesText.isEmpty ? null : notesText,
             clearNotes: notesText.isEmpty,
           ),
@@ -189,6 +193,7 @@ class _SubscriptionEditorSheetState
           providerName: providerText.isEmpty ? null : providerText,
           costAmount: parsedCost != null && parsedCost > 0 ? parsedCost : null,
           costCurrency: currencyText.isEmpty ? null : currencyText,
+          billingCycleMonths: _billingCycleMonths,
           notes: notesText.isEmpty ? null : notesText,
         );
       }
@@ -322,6 +327,23 @@ class _SubscriptionEditorSheetState
                 hintText: appLocalizations.optional,
                 autocorrect: false,
               ),
+            ),
+            ListItem<int?>.options(
+              title: Text(appLocalizations.trafficStatsBillingPlanType),
+              options: <int?>{
+                null,
+                1,
+                3,
+                6,
+                12,
+                24,
+                _billingCycleMonths,
+              }.toList(),
+              value: _billingCycleMonths,
+              textBuilder: (months) => months == null || months <= 0
+                  ? appLocalizations.trafficStatsBillingPlanFixed
+                  : appLocalizations.trafficStatsBillingPlanMonths(months),
+              onChanged: (value) => setState(() => _billingCycleMonths = value),
             ),
             FormRow(
               title: appLocalizations.trafficStatsCostAmount,

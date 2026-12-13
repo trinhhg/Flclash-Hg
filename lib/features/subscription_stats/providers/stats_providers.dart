@@ -729,7 +729,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
           snapshots: snapshots,
           timeConfig: sub.resolveTimeConfig(settings),
           unitSystem: settings.unitSystem,
-          rolloverGraceMinutes: math.max(60, sub.intervalMinutes),
+          rolloverGraceMinutes: 15,
           nowUtcMs: nowMs,
         );
       }
@@ -810,6 +810,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     String? providerName,
     double? costAmount,
     String? costCurrency,
+    int? billingCycleMonths,
     String? notes,
     bool telegramEnabled = true,
     bool smartAlertsEnabled = true,
@@ -848,6 +849,8 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             providerName: providerName ?? existing.providerName,
             costAmount: costAmount ?? existing.costAmount,
             costCurrency: costCurrency ?? existing.costCurrency,
+            billingCycleMonths:
+                billingCycleMonths ?? existing.billingCycleMonths,
             notes: notes ?? existing.notes,
             telegramEnabled: telegramEnabled,
             smartAlertsEnabled: smartAlertsEnabled,
@@ -886,6 +889,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
             costCurrency: costCurrency?.trim().isEmpty == true
                 ? null
                 : costCurrency?.trim(),
+            billingCycleMonths: billingCycleMonths,
             notes: notes?.trim().isEmpty == true ? null : notes?.trim(),
             telegramEnabled: telegramEnabled,
             smartAlertsEnabled: smartAlertsEnabled,
@@ -1172,6 +1176,7 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
         state = state.copyWith(isSyncing: false);
       }
     }
+    await _syncScheduler(reason: 'manual_sync');
     await reload();
     return latest;
   }

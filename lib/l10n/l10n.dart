@@ -6,11 +6,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'l10n_en.dart';
-import 'l10n_es.dart';
-import 'l10n_fr.dart';
-import 'l10n_ja.dart';
-import 'l10n_ko.dart';
-import 'l10n_ru.dart';
 import 'l10n_vi.dart';
 import 'l10n_zh.dart';
 
@@ -101,11 +96,6 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('es'),
-    Locale('fr'),
-    Locale('ja'),
-    Locale('ko'),
-    Locale('ru'),
     Locale('vi'),
     Locale('zh'),
   ];
@@ -8977,6 +8967,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Need at least 2 syncs to draw interval usage timeline.'**
   String get trafficStatsIntervalEmpty;
+
+  /// No description provided for @trafficStatsBillingPlanType.
+  ///
+  /// In en, this message translates to:
+  /// **'Package cycle'**
+  String get trafficStatsBillingPlanType;
+
+  /// No description provided for @trafficStatsBillingPlanFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent / Total quota'**
+  String get trafficStatsBillingPlanFixed;
+
+  /// No description provided for @trafficStatsBillingPlanMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly reset ({months} mo)'**
+  String trafficStatsBillingPlanMonths(int months);
+
+  /// No description provided for @trafficStatsCostPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{cost}/mo'**
+  String trafficStatsCostPerMonth(String cost);
+
+  /// No description provided for @trafficStatsRunsOutThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceeds monthly quota'**
+  String get trafficStatsRunsOutThisMonth;
+
+  /// No description provided for @trafficStatsSwipeTimelineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right on chart to inspect earlier intervals'**
+  String get trafficStatsSwipeTimelineHint;
 }
 
 class _AppLocalizationsDelegate
@@ -8989,16 +9015,8 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) => <String>[
-    'en',
-    'es',
-    'fr',
-    'ja',
-    'ko',
-    'ru',
-    'vi',
-    'zh',
-  ].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'vi', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -9009,16 +9027,6 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
-    case 'es':
-      return AppLocalizationsEs();
-    case 'fr':
-      return AppLocalizationsFr();
-    case 'ja':
-      return AppLocalizationsJa();
-    case 'ko':
-      return AppLocalizationsKo();
-    case 'ru':
-      return AppLocalizationsRu();
     case 'vi':
       return AppLocalizationsVi();
     case 'zh':

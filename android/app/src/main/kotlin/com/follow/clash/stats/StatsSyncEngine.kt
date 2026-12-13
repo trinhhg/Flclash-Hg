@@ -34,6 +34,7 @@ object StatsSchedulePlanner {
         config: WorkerConfigPayload,
         store: StatsWorkerStore,
         nowMs: Long = System.currentTimeMillis(),
+        forceRescheduleDelay: Boolean = false,
     ): SchedulePlan {
         val clamped = intervalMinutes.coerceAtLeast(15)
         if (!enabled) {
@@ -54,7 +55,7 @@ object StatsSchedulePlanner {
             }
         }
 
-        if (existingActive && previousScheduledIntervalMinutes == clamped) {
+        if (existingActive && previousScheduledIntervalMinutes == clamped && !forceRescheduleDelay) {
             return SchedulePlan(
                 action = ScheduleAction.NOOP_KEEP_EXISTING,
                 clampedIntervalMinutes = clamped,
@@ -71,11 +72,16 @@ object StatsSchedulePlanner {
         )
 
         if (existingActive) {
+            val updateReason = if (forceRescheduleDelay) {
+                "manual_sync_reset"
+            } else {
+                "interval_changed_${previousScheduledIntervalMinutes ?: 0}_to_$clamped"
+            }
             return SchedulePlan(
                 action = ScheduleAction.ENQUEUE_UPDATE,
                 clampedIntervalMinutes = clamped,
                 initialDelayMinutes = initialDelayMinutes,
-                reason = "interval_changed_${previousScheduledIntervalMinutes ?: 0}_to_$clamped",
+                reason = updateReason,
             )
         }
 
@@ -126,8 +132,15 @@ object StatsSyncEngine {
 
     private val syncMutex = Mutex()
 
-    fun dueLeewayMsFor(intervalMs: Long): Long {
-        return minOf(15 * 60_000L, intervalMs / 4L)
+    fun dueLeewayMsFor(
+        intervalMs: Long,
+        triggerSource: String = "workmanager",
+    ): Long {
+        return when (triggerSource) {
+            "foreground" -> 0L
+            "alarm" -> 60_000L
+            else -> minOf(15 * 60_000L, intervalMs / 4L)
+        }
     }
 
     suspend fun run(
@@ -251,7 +264,7 @@ object StatsSyncEngine {
                     }
 
                     val intervalMs = sub.intervalMinutes.coerceAtLeast(15).toLong() * 60_000L
-                    val dueLeewayMs = dueLeewayMsFor(intervalMs)
+                    val dueLeewayMs = dueLeewayMsFor(intervalMs, triggerSource)
                     val isRetryDue = prevState?.retryPending == true &&
                         (runAttemptCount > 0 ||
                             prevState.nextRetryAtMs == null ||

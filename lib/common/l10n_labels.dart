@@ -140,11 +140,6 @@ extension LocaleL10n on Locale {
     final appLocalizations = currentAppLocalizations;
     return switch (toString()) {
       'en' => appLocalizations.en,
-      'es' => appLocalizations.es,
-      'fr' => appLocalizations.fr,
-      'ja' => appLocalizations.ja,
-      'ko' => appLocalizations.ko,
-      'ru' => appLocalizations.ru,
       'vi' => appLocalizations.vi,
       'zh' => appLocalizations.zhCN,
       final code => code,

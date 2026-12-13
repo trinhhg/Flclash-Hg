@@ -148,6 +148,7 @@ class ForecastEstimate {
     required this.estimatedDaysRemaining,
     required this.runsOutBeforeExpiry,
     required this.windowDays,
+    this.isMonthlyResetCycle = false,
   });
 
   final int remainingBytes;
@@ -155,6 +156,7 @@ class ForecastEstimate {
   final double? estimatedDaysRemaining;
   final bool runsOutBeforeExpiry;
   final int windowDays;
+  final bool isMonthlyResetCycle;
 }
 
 class CostEstimate {
@@ -165,6 +167,8 @@ class CostEstimate {
     required this.todayCost,
     required this.monthCost,
     required this.totalUsedCost,
+    this.monthlyPackageCost,
+    this.billingCycleMonths,
   });
 
   final String currency;
@@ -173,6 +177,8 @@ class CostEstimate {
   final double todayCost;
   final double monthCost;
   final double totalUsedCost;
+  final double? monthlyPackageCost;
+  final int? billingCycleMonths;
 }
 
 class PortfolioItemSummary {

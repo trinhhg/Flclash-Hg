@@ -4602,7 +4602,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsDisplayModeGbOnly => 'Chỉ GB';
 
   @override
-  String get trafficStatsDisplayModeHybrid => 'Hybrid';
+  String get trafficStatsDisplayModeHybrid => 'Hybrid (GB/TB)';
 
   @override
   String get trafficStatsSyncStatusTitle => 'Trạng thái đồng bộ';
@@ -4611,19 +4611,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get trafficStatsAutoSyncState => 'Tự động đồng bộ';
 
   @override
-  String get trafficStatsWmEnqueued => 'Enqueued';
+  String get trafficStatsWmEnqueued => 'Đang chờ lịch';
 
   @override
-  String get trafficStatsWmRunning => 'Running';
+  String get trafficStatsWmRunning => 'Đang chạy';
 
   @override
-  String get trafficStatsWmSucceeded => 'Succeeded';
+  String get trafficStatsWmSucceeded => 'Hoàn tất';
 
   @override
-  String get trafficStatsWmFailed => 'Failed';
+  String get trafficStatsWmFailed => 'Thất bại';
 
   @override
-  String get trafficStatsWmCancelled => 'Cancelled';
+  String get trafficStatsWmCancelled => 'Đã hủy';
 
   @override
   String get trafficStatsWmUnknown => 'Không xác định';
@@ -5050,7 +5050,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get trafficStatsTelegramApiBaseUrl => 'Telegram API Proxy URL';
+  String get trafficStatsTelegramApiBaseUrl => 'URL proxy Telegram API';
 
   @override
   String get trafficStatsTelegramApiBaseUrlHint =>
@@ -5110,4 +5110,27 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get trafficStatsIntervalEmpty =>
       'Cần ít nhất 2 lần sync để vẽ biểu đồ đường tiêu thụ.';
+
+  @override
+  String get trafficStatsBillingPlanType => 'Loại gói / Chu kỳ';
+
+  @override
+  String get trafficStatsBillingPlanFixed => 'Vĩnh viễn / Tổng dung lượng';
+
+  @override
+  String trafficStatsBillingPlanMonths(int months) {
+    return 'Reset mỗi tháng ($months tháng)';
+  }
+
+  @override
+  String trafficStatsCostPerMonth(String cost) {
+    return '$cost/tháng';
+  }
+
+  @override
+  String get trafficStatsRunsOutThisMonth => 'Có thể vượt hạn mức tháng';
+
+  @override
+  String get trafficStatsSwipeTimelineHint =>
+      'Vuốt sang phải trên biểu đồ để xem các mốc trước';
 }

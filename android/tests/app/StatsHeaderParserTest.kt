@@ -49,6 +49,22 @@ class StatsHeaderParserTest {
     }
 
     @Test
+    fun `treats empty or null expire as ok for permanent plans`() {
+        for (raw in listOf(
+            "upload=1024; download=2048; total=10995116277760; expire=",
+            "upload=1024; download=2048; total=10995116277760; expire=null",
+            "upload=1024; download=2048; total=10995116277760; expire=never",
+        )) {
+            val parsed = StatsHeaderParser.parse(raw)
+            assertEquals("ok", parsed.status)
+            assertEquals(1024L, parsed.uploadBytes)
+            assertEquals(2048L, parsed.downloadBytes)
+            assertNull(parsed.expireEpochSec)
+            assertTrue(parsed.invalidFields.isEmpty())
+        }
+    }
+
+    @Test
     fun `handles partial header and malformed fields`() {
         val partial = StatsHeaderParser.parse("Download = 2048.9 ; total = 1.5e9")
         assertEquals("partial_header", partial.status)

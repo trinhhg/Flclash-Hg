@@ -37,7 +37,7 @@ class SubscriptionStatsPoller {
 
   static const String fallbackMetaUserAgent = 'ClashMeta/1.19.0';
   static const int _dedupWindowMs = 30000;
-  static const int _dueLeewayMs = 60000;
+  static const int _dueLeewayMs = 0;
   static const Duration _fallback403Delay = Duration(milliseconds: 1200);
 
   int _logSeq = 0;

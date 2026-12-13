@@ -17,13 +17,18 @@ void main() {
     await db.close();
   });
 
-  TrackedSubscription makeSub({String id = 'sub-1', int retentionDays = 30}) {
+  TrackedSubscription makeSub({
+    String id = 'sub-1',
+    int retentionDays = 30,
+    int? billingCycleMonths,
+  }) {
     return TrackedSubscription(
       id: id,
       source: TrackedSubscriptionSource.standaloneUrl,
       name: 'Origin Node',
       url: 'https://provider.example.com/sub?token=secret123',
       retentionDays: retentionDays,
+      billingCycleMonths: billingCycleMonths,
       createdAtMs: 1000,
       updatedAtMs: 1000,
     );
@@ -157,7 +162,7 @@ void main() {
     );
 
     test('exports and imports JSON without duplicating snapshots', () async {
-      await db.upsertSubscription(makeSub());
+      await db.upsertSubscription(makeSub(billingCycleMonths: 12));
       await db.insertSnapshot(makeSnapshot(recordedAtMs: 50000));
       final payload = await db.exportToJson();
 
@@ -169,6 +174,7 @@ void main() {
       expect(firstImport, 1);
       expect(secondImport, 0);
       expect((await targetDb.getSnapshots('sub-1')).length, 1);
+      expect((await targetDb.getSubscription('sub-1'))?.billingCycleMonths, 12);
     });
 
     test(

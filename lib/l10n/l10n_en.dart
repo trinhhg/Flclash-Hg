@@ -5100,4 +5100,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trafficStatsIntervalEmpty =>
       'Need at least 2 syncs to draw interval usage timeline.';
+
+  @override
+  String get trafficStatsBillingPlanType => 'Package cycle';
+
+  @override
+  String get trafficStatsBillingPlanFixed => 'Permanent / Total quota';
+
+  @override
+  String trafficStatsBillingPlanMonths(int months) {
+    return 'Monthly reset ($months mo)';
+  }
+
+  @override
+  String trafficStatsCostPerMonth(String cost) {
+    return '$cost/mo';
+  }
+
+  @override
+  String get trafficStatsRunsOutThisMonth => 'Exceeds monthly quota';
+
+  @override
+  String get trafficStatsSwipeTimelineHint =>
+      'Swipe right on chart to inspect earlier intervals';
 }

@@ -861,7 +861,7 @@ class _SourcesAndSettingsViewState
           ),
           const ListItem(
             leading: GlyphIcon(AppGlyphs.info),
-            title: Text('Flclash Hg · 0.9.5 hg 3'),
+            title: Text('Flclash Hg · 0.9.5 hg 4'),
             subtitle: Text('com.trinhhg.flclash'),
           ),
         ],

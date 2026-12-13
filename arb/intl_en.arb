@@ -1839,5 +1839,25 @@
   "trafficStatsIntervalChartTitle": "Interval consumption timeline",
   "trafficStatsIntervalToday": "Today",
   "trafficStatsIntervalRecent": "Recent",
-  "trafficStatsIntervalEmpty": "Need at least 2 syncs to draw interval usage timeline."
+  "trafficStatsIntervalEmpty": "Need at least 2 syncs to draw interval usage timeline.",
+  "trafficStatsBillingPlanType": "Package cycle",
+  "trafficStatsBillingPlanFixed": "Permanent / Total quota",
+  "trafficStatsBillingPlanMonths": "Monthly reset ({months} mo)",
+  "@trafficStatsBillingPlanMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsCostPerMonth": "{cost}/mo",
+  "@trafficStatsCostPerMonth": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsRunsOutThisMonth": "Exceeds monthly quota",
+  "trafficStatsSwipeTimelineHint": "Swipe right on chart to inspect earlier intervals"
 }

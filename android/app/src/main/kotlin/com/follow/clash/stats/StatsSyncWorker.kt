@@ -106,6 +106,9 @@ class StatsSyncWorker(
             }
 
             val config = store.readConfig()
+            if (reason == "manual_sync") {
+                runCatching { store.reconcileManualAnchors(config) }
+            }
             val workManager = WorkManager.getInstance(context)
             val infos = runCatching {
                 workManager.getWorkInfosForUniqueWork(PERIODIC_WORK_NAME).get()
@@ -121,6 +124,7 @@ class StatsSyncWorker(
                 previousScheduledIntervalMinutes = runtime.scheduledIntervalMinutes,
                 config = config,
                 store = store,
+                forceRescheduleDelay = (reason == "manual_sync"),
             )
 
             when (plan.action) {
@@ -261,7 +265,7 @@ class StatsSyncWorker(
                     }
                 }
                 .putBoolean(KEY_FORCE, force)
-                .putString(KEY_TRIGGER_SOURCE, if (force) "manual" else "workmanager")
+                .putString(KEY_TRIGGER_SOURCE, if (force) "manual" else "foreground")
                 .build()
 
             val request = OneTimeWorkRequestBuilder<StatsSyncWorker>()

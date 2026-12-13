@@ -4332,7 +4332,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsDisplayModeGbOnly => '仅 GB';
 
   @override
-  String get trafficStatsDisplayModeHybrid => 'Hybrid';
+  String get trafficStatsDisplayModeHybrid => '混合 (GB/TB)';
 
   @override
   String get trafficStatsSyncStatusTitle => '同步状态';
@@ -4341,19 +4341,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsAutoSyncState => '自动同步';
 
   @override
-  String get trafficStatsWmEnqueued => 'Enqueued';
+  String get trafficStatsWmEnqueued => '等待调度';
 
   @override
-  String get trafficStatsWmRunning => 'Running';
+  String get trafficStatsWmRunning => '运行中';
 
   @override
-  String get trafficStatsWmSucceeded => 'Succeeded';
+  String get trafficStatsWmSucceeded => '已完成';
 
   @override
-  String get trafficStatsWmFailed => 'Failed';
+  String get trafficStatsWmFailed => '失败';
 
   @override
-  String get trafficStatsWmCancelled => 'Cancelled';
+  String get trafficStatsWmCancelled => '已取消';
 
   @override
   String get trafficStatsWmUnknown => '未知';
@@ -4522,55 +4522,55 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficStatsTodayTag => '今天';
 
   @override
-  String get trafficStatsPortfolioTitle => 'Overview';
+  String get trafficStatsPortfolioTitle => '总览';
 
   @override
-  String get trafficStatsSourcesSettingsTab => 'Sources & Settings';
+  String get trafficStatsSourcesSettingsTab => '源与设置';
 
   @override
-  String get trafficStatsSyncAll => 'Sync all';
+  String get trafficStatsSyncAll => '全部同步';
 
   @override
-  String get trafficStatsQuickReportCopy => 'Copy quick report';
+  String get trafficStatsQuickReportCopy => '复制快报';
 
   @override
-  String get trafficStatsQuickReportCopied => 'Quick summary report copied';
+  String get trafficStatsQuickReportCopied => '已复制流量快报';
 
   @override
-  String get trafficStatsPortfolioTodayBurn => 'Total burned today';
+  String get trafficStatsPortfolioTodayBurn => '今日总消耗';
 
   @override
   String trafficStatsPortfolioSourcesActive(int active, int total) {
-    return '$active/$total active';
+    return '$active/$total 启用';
   }
 
   @override
   String trafficStatsPortfolioAlertCount(int count) {
-    return '$count alerts';
+    return '$count 条告警';
   }
 
   @override
-  String get trafficStatsSortUrgency => 'Urgent';
+  String get trafficStatsSortUrgency => '最紧急';
 
   @override
-  String get trafficStatsSortRemaining => 'Days left';
+  String get trafficStatsSortRemaining => '剩余天数';
 
   @override
-  String get trafficStatsSortToday => 'Today';
+  String get trafficStatsSortToday => '今日用量';
 
   @override
-  String get trafficStatsSortName => 'Name';
+  String get trafficStatsSortName => '名称';
 
   @override
   String trafficStatsDaysRemaining(String days) {
-    return '~${days}d left';
+    return '约剩 $days 天';
   }
 
   @override
-  String get trafficStatsDaysRemainingRunout => 'Runs out before expiry';
+  String get trafficStatsDaysRemainingRunout => '可能在到期前耗尽';
 
   @override
-  String get trafficStatsForecastStable => 'Low usage';
+  String get trafficStatsForecastStable => '消耗较低';
 
   @override
   String trafficStatsCostPerTb(String cost) {
@@ -4579,254 +4579,269 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String trafficStatsCostToday(String cost) {
-    return 'Today: $cost';
+    return '今日: $cost';
   }
 
   @override
-  String get trafficStatsPortfolioEmptyDesc =>
-      'Add origin subscription URLs or import an existing JSON backup to start tracking reseller traffic.';
+  String get trafficStatsPortfolioEmptyDesc => '请添加源订阅链接或导入已有 JSON 备份以开始统计流量。';
 
   @override
-  String get trafficStatsSevenDayChart => 'Last 7 days';
+  String get trafficStatsSevenDayChart => '最近 7 天';
 
   @override
-  String get trafficStatsShowMiniChart => 'Interval usage timeline chart';
+  String get trafficStatsShowMiniChart => '时段消耗折线图';
 
   @override
-  String get trafficStatsSourcesSection => 'Tracked sources';
+  String get trafficStatsSourcesSection => '监控源';
 
   @override
-  String get trafficStatsAddBatchUrls => 'Batch add URLs';
+  String get trafficStatsAddBatchUrls => '批量添加链接';
 
   @override
-  String get trafficStatsAddBatchHint => 'One item per line: URL or Name | URL';
+  String get trafficStatsAddBatchHint => '每行一条：链接 或 名称 | 链接';
 
   @override
   String trafficStatsBatchAddedResult(int added, int skipped) {
-    return 'Added $added sources (skipped $skipped)';
+    return '已添加 $added 个源（跳过 $skipped 个）';
   }
 
   @override
-  String get trafficStatsScanQrUrl => 'Scan QR URL';
+  String get trafficStatsScanQrUrl => '扫码添加链接';
 
   @override
-  String get trafficStatsResellerInfoSection => 'Reseller & Cost';
+  String get trafficStatsResellerInfoSection => '供应商与成本';
 
   @override
-  String get trafficStatsProviderName => 'Provider name';
+  String get trafficStatsProviderName => '供应商名称';
 
   @override
-  String get trafficStatsCostAmount => 'Package price';
+  String get trafficStatsCostAmount => '套餐价格';
 
   @override
-  String get trafficStatsCostCurrency => 'Currency';
+  String get trafficStatsCostCurrency => '货币单位';
 
   @override
-  String get trafficStatsNotes => 'Notes';
+  String get trafficStatsNotes => '备注';
 
   @override
-  String get trafficStatsCreateSubscription => 'Add subscription';
+  String get trafficStatsCreateSubscription => '添加监控订阅';
 
   @override
-  String get trafficStatsDuplicateUrlError =>
-      'This subscription URL is already tracked.';
+  String get trafficStatsDuplicateUrlError => '该订阅链接已在监控列表中。';
 
   @override
-  String get trafficStatsHttpSection => 'HTTP & Anti-403';
+  String get trafficStatsHttpSection => 'HTTP 与防 403';
 
   @override
-  String get trafficStatsDefaultUa => 'Default User-Agent';
+  String get trafficStatsDefaultUa => '默认 User-Agent';
 
   @override
-  String get trafficStatsRetry403 => 'Retry HTTP 403 with fallback UA';
+  String get trafficStatsRetry403 => '遇到 HTTP 403 自动切换 UA 重试';
 
   @override
   String get trafficStatsRetry403Desc =>
-      'Automatically retries once with ClashMeta UA when server/WAF returns HTTP 403.';
+      '当服务器或 WAF 返回 403 时自动使用备用 ClashMeta UA 重试一次。';
 
   @override
-  String get trafficStatsRequestDelay => 'Delay between requests';
+  String get trafficStatsRequestDelay => '请求间隔延迟';
 
   @override
-  String get trafficStatsAnalyticsSection => 'Display & Analytics';
+  String get trafficStatsAnalyticsSection => '显示与分析';
 
   @override
-  String get trafficStatsShowForecast => 'Show days-remaining forecast';
+  String get trafficStatsShowForecast => '显示剩余可用天数预估';
 
   @override
-  String get trafficStatsForecastWindow => 'Forecast window';
+  String get trafficStatsForecastWindow => '预估统计窗口';
 
   @override
-  String get trafficStatsShowCostInfo => 'Show reseller cost estimates';
+  String get trafficStatsShowCostInfo => '显示成本估算';
 
   @override
-  String get trafficStatsDefaultCurrency => 'Default currency';
+  String get trafficStatsDefaultCurrency => '默认货币';
 
   @override
-  String get trafficStatsSmartAlerts => 'Smart alerts & Quiet hours';
+  String get trafficStatsSmartAlerts => '智能告警与免打扰时段';
 
   @override
-  String get trafficStatsSmartAlertsDesc =>
-      'Quota thresholds, expiry countdown, spike alerts and quiet hours';
+  String get trafficStatsSmartAlertsDesc => '配额阈值、到期提醒、突增告警及免打扰时段';
 
   @override
-  String get trafficStatsSmartAlertsMaster => 'Enable smart alerts';
+  String get trafficStatsSmartAlertsMaster => '启用智能告警';
 
   @override
-  String get trafficStatsQuotaAlert => 'Quota threshold alert';
+  String get trafficStatsQuotaAlert => '配额阈值告警';
 
   @override
-  String get trafficStatsQuotaThresholds => 'Alert thresholds (%)';
+  String get trafficStatsQuotaThresholds => '告警阈值 (%)';
 
   @override
-  String get trafficStatsExpiryAlert => 'Expiry countdown alert';
+  String get trafficStatsExpiryAlert => '到期倒计时告警';
 
   @override
-  String get trafficStatsExpiryAlertDays => 'Warn before expiry (days)';
+  String get trafficStatsExpiryAlertDays => '提前几天告警';
 
   @override
-  String get trafficStatsSpikeAlert => 'High-usage spike alert';
+  String get trafficStatsSpikeAlert => '高流量突增告警';
 
   @override
-  String get trafficStatsSpikeThreshold => 'Spike threshold (GB/h)';
+  String get trafficStatsSpikeThreshold => '突增阈值 (GB/小时)';
 
   @override
-  String get trafficStatsRevokedAlert => 'Revoked / repeated 403 alert';
+  String get trafficStatsRevokedAlert => '订阅失效 / 连续 403 告警';
 
   @override
-  String get trafficStatsQuietHours => 'Quiet hours';
+  String get trafficStatsQuietHours => '免打扰时段';
 
   @override
-  String get trafficStatsQuietHoursDesc =>
-      'Silence normal auto-sync notifications during this window';
+  String get trafficStatsQuietHoursDesc => '在此时间段内静音常规自动同步通知';
 
   @override
-  String get trafficStatsQuietStart => 'Quiet start';
+  String get trafficStatsQuietStart => '开始时间';
 
   @override
-  String get trafficStatsQuietEnd => 'Quiet end';
+  String get trafficStatsQuietEnd => '结束时间';
 
   @override
-  String get trafficStatsQuietAllowCritical => 'Still allow critical alerts';
+  String get trafficStatsQuietAllowCritical => '仍允许紧急告警';
 
   @override
-  String get trafficStatsEnableAlertsForSub => 'Smart alerts for this source';
+  String get trafficStatsEnableAlertsForSub => '为此源启用智能告警';
 
   @override
-  String get trafficStatsTelegramTitle => 'Telegram Bot reports';
+  String get trafficStatsTelegramTitle => 'Telegram 机器人汇报';
 
   @override
-  String get trafficStatsTelegramDesc =>
-      'Direct HTTPS alerts and daily midnight summaries without a backend server';
+  String get trafficStatsTelegramDesc => '直连 Telegram API 发送告警与每日零点汇总，无需后端服务器';
 
   @override
-  String get trafficStatsTelegramEnable => 'Enable Telegram Bot';
+  String get trafficStatsTelegramEnable => '启用 Telegram 机器人';
 
   @override
-  String get trafficStatsTelegramToken => 'Bot Token';
+  String get trafficStatsTelegramToken => '机器人 Token';
 
   @override
-  String get trafficStatsTelegramChatId => 'Chat ID';
+  String get trafficStatsTelegramChatId => '聊天 ID (Chat ID)';
 
   @override
-  String get trafficStatsTelegramOnSync => 'Send on each auto-sync';
+  String get trafficStatsTelegramOnSync => '每次自动同步后发送';
 
   @override
-  String get trafficStatsTelegramOnAlert => 'Send smart alerts';
+  String get trafficStatsTelegramOnAlert => '发送智能告警';
 
   @override
-  String get trafficStatsTelegramDaily => 'Send daily midnight summary';
+  String get trafficStatsTelegramDaily => '每日零点发送日汇总';
 
   @override
-  String get trafficStatsTelegramTest => 'Send test Telegram message';
+  String get trafficStatsTelegramTest => '发送 Telegram 测试消息';
 
   @override
-  String get trafficStatsTelegramTestOk => 'Test Telegram message sent.';
+  String get trafficStatsTelegramTestOk => 'Telegram 测试消息发送成功。';
 
   @override
   String trafficStatsTelegramTestFailed(String reason) {
-    return 'Telegram failed: $reason';
+    return 'Telegram 发送失败：$reason';
   }
 
   @override
-  String get trafficStatsEnableTelegramForSub =>
-      'Telegram reports for this source';
+  String get trafficStatsEnableTelegramForSub => '为此源发送 Telegram 汇报';
 
   @override
-  String get trafficStatsAutoBackupEnable => 'Auto daily JSON backup';
+  String get trafficStatsAutoBackupEnable => '每日自动 JSON 备份';
 
   @override
-  String get trafficStatsAutoBackupKeep => 'Backups to keep';
+  String get trafficStatsAutoBackupKeep => '保留备份数量';
 
   @override
-  String get trafficStatsAutoBackupNow => 'Save local auto-backup now';
+  String get trafficStatsAutoBackupNow => '立即保存本地自动备份';
 
   @override
-  String get trafficStatsAutoBackupList => 'Recent auto-backups';
+  String get trafficStatsAutoBackupList => '最近自动备份';
 
   @override
   String trafficStatsAutoBackupSaved(String name) {
-    return 'Saved auto-backup: $name';
+    return '已保存自动备份：$name';
   }
 
   @override
-  String get trafficStatsTelegramApiBaseUrl => 'Telegram API Proxy URL';
+  String get trafficStatsTelegramApiBaseUrl => 'Telegram API 代理地址';
 
   @override
   String get trafficStatsTelegramApiBaseUrlHint =>
-      'Default: https://api.telegram.org (custom reverse proxy if blocked by ISP)';
+      '默认：https://api.telegram.org（网络受限时可填反向代理）';
 
   @override
-  String get trafficStatsQuickAddLink => 'Quick add from link';
+  String get trafficStatsQuickAddLink => '通过链接快速添加';
 
   @override
-  String get trafficStatsDetailedAddLink => 'Add with full options';
+  String get trafficStatsDetailedAddLink => '完整选项添加';
 
   @override
-  String get trafficStatsAutoNameHint => 'Leave empty to auto-detect name';
+  String get trafficStatsAutoNameHint => '留空则自动识别名称';
 
   @override
   String trafficStatsDeleteAutoBackupConfirm(String name) {
-    return 'Delete auto-backup file $name?';
+    return '删除自动备份文件 $name？';
   }
 
   @override
-  String get trafficStatsClearAllAutoBackups => 'Delete all auto-backups';
+  String get trafficStatsClearAllAutoBackups => '删除全部自动备份';
 
   @override
   String get trafficStatsClearAllAutoBackupsConfirm =>
-      'Delete all locally saved auto-backup JSON files?';
+      '删除本地保存的所有自动备份 JSON 文件？当前历史记录不受影响。';
 
   @override
   String trafficStatsDeletedCount(int count) {
-    return 'Deleted $count backup(s).';
+    return '已删除 $count 个备份文件。';
   }
 
   @override
-  String get trafficStatsSortByLabel => 'Sort by';
+  String get trafficStatsSortByLabel => '排序方式';
 
   @override
-  String get trafficStatsSortUrgencyDesc => 'Quota >=80% or expiring first';
+  String get trafficStatsSortUrgencyDesc => '高占比或临期优先';
 
   @override
-  String get trafficStatsSortRemainingDesc => 'Fewest estimated days left';
+  String get trafficStatsSortRemainingDesc => '预计剩余天数最少优先';
 
   @override
-  String get trafficStatsSortTodayDesc => 'Highest usage today first';
+  String get trafficStatsSortTodayDesc => '今日用量最多优先';
 
   @override
-  String get trafficStatsSortNameDesc => 'Alphabetical (A-Z)';
+  String get trafficStatsSortNameDesc => '按名称 (A-Z)';
 
   @override
-  String get trafficStatsIntervalChartTitle => 'Interval consumption timeline';
+  String get trafficStatsIntervalChartTitle => '时段消耗时间轴';
 
   @override
-  String get trafficStatsIntervalToday => 'Today';
+  String get trafficStatsIntervalToday => '今日';
 
   @override
-  String get trafficStatsIntervalRecent => 'Recent';
+  String get trafficStatsIntervalRecent => '最近';
 
   @override
-  String get trafficStatsIntervalEmpty =>
-      'Need at least 2 syncs to draw interval usage timeline.';
+  String get trafficStatsIntervalEmpty => '至少需要 2 次同步记录才能绘制时段消耗时间轴。';
+
+  @override
+  String get trafficStatsBillingPlanType => '套餐计费周期';
+
+  @override
+  String get trafficStatsBillingPlanFixed => '永久 / 总量配额';
+
+  @override
+  String trafficStatsBillingPlanMonths(int months) {
+    return '按月重置 ($months 个月)';
+  }
+
+  @override
+  String trafficStatsCostPerMonth(String cost) {
+    return '$cost/月';
+  }
+
+  @override
+  String get trafficStatsRunsOutThisMonth => '可能超出本月配额';
+
+  @override
+  String get trafficStatsSwipeTimelineHint => '在图表上向右滑动可查看更早时段';
 }

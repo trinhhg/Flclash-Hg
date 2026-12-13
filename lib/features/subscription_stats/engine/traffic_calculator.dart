@@ -19,7 +19,7 @@ class TrafficCalculator {
     CounterResetPolicy resetPolicy = CounterResetPolicy.countCurrentAsPostReset,
     DeltaAllocationMode allocationMode =
         DeltaAllocationMode.prorateAcrossBoundaries,
-    int rolloverGraceMinutes = 60,
+    int rolloverGraceMinutes = 15,
     int? nowUtcMs,
   }) {
     final nowMs = nowUtcMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -372,26 +372,50 @@ class TrafficCalculator {
     final currDayKey = timeConfig.dayKeyFor(currMs);
     final prevDayEndMs = timeConfig.dayEndUtcMs(prevDayKey);
     final currDayStartMs = timeConfig.dayStartUtcMs(currDayKey);
-    final graceMs = rolloverGraceMinutes * StatsTimeConfig.msPerMinute;
-    final isFirstPostMidnightRollover =
-        rolloverGraceMinutes > 0 &&
+    final isMidnightCrossing =
         prevDayKey != currDayKey &&
         currDayStartMs == prevDayEndMs &&
-        currMs >= currDayStartMs &&
-        (currMs - currDayStartMs) <= graceMs;
+        currMs > currDayStartMs &&
+        prevMs < currDayStartMs;
 
-    if (isFirstPostMidnightRollover) {
-      // Attribute the first post-midnight sync delta back to the previous stat day's final slot.
-      final bucket = bucketFor(prevDayKey, 23);
-      bucket.uploadBytes += upTotal;
-      bucket.downloadBytes += downTotal;
-      if (delta.hasAnyReset) {
-        bucket.hasReset = true;
+    if (isMidnightCrossing) {
+      final afterMidnightMs = currMs - currDayStartMs;
+      final beforeMidnightMs = currDayStartMs - prevMs;
+      final totalSpanMs = currMs - prevMs;
+      final yesterdayShare = totalSpanMs > 0
+          ? beforeMidnightMs / totalSpanMs
+          : 0.0;
+      final effectiveGraceMs =
+          math.min(rolloverGraceMinutes, 20) * StatsTimeConfig.msPerMinute;
+
+      if (rolloverGraceMinutes > 0 &&
+          afterMidnightMs <= effectiveGraceMs &&
+          yesterdayShare >= 0.75) {
+        final bucket = bucketFor(prevDayKey, 23);
+        bucket.uploadBytes += upTotal;
+        bucket.downloadBytes += downTotal;
+        if (delta.hasAnyReset) {
+          bucket.hasReset = true;
+        }
+        if (delta.isPartial) {
+          bucket.hasPartialData = true;
+        }
+        return;
       }
-      if (delta.isPartial) {
-        bucket.hasPartialData = true;
+
+      if (beforeMidnightMs <= 5 * StatsTimeConfig.msPerMinute &&
+          yesterdayShare < 0.25) {
+        final bucket = bucketFor(currDayKey, 0);
+        bucket.uploadBytes += upTotal;
+        bucket.downloadBytes += downTotal;
+        if (delta.hasAnyReset) {
+          bucket.hasReset = true;
+        }
+        if (delta.isPartial) {
+          bucket.hasPartialData = true;
+        }
+        return;
       }
-      return;
     }
 
     final prevHourStart = timeConfig.hourSlotStartUtcMs(prevMs);
@@ -579,6 +603,7 @@ class TrafficCalculator {
   ForecastEstimate? computeForecast({
     required TrafficReport report,
     int windowDays = 7,
+    int? billingCycleMonths,
     int? nowUtcMs,
   }) {
     final latestValid = report.health.latestValidSnapshot;
@@ -607,13 +632,25 @@ class TrafficCalculator {
         ? (remaining / avgDailyBytes).clamp(0.0, 9999.0)
         : null;
 
+    final isMonthlyReset = billingCycleMonths != null && billingCycleMonths > 0;
     var runsOutBeforeExpiry = false;
     final expireEpochSec = latestValid.expireEpochSec;
-    if (estDays != null && expireEpochSec != null && expireEpochSec > 0) {
-      final nowMs = nowUtcMs ?? report.generatedAtMs;
-      final daysToExpire =
-          ((expireEpochSec * 1000) - nowMs) / StatsTimeConfig.msPerDay;
-      if (daysToExpire > 0 && estDays < daysToExpire) {
+    final nowMs = nowUtcMs ?? report.generatedAtMs;
+    final double? daysToExpire = (expireEpochSec != null && expireEpochSec > 0)
+        ? ((expireEpochSec * 1000) - nowMs) / StatsTimeConfig.msPerDay
+        : null;
+
+    if (estDays != null) {
+      if (isMonthlyReset) {
+        final horizonDays = (daysToExpire != null && daysToExpire > 0)
+            ? math.min(30.0, daysToExpire)
+            : 30.0;
+        if (estDays < horizonDays) {
+          runsOutBeforeExpiry = true;
+        }
+      } else if (daysToExpire != null &&
+          daysToExpire > 0 &&
+          estDays < daysToExpire) {
         runsOutBeforeExpiry = true;
       }
     }
@@ -624,6 +661,7 @@ class TrafficCalculator {
       estimatedDaysRemaining: estDays,
       runsOutBeforeExpiry: runsOutBeforeExpiry,
       windowDays: activeDays.isEmpty ? windowDays : activeDays.length,
+      isMonthlyResetCycle: isMonthlyReset,
     );
   }
 
@@ -657,13 +695,24 @@ class TrafficCalculator {
         ? subscription.costCurrency!.trim()
         : defaultCurrency;
 
+    final cycleMonths =
+        (subscription.billingCycleMonths != null &&
+            subscription.billingCycleMonths! > 0)
+        ? subscription.billingCycleMonths
+        : null;
+    final effectivePeriodCost = cycleMonths != null
+        ? amount / cycleMonths
+        : amount;
+
     return CostEstimate(
       currency: currency,
-      costPerTb: amount / totalTb,
-      costPerGb: amount / totalGb,
-      todayCost: amount * (todayBytes / quotaTotal),
-      monthCost: amount * (monthBytes / quotaTotal),
-      totalUsedCost: amount * (used / quotaTotal),
+      costPerTb: effectivePeriodCost / totalTb,
+      costPerGb: effectivePeriodCost / totalGb,
+      todayCost: effectivePeriodCost * (todayBytes / quotaTotal),
+      monthCost: effectivePeriodCost * (monthBytes / quotaTotal),
+      totalUsedCost: effectivePeriodCost * (used / quotaTotal),
+      monthlyPackageCost: cycleMonths != null ? effectivePeriodCost : null,
+      billingCycleMonths: cycleMonths,
     );
   }
 
@@ -729,6 +778,7 @@ class TrafficCalculator {
           ? computeForecast(
               report: report,
               windowDays: settings.forecastWindowDays,
+              billingCycleMonths: sub.billingCycleMonths,
               nowUtcMs: nowMs,
             )
           : null;
@@ -797,26 +847,12 @@ class TrafficCalculator {
     }
 
     items.sort((a, b) {
-      return switch (settings.portfolioSortMode) {
-        PortfolioSortMode.urgency => b.urgencyScore.compareTo(a.urgencyScore),
-        PortfolioSortMode.remainingDays => () {
-          final da = a.forecast?.estimatedDaysRemaining ?? 99999.0;
-          final db = b.forecast?.estimatedDaysRemaining ?? 99999.0;
-          final cmp = da.compareTo(db);
-          return cmp != 0 ? cmp : b.urgencyScore.compareTo(a.urgencyScore);
-        }(),
-        PortfolioSortMode.todayUsage => () {
-          final cmp = b.todayBytes.compareTo(a.todayBytes);
-          return cmp != 0
-              ? cmp
-              : a.subscription.name.toLowerCase().compareTo(
-                  b.subscription.name.toLowerCase(),
-                );
-        }(),
-        PortfolioSortMode.name => a.subscription.name.toLowerCase().compareTo(
-          b.subscription.name.toLowerCase(),
-        ),
-      };
+      final cmp = b.todayBytes.compareTo(a.todayBytes);
+      return cmp != 0
+          ? cmp
+          : a.subscription.name.toLowerCase().compareTo(
+              b.subscription.name.toLowerCase(),
+            );
     });
 
     return PortfolioSummary(

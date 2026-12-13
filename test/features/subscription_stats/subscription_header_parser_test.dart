@@ -69,6 +69,24 @@ void main() {
       },
     );
 
+    test(
+      'returns ok when expire value is empty or null for permanent plans',
+      () {
+        for (final header in <String>[
+          'upload=1024; download=2048; total=10995116277760; expire=',
+          'upload=1024; download=2048; total=10995116277760; expire=null',
+          'upload=1024; download=2048; total=10995116277760; expire=never',
+        ]) {
+          final parsed = SubscriptionHeaderParser.parse(header);
+          expect(parsed.status, SnapshotStatus.ok);
+          expect(parsed.uploadBytes, 1024);
+          expect(parsed.downloadBytes, 2048);
+          expect(parsed.expireEpochSec, isNull);
+          expect(parsed.invalidFields, isEmpty);
+        }
+      },
+    );
+
     test('returns partialHeader when upload or download is missing', () {
       final parsed = SubscriptionHeaderParser.parse(
         'download=4096; total=1048576',

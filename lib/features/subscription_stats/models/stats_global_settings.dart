@@ -21,7 +21,7 @@ enum PortfolioSortMode {
         return mode;
       }
     }
-    return PortfolioSortMode.urgency;
+    return PortfolioSortMode.todayUsage;
   }
 }
 
@@ -41,7 +41,7 @@ class StatsGlobalSettings {
     this.interRequestDelayMs = 800,
     this.showPortfolioForecast = true,
     this.forecastWindowDays = 7,
-    this.portfolioSortMode = PortfolioSortMode.urgency,
+    this.portfolioSortMode = PortfolioSortMode.todayUsage,
     this.showMiniBarChart = true,
     this.showCostInfo = true,
     this.defaultCurrency = 'VND',

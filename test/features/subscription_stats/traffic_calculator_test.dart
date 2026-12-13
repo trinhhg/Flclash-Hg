@@ -396,7 +396,7 @@ void main() {
           subscriptionId: 'sub-utc7',
           snapshots: <HeaderSnapshot>[snap(tPrev, 0), snap(tNext, 10 * gib)],
           timeConfig: utc7,
-          rolloverGraceMinutes: 60,
+          rolloverGraceMinutes: 15,
           nowUtcMs: tNext,
         );
         final gapDay1 = reportGap.dailySummaries.firstWhere(
@@ -407,11 +407,113 @@ void main() {
         );
         expect(gapDay1.totalBytes, 2 * gib);
         expect(gapDay2.totalBytes, 8 * gib);
+
+        // 23:57 -> 00:57 UTC+7 (almost entire interval is today): must belong to today, NOT yesterday
+        final tBeforeMid = DateTime.utc(
+          2026,
+          12,
+          9,
+          16,
+          57,
+        ).millisecondsSinceEpoch;
+        final tAfterMid = DateTime.utc(
+          2026,
+          12,
+          9,
+          17,
+          57,
+        ).millisecondsSinceEpoch;
+        final reportMostlyToday = calculator.buildReport(
+          subscriptionId: 'sub-utc7',
+          snapshots: <HeaderSnapshot>[
+            snap(tBeforeMid, 10 * gib),
+            snap(tAfterMid, 14 * gib),
+          ],
+          timeConfig: utc7,
+          rolloverGraceMinutes: 15,
+          nowUtcMs: tAfterMid,
+        );
+        final dec09 = reportMostlyToday.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-09',
+        );
+        final dec10 = reportMostlyToday.dailySummaries.firstWhere(
+          (d) => d.dayKey == '2026-12-10',
+        );
+        expect(dec09.totalBytes, 0);
+        expect(dec10.totalBytes, 4 * gib);
       },
     );
 
     test(
-      'computes forecast, cost estimate, all portfolio sort modes, and quick report',
+      'formats VND clearly without misleading cents and computes annual monthly-reset plans',
+      () {
+        expect(TrafficFormatter.formatCurrency(0.4, 'VND'), '< 1 ₫');
+        expect(TrafficFormatter.formatCurrency(1.44, 'VND'), '1 ₫');
+        expect(TrafficFormatter.formatCurrency(458.4, 'VND'), '458 ₫');
+        expect(TrafficFormatter.formatCurrency(150000, 'VND'), '150.000 ₫');
+        expect(TrafficFormatter.formatCurrency(1.44, 'USD'), '1.44 USD');
+
+        const utc8 = StatsTimeConfig(tzOffsetMinutes: 480);
+        final t0 = DateTime.utc(2026, 12, 8, 17, 0).millisecondsSinceEpoch;
+        final t1 = DateTime.utc(2026, 12, 9, 2, 0).millisecondsSinceEpoch;
+        final expireNextYear =
+            DateTime.utc(2027, 12, 8).millisecondsSinceEpoch ~/ 1000;
+        final annualSub = TrackedSubscription(
+          id: 'sub-annual',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Annual 1TB/mo',
+          url: 'https://annual.example.com/sub',
+          costAmount: 1200000,
+          costCurrency: 'VND',
+          billingCycleMonths: 12,
+          createdAtMs: t0,
+          updatedAtMs: t1,
+        );
+        HeaderSnapshot makeSnap(int utcMs, int downBytes) {
+          return HeaderSnapshot(
+            subscriptionId: annualSub.id,
+            requestedAtMs: utcMs - 100,
+            recordedAtMs: utcMs,
+            statDayKey: utc8.dayKeyFor(utcMs),
+            statHourSlot: utc8.hourSlotFor(utcMs),
+            triggerSource: SnapshotTriggerSource.workmanager,
+            status: SnapshotStatus.ok,
+            httpStatus: 200,
+            uploadBytes: 0,
+            downloadBytes: downBytes,
+            totalBytes: 1024 * gib,
+            expireEpochSec: expireNextYear,
+          );
+        }
+
+        final report = calculator.buildReport(
+          subscriptionId: annualSub.id,
+          timeConfig: utc8,
+          nowUtcMs: t1,
+          snapshots: <HeaderSnapshot>[makeSnap(t0, 0), makeSnap(t1, 100 * gib)],
+        );
+
+        final cost = calculator.computeCostEstimate(
+          subscription: annualSub,
+          report: report,
+        )!;
+        expect(cost.monthlyPackageCost, closeTo(100000.0, 0.01));
+        expect(cost.costPerTb, closeTo(100000.0, 0.01));
+
+        final forecast = calculator.computeForecast(
+          report: report,
+          windowDays: 7,
+          billingCycleMonths: annualSub.billingCycleMonths,
+          nowUtcMs: t1,
+        )!;
+        expect(forecast.isMonthlyResetCycle, isTrue);
+        expect(forecast.estimatedDaysRemaining, closeTo(9.24, 0.2));
+        expect(forecast.runsOutBeforeExpiry, isTrue);
+      },
+    );
+
+    test(
+      'computes forecast, cost estimate, today-desc portfolio sorting, and quick report',
       () {
         const utc8 = StatsTimeConfig(tzOffsetMinutes: 480);
         final t0 = DateTime.utc(2026, 12, 8, 2, 0).millisecondsSinceEpoch;
@@ -460,7 +562,7 @@ void main() {
           );
         }
 
-        // Alpha: 900 GiB / 1024 GiB used (+20 GiB over Dec 9) -> ~6.2 days remaining, high ratio urgency
+        // Alpha: 900 GiB / 1024 GiB used (+20 GiB over Dec 9) -> ~6.2 days remaining
         final reportA = calculator.buildReport(
           subscriptionId: subA.id,
           timeConfig: utc8,
@@ -471,7 +573,7 @@ void main() {
             makeSubSnap(subA.id, t2, 900 * gib, 1024 * gib),
           ],
         );
-        // Beta: 500 GiB / 2048 GiB used (+50 GiB today) -> lower ratio urgency, higher todayUsage
+        // Beta: 500 GiB / 2048 GiB used (+50 GiB today) -> higher todayUsage
         final reportB = calculator.buildReport(
           subscriptionId: subB.id,
           timeConfig: utc8,
@@ -503,54 +605,19 @@ void main() {
           subA.id: reportA,
           subB.id: reportB,
         };
-        final subs = <TrackedSubscription>[subB, subA];
+        final subs = <TrackedSubscription>[subA, subB];
 
-        final byUrgency = calculator.buildPortfolioSummary(
+        final summary = calculator.buildPortfolioSummary(
           subscriptions: subs,
           reportsBySubId: reportsMap,
-          settings: const StatsGlobalSettings(
-            portfolioSortMode: PortfolioSortMode.urgency,
-          ),
+          settings: const StatsGlobalSettings(),
           nowUtcMs: t2,
         );
-        expect(byUrgency.items.first.subscription.id, subA.id);
-        expect(byUrgency.warningCount, 1);
-
-        final byRemaining = calculator.buildPortfolioSummary(
-          subscriptions: subs,
-          reportsBySubId: reportsMap,
-          settings: const StatsGlobalSettings(
-            portfolioSortMode: PortfolioSortMode.remainingDays,
-          ),
-          nowUtcMs: t2,
-        );
-        expect(byRemaining.items.first.subscription.id, subA.id);
-
-        final byToday = calculator.buildPortfolioSummary(
-          subscriptions: subs,
-          reportsBySubId: reportsMap,
-          settings: const StatsGlobalSettings(
-            portfolioSortMode: PortfolioSortMode.todayUsage,
-          ),
-          nowUtcMs: t2,
-        );
-        expect(byToday.items.first.subscription.id, subB.id);
-
-        final byName = calculator.buildPortfolioSummary(
-          subscriptions: subs,
-          reportsBySubId: reportsMap,
-          settings: const StatsGlobalSettings(
-            portfolioSortMode: PortfolioSortMode.name,
-          ),
-          nowUtcMs: t2,
-        );
-        expect(byName.items.map((i) => i.subscription.name).toList(), <String>[
-          'Alpha 1TB',
-          'Beta 2TB',
-        ]);
+        expect(summary.items.first.subscription.id, subB.id);
+        expect(summary.warningCount, 1);
 
         final quickText = calculator.formatQuickPortfolioReport(
-          summary: byUrgency,
+          summary: summary,
           settings: const StatsGlobalSettings(),
           nowUtcMs: t2,
         );

@@ -159,11 +159,7 @@ class _PortfolioBody extends ConsumerWidget {
   String _formatCostMap(Map<String, double> map) {
     final parts = <String>[];
     for (final entry in map.entries) {
-      final val = entry.value;
-      final formatted = val >= 100
-          ? val.toStringAsFixed(0)
-          : val.toStringAsFixed(2);
-      parts.add('$formatted ${entry.key}');
+      parts.add(TrafficFormatter.formatCurrency(entry.value, entry.key));
     }
     return parts.join(' + ');
   }
@@ -177,12 +173,6 @@ class _PortfolioBody extends ConsumerWidget {
     final spacing = cardSpacingOf(context, ViewMode.mobile);
     final horizontalMargin = context.listInsets.margin;
     final alertTotal = summary.warningCount + summary.errorCount;
-    final sortDesc = switch (settings.portfolioSortMode) {
-      PortfolioSortMode.urgency => l10n.trafficStatsSortUrgencyDesc,
-      PortfolioSortMode.remainingDays => l10n.trafficStatsSortRemainingDesc,
-      PortfolioSortMode.todayUsage => l10n.trafficStatsSortTodayDesc,
-      PortfolioSortMode.name => l10n.trafficStatsSortNameDesc,
-    };
 
     final sections = <Widget>[
       Padding(
@@ -310,60 +300,6 @@ class _PortfolioBody extends ConsumerWidget {
                       ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      Padding(
-        padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
-        child: DashboardCard(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                spacing: 8,
-                children: [
-                  Text(
-                    l10n.trafficStatsSortByLabel,
-                    style: DashboardText.cardTitle(context),
-                  ),
-                  Expanded(
-                    child: Text(
-                      sortDesc,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(
-                        context,
-                        color: scheme.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              SegmentedControl<PortfolioSortMode>(
-                size: TonalButtonSize.compact,
-                stretches: true,
-                value: settings.portfolioSortMode,
-                segments: <PortfolioSortMode, String>{
-                  PortfolioSortMode.urgency: l10n.trafficStatsSortUrgency,
-                  PortfolioSortMode.remainingDays:
-                      l10n.trafficStatsSortRemaining,
-                  PortfolioSortMode.todayUsage: l10n.trafficStatsSortToday,
-                  PortfolioSortMode.name: l10n.trafficStatsSortName,
-                }.entries.map((e) => (e.key, e.value)).toList(growable: false),
-                onChanged: (next) {
-                  unawaited(
-                    ref
-                        .read(subscriptionStatsProvider.notifier)
-                        .updateGlobalSettings(
-                          settings.copyWith(portfolioSortMode: next),
-                        ),
-                  );
-                },
               ),
             ],
           ),
@@ -512,8 +448,11 @@ class _PortfolioItemCard extends StatelessWidget {
     if (forecast != null) {
       if (forecast.runsOutBeforeExpiry &&
           forecast.estimatedDaysRemaining != null) {
+        final runoutSuffix = forecast.isMonthlyResetCycle
+            ? l10n.trafficStatsRunsOutThisMonth
+            : l10n.trafficStatsDaysRemainingRunout;
         forecastLabel =
-            '${l10n.trafficStatsDaysRemaining(forecast.estimatedDaysRemaining!.toStringAsFixed(0))} · ${l10n.trafficStatsDaysRemainingRunout}';
+            '${l10n.trafficStatsDaysRemaining(forecast.estimatedDaysRemaining!.toStringAsFixed(0))} · $runoutSuffix';
       } else if (forecast.estimatedDaysRemaining != null) {
         forecastLabel = l10n.trafficStatsDaysRemaining(
           forecast.estimatedDaysRemaining!.toStringAsFixed(0),
@@ -526,7 +465,7 @@ class _PortfolioItemCard extends StatelessWidget {
     final cost = item.costEstimate;
     final costLabel = cost != null
         ? l10n.trafficStatsCostToday(
-            '${cost.todayCost >= 100 ? cost.todayCost.toStringAsFixed(0) : cost.todayCost.toStringAsFixed(2)} ${cost.currency}',
+            TrafficFormatter.formatCurrency(cost.todayCost, cost.currency),
           )
         : null;
 

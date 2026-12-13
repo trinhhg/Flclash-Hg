@@ -755,4 +755,55 @@ class StatsSyncEngineTest {
         assertNotNull(errRes.error)
         assertFalse(errRes.error!!.contains("SECRET_TOK"))
     }
+
+    @Test
+    fun `foreground trigger never runs early while manual sync re-anchors next cycle`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val t0 = 10_000_000L
+        store.writeConfig(
+            WorkerConfigPayload(
+                subscriptions = listOf(sub(intervalMinutes = 60, lastSuccessAtMs = t0)),
+            ),
+        )
+
+        val fgCalls = AtomicInteger(0)
+        // App opened 50 minutes after last sync: foreground trigger must NOT run early.
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "foreground",
+            runAttemptCount = 0,
+            clock = { t0 + 50 * 60_000L },
+            fetcher = { _, _ ->
+                fgCalls.incrementAndGet()
+                okFetch(t0 + 50 * 60_000L)
+            },
+        )
+        assertEquals(0, fgCalls.get())
+
+        // Manual sync happens at +40m -> simulate Flutter pushing manual anchor via syncSchedule.
+        val tManual = t0 + 40 * 60_000L
+        val updatedCfg = WorkerConfigPayload(
+            subscriptions = listOf(
+                sub(intervalMinutes = 60, lastSuccessAtMs = tManual, lastAttemptAtMs = tManual),
+            ),
+        )
+        store.writeConfig(updatedCfg)
+        store.reconcileManualAnchors(updatedCfg)
+
+        val plan = StatsSchedulePlanner.plan(
+            enabled = true,
+            intervalMinutes = 60,
+            existingActive = true,
+            previousScheduledIntervalMinutes = 60,
+            config = updatedCfg,
+            store = store,
+            nowMs = tManual + 1_000L,
+            forceRescheduleDelay = true,
+        )
+        assertEquals(ScheduleAction.ENQUEUE_UPDATE, plan.action)
+        assertEquals("manual_sync_reset", plan.reason)
+        assertTrue(plan.initialDelayMinutes >= 59L)
+    }
 }

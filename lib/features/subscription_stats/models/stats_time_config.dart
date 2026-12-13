@@ -368,6 +368,59 @@ class TrafficFormatter {
     return '${_trimFixed(gbPerHour, decimals)} GB/h';
   }
 
+  static String formatCurrency(double amount, String currency) {
+    final rawCode = currency.trim();
+    final code = rawCode.isEmpty ? 'VND' : rawCode.toUpperCase();
+    final isVnd = code == 'VND' || code == '₫' || code == 'VNĐ';
+    final isZeroDecimal =
+        isVnd || code == 'JPY' || code == 'KRW' || code == 'IDR';
+
+    if (isZeroDecimal) {
+      final suffix = isVnd ? '₫' : code;
+      if (!amount.isFinite || amount <= 0) {
+        return '0 $suffix';
+      }
+      if (amount < 1.0) {
+        return '< 1 $suffix';
+      }
+      final sep = isVnd ? '.' : ',';
+      return '${_groupDigits(amount.round(), sep)} $suffix';
+    }
+
+    if (!amount.isFinite || amount <= 0) {
+      return '0 $code';
+    }
+    if (amount >= 100.0) {
+      final intPart = amount.truncate();
+      final frac = amount - intPart;
+      if (frac < 0.005) {
+        return '${_groupDigits(amount.round(), ',')} $code';
+      }
+      final fixed = _trimFixed(amount, 2);
+      final dotIdx = fixed.indexOf('.');
+      if (dotIdx > 0) {
+        final whole = int.parse(fixed.substring(0, dotIdx));
+        final dec = fixed.substring(dotIdx);
+        return '${_groupDigits(whole, ',')}$dec $code';
+      }
+      return '${_groupDigits(int.parse(fixed), ',')} $code';
+    }
+    return '${amount.toStringAsFixed(2)} $code';
+  }
+
+  static String _groupDigits(int value, String sep) {
+    final neg = value < 0;
+    final digits = value.abs().toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        buf.write(sep);
+      }
+      buf.write(digits[i]);
+    }
+    return neg ? '-${buf.toString()}' : buf.toString();
+  }
+
   static String _trimFixed(double value, int decimals) {
     var formatted = value.toStringAsFixed(decimals);
     if (formatted.contains('.')) {

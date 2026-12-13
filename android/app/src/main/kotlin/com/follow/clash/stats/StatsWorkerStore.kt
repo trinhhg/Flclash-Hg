@@ -190,6 +190,37 @@ class StatsWorkerStore(
         writeConfig(parsed)
     }
 
+    fun reconcileManualAnchors(config: WorkerConfigPayload) {
+        synchronized(storeLock) {
+            val stateMap = readStateLocked().toMutableMap()
+            var changed = false
+            for (sub in config.subscriptions) {
+                val cfgSuccess = sub.lastSuccessAtMs ?: continue
+                val prev = stateMap[sub.id]
+                val prevSuccess = maxNullableOrNull(prev?.lastSuccessAtMs, prev?.lastOkAtMs)
+                if (prevSuccess == null || cfgSuccess > prevSuccess) {
+                    val base = prev ?: WorkerSubState()
+                    stateMap[sub.id] = base.copy(
+                        lastAttemptAtMs = maxNullable(base.lastAttemptAtMs, sub.lastAttemptAtMs ?: cfgSuccess),
+                        lastOkAtMs = cfgSuccess,
+                        lastSuccessAtMs = cfgSuccess,
+                        lastNonTransientAtMs = maxNullable(base.lastNonTransientAtMs, cfgSuccess),
+                        lastErrorMessage = null,
+                        retryPending = false,
+                        retryAttemptCount = 0,
+                        nextRetryAtMs = null,
+                        lastUploadBytes = sub.lastUploadBytes ?: base.lastUploadBytes,
+                        lastDownloadBytes = sub.lastDownloadBytes ?: base.lastDownloadBytes,
+                    )
+                    changed = true
+                }
+            }
+            if (changed) {
+                atomicWriteText(stateFile, gson.toJson(stateMap))
+            }
+        }
+    }
+
     fun readConfig(): WorkerConfigPayload = synchronized(storeLock) {
         if (!configFile.exists()) {
             return@synchronized WorkerConfigPayload()
