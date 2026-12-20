@@ -4964,4 +4964,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String trafficStatsPermanentPace(String days, String pace) {
     return '预计可用约 $days 天 · 日均 $pace/天';
   }
+
+  @override
+  String trafficStatsUsagePeriodCost(String amount) {
+    return '费用：$amount';
+  }
 }

@@ -104,6 +104,29 @@ object StatsNotifier {
         )
     }
 
+    fun notifySyncFailure(
+        context: Context,
+        subscriptionId: String,
+        subscriptionName: String,
+        reason: String,
+        atMs: Long,
+        tzOffsetMinutes: Int,
+        store: StatsWorkerStore? = null,
+        source: String = "worker",
+    ): NotificationDispatchResult {
+        val safeReason = StatsHeaderParser.sanitizeErrorMessage(reason, maxLength = 140)
+        val body = "${formatClock(atMs, tzOffsetMinutes)} · $safeReason"
+        return dispatchNotification(
+            context = context,
+            notificationId = 42_000 + (subscriptionId.hashCode() and 0x7FFF),
+            subscriptionId = subscriptionId,
+            title = "$subscriptionName · Đồng bộ lỗi",
+            body = body,
+            store = store,
+            source = source,
+        )
+    }
+
     fun notifySmartAlert(
         context: Context,
         subscriptionId: String,

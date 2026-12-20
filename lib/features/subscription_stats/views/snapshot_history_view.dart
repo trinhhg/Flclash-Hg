@@ -129,12 +129,14 @@ class HistoryDayBadgeHeader extends StatelessWidget {
     return Row(
       spacing: 8,
       children: [
-        TonalChip(
-          label: badgeLabel,
-          color: isToday ? scheme.primaryContainer : colors.tone,
-          foregroundColor: isToday
-              ? scheme.onPrimaryContainer
-              : scheme.onSurface,
+        Flexible(
+          child: TonalChip(
+            label: badgeLabel,
+            color: isToday ? scheme.primaryContainer : colors.tone,
+            foregroundColor: isToday
+                ? scheme.onPrimaryContainer
+                : scheme.onSurface,
+          ),
         ),
         Expanded(
           child: FittedBox(
@@ -405,7 +407,7 @@ class SnapshotRowTile extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             subtitleLine,
-            maxLines: 2,
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: DashboardText.label(context),
           ),

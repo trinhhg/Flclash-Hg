@@ -5242,4 +5242,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String trafficStatsPermanentPace(String days, String pace) {
     return 'Est. ${days}d left · avg $pace/d';
   }
+
+  @override
+  String trafficStatsUsagePeriodCost(String amount) {
+    return 'Cost: $amount';
+  }
 }

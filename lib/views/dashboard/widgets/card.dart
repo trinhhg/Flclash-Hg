@@ -229,7 +229,7 @@ class DashboardCardHeader extends StatelessWidget {
         Flexible(
           child: Text(
             title,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: style,
           ),
@@ -237,8 +237,8 @@ class DashboardCardHeader extends StatelessWidget {
         ...leading,
       ],
     );
-    return SizedBox(
-      height: (mobile ? 26 : height) * scale,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: (mobile ? 26 : height) * scale),
       child: Row(
         spacing: 8,
         children: [

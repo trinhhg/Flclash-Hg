@@ -35,6 +35,53 @@ object StatsTimeMath {
         return cal.get(Calendar.HOUR_OF_DAY)
     }
 
+    fun currentSlotBoundaryUtcMs(
+        utcEpochMs: Long,
+        intervalMinutes: Int,
+        tzOffsetMinutes: Int = DEFAULT_TZ_OFFSET_MINUTES,
+        dayStartMinute: Int = DEFAULT_DAY_START_MINUTE,
+    ): Long {
+        val intervalMs = intervalMinutes.coerceAtLeast(15).toLong() * MS_PER_MINUTE
+        val shiftMs = (tzOffsetMinutes - dayStartMinute).toLong() * MS_PER_MINUTE
+        val shiftedMs = utcEpochMs + shiftMs
+        val dayStartShiftedMs = Math.floorDiv(shiftedMs, MS_PER_DAY) * MS_PER_DAY
+        val elapsedInDayMs = shiftedMs - dayStartShiftedMs
+        val slotShiftedMs = dayStartShiftedMs + (elapsedInDayMs / intervalMs) * intervalMs
+        return slotShiftedMs - shiftMs
+    }
+
+    fun nextAlignedBoundaryUtcMs(
+        utcEpochMs: Long,
+        intervalMinutes: Int,
+        tzOffsetMinutes: Int = DEFAULT_TZ_OFFSET_MINUTES,
+        dayStartMinute: Int = DEFAULT_DAY_START_MINUTE,
+        minLeadMs: Long = 10_000L,
+    ): Long {
+        val intervalMs = intervalMinutes.coerceAtLeast(15).toLong() * MS_PER_MINUTE
+        val shiftMs = (tzOffsetMinutes - dayStartMinute).toLong() * MS_PER_MINUTE
+        val shiftedMs = utcEpochMs + shiftMs
+        val dayStartShiftedMs = Math.floorDiv(shiftedMs, MS_PER_DAY) * MS_PER_DAY
+        val elapsedInDayMs = shiftedMs - dayStartShiftedMs
+        val nextInDay = ((elapsedInDayMs / intervalMs) + 1L) * intervalMs
+        val nextShiftedMs = if (nextInDay >= MS_PER_DAY) {
+            dayStartShiftedMs + MS_PER_DAY
+        } else {
+            dayStartShiftedMs + nextInDay
+        }
+        val candidate = nextShiftedMs - shiftMs
+        return if (candidate - utcEpochMs < minLeadMs) {
+            nextAlignedBoundaryUtcMs(
+                utcEpochMs = candidate + 1_000L,
+                intervalMinutes = intervalMinutes,
+                tzOffsetMinutes = tzOffsetMinutes,
+                dayStartMinute = dayStartMinute,
+                minLeadMs = 0L,
+            )
+        } else {
+            candidate
+        }
+    }
+
     private fun shiftedCalendar(
         utcEpochMs: Long,
         tzOffsetMinutes: Int,

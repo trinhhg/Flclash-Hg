@@ -262,7 +262,7 @@ class _TelegramSettingsViewState extends ConsumerState<TelegramSettingsView> {
                 leading: const GlyphIcon(AppGlyphs.dataUsage),
                 title: Text(
                   sub.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: sub.providerName != null

@@ -391,7 +391,7 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                   children: [
                     Text(
                       subscription.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.headline.of(
                         context,
@@ -463,7 +463,7 @@ class _SubscriptionOverviewCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subscription.notes!,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: DashboardText.label(context),
             ),
@@ -489,7 +489,7 @@ class _SubscriptionOverviewCard extends StatelessWidget {
                     child: Text(
                       '${appLocalizations.trafficStatsErrorStatus}: '
                       '${health.lastErrorMessage ?? health.lastErrorStatus?.storageValue ?? ''}',
-                      maxLines: 2,
+                      maxLines: 4,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.footnote
                           .of(context, emphasized: true)
@@ -1125,13 +1125,18 @@ class _ResellerPacePanel extends StatelessWidget {
             style: DashboardText.label(context).toTabular,
           ),
           const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: TonalChip(
-              label: badgeText,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: ShapeDecoration(
               color: badgeBg,
-              foregroundColor: badgeFg,
+              shape: AppShape.all(AppCorner.md),
+            ),
+            child: Text(
+              badgeText,
+              style: AppTextStyle.caption1
+                  .of(context, emphasized: true)
+                  .copyWith(color: badgeFg),
             ),
           ),
         ],

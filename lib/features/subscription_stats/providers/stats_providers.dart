@@ -107,6 +107,7 @@ class SubscriptionStatsState {
         useAlarmSchedule || (rawNext != null && rawNext > 0);
     final int? nextScheduleMs;
     final bool nextIsEstimated;
+    final nowUtcMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     if (useAlarmSchedule) {
       nextScheduleMs = nextAlarmAtMs;
       nextIsEstimated = exactAlarmActive != true;
@@ -114,13 +115,10 @@ class SubscriptionStatsState {
       nextScheduleMs = rawNext;
       nextIsEstimated = false;
     } else if (settings.autoSyncEnabled && enabledCount > 0) {
-      final anchor =
-          lastHttp ??
-          _mapInt(scheduleStatus['lastWorkerStartAtMs']) ??
-          lastUiRefreshedAtMs;
-      nextScheduleMs = anchor == null
-          ? null
-          : anchor + clampedInterval * StatsTimeConfig.msPerMinute;
+      nextScheduleMs = settings.timeConfig.nextAlignedBoundaryUtcMs(
+        nowUtcMs,
+        clampedInterval,
+      );
       nextIsEstimated = true;
     } else {
       nextScheduleMs = null;
@@ -128,10 +126,20 @@ class SubscriptionStatsState {
     }
 
     final workerErrAt = _mapInt(scheduleStatus['lastErrorAtMs']);
-    final workerErrMsg = scheduleStatus['lastErrorMessage'] as String?;
-    final effectiveError = (workerErrMsg != null && workerErrMsg.isNotEmpty)
-        ? workerErrMsg
-        : lastError;
+    final workerErrMsg = (scheduleStatus['lastErrorMessage'] as String?)
+        ?.trim();
+    final anyActiveReportError = subscriptions.any(
+      (s) =>
+          s.enabled && (reportsBySubId[s.id]?.health.hasRecentError ?? false),
+    );
+    final workerErrIsCurrent =
+        workerErrMsg != null &&
+        workerErrMsg.isNotEmpty &&
+        (anyActiveReportError ||
+            lastHttp == null ||
+            (workerErrAt != null && workerErrAt >= lastHttp));
+    final effectiveError = workerErrIsCurrent ? workerErrMsg : lastError;
+    final effectiveErrorAt = workerErrIsCurrent ? workerErrAt : null;
 
     return SyncStatusSnapshot(
       autoSyncEnabled: settings.autoSyncEnabled,
@@ -150,7 +158,7 @@ class SubscriptionStatsState {
       nextScheduleIsEstimated: nextIsEstimated,
       nextRetryAtMs: _mapInt(scheduleStatus['nextRetryAtMs']),
       lastErrorMessage: effectiveError,
-      lastErrorAtMs: workerErrAt,
+      lastErrorAtMs: effectiveErrorAt,
       lastBootRestoredAtMs: _mapInt(scheduleStatus['lastBootRestoredAtMs']),
       pendingCount: _mapInt(scheduleStatus['pendingCount']) ?? 0,
       batteryOptimizationIgnored:
@@ -180,20 +188,22 @@ class SubscriptionStatsState {
     );
 
     int? latestSnapMs;
+    HeaderSnapshot? latestSnap;
     int? latestValidSnapMs;
     int? latestBgSnapMs;
     String? latestSnapStatus;
     for (final s in subSnapshots) {
-      latestSnapMs = _maxNullable(latestSnapMs, s.recordedAtMs);
+      if (latestSnapMs == null || s.recordedAtMs >= latestSnapMs) {
+        latestSnapMs = s.recordedAtMs;
+        latestSnap = s;
+        latestSnapStatus = s.status.storageValue.toUpperCase();
+      }
       if (s.isUsableForTraffic) {
         latestValidSnapMs = _maxNullable(latestValidSnapMs, s.recordedAtMs);
       }
       if (s.triggerSource == SnapshotTriggerSource.workmanager ||
           s.triggerSource == SnapshotTriggerSource.alarm) {
         latestBgSnapMs = _maxNullable(latestBgSnapMs, s.recordedAtMs);
-      }
-      if (latestSnapMs == s.recordedAtMs) {
-        latestSnapStatus = s.status.storageValue.toUpperCase();
       }
     }
 
@@ -228,11 +238,34 @@ class SubscriptionStatsState {
     final nextRetryAt = retryPending
         ? _mapInt(subState?['nextRetryAtMs'])
         : null;
-    final stateErr = subState?['lastErrorMessage'] as String?;
-    final effectiveError = (stateErr != null && stateErr.isNotEmpty)
-        ? stateErr
-        : subReport?.health.lastErrorMessage;
+    final stateErr = (subState?['lastErrorMessage'] as String?)?.trim();
+    final stateErrAt = _mapInt(subState?['lastErrorAtMs']);
+    final stateErrActive =
+        stateErr != null &&
+        stateErr.isNotEmpty &&
+        stateStatus != 'OK' &&
+        stateStatus != 'PARTIAL_HEADER' &&
+        (lastHttp == null || (stateErrAt != null && stateErrAt >= lastHttp)) &&
+        (latestSnap == null ||
+            !latestSnap.isSuccess ||
+            (stateErrAt != null && stateErrAt > latestSnap.recordedAtMs));
+    final reportHasRecentError = subReport?.health.hasRecentError ?? false;
+    final String? effectiveError;
+    final int? effectiveErrorAt;
+    if (stateErrActive) {
+      effectiveError = stateErr;
+      effectiveErrorAt = stateErrAt;
+    } else if (reportHasRecentError) {
+      effectiveError =
+          subReport?.health.lastErrorMessage ??
+          subReport?.health.lastErrorStatus?.storageValue;
+      effectiveErrorAt = subReport?.health.lastErrorAtMs;
+    } else {
+      effectiveError = null;
+      effectiveErrorAt = null;
+    }
 
+    final nextAlarmAtMs = _mapInt(scheduleStatus['nextAlarmAtMs']);
     final rawNext = _mapInt(scheduleStatus['nextScheduleTimeMillis']);
     final exactAlarmActive = scheduleStatus['exactAlarmActive'] as bool?;
     final canExactAlarms = scheduleStatus['canScheduleExactAlarms'] as bool?;
@@ -245,13 +278,24 @@ class SubscriptionStatsState {
         nextScheduleMs = nextRetryAt;
         nextIsEstimated = exactAlarmActive != true;
       } else {
-        final anchor = lastHttp ?? lastAttempt ?? lastUiRefreshedAtMs;
-        if (anchor != null) {
-          nextScheduleMs =
-              anchor + clampedInterval * StatsTimeConfig.msPerMinute;
+        final nowUtcMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+        final alignedNext = sub
+            .resolveTimeConfig(settings)
+            .nextAlignedBoundaryUtcMs(nowUtcMs, clampedInterval);
+        if (settings.exactAlarmEnabled &&
+            exactAlarmActive == true &&
+            nextAlarmAtMs != null &&
+            nextAlarmAtMs > 0 &&
+            (nextAlarmAtMs - alignedNext).abs() <=
+                2 * StatsTimeConfig.msPerMinute) {
+          nextScheduleMs = nextAlarmAtMs;
+          nextIsEstimated = false;
+        } else {
+          nextScheduleMs = alignedNext;
           nextIsEstimated =
               !(settings.exactAlarmEnabled && exactAlarmActive == true);
-        } else if (rawNext != null && rawNext > 0) {
+        }
+        if (nextScheduleMs <= 0 && rawNext != null && rawNext > 0) {
           nextScheduleMs = rawNext;
           nextIsEstimated = false;
         }
@@ -278,7 +322,7 @@ class SubscriptionStatsState {
       nextScheduleIsEstimated: nextIsEstimated,
       nextRetryAtMs: nextRetryAt,
       lastErrorMessage: effectiveError,
-      lastErrorAtMs: subReport?.health.lastErrorAtMs,
+      lastErrorAtMs: effectiveErrorAt,
       lastBootRestoredAtMs: _mapInt(scheduleStatus['lastBootRestoredAtMs']),
       pendingCount: _mapInt(scheduleStatus['pendingCount']) ?? 0,
       batteryOptimizationIgnored:

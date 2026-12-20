@@ -111,6 +111,57 @@ void main() {
       expect(config.isoWeekKeyForDay('2026-12-14'), '2026-W51');
       expect(config.monthKeyForDay('2026-12-09'), '2026-12');
     });
+
+    test('aligns periodic sync timestamps cleanly to clock boundaries', () {
+      const utc7 = StatsTimeConfig(tzOffsetMinutes: 420);
+      // 2026-12-13 18:22:15 UTC+7 == 2026-12-13 11:22:15 UTC
+      final midHour = DateTime.utc(
+        2026,
+        12,
+        13,
+        11,
+        22,
+        15,
+      ).millisecondsSinceEpoch;
+      expect(
+        utc7.nextAlignedBoundaryUtcMs(midHour, 60),
+        DateTime.utc(2026, 12, 13, 12, 0).millisecondsSinceEpoch,
+      );
+      expect(
+        utc7.nextAlignedBoundaryUtcMs(midHour, 30),
+        DateTime.utc(2026, 12, 13, 11, 30).millisecondsSinceEpoch,
+      );
+      expect(
+        utc7.nextAlignedBoundaryUtcMs(midHour, 15),
+        DateTime.utc(2026, 12, 13, 11, 30).millisecondsSinceEpoch,
+      );
+      expect(
+        utc7.nextAlignedBoundaryUtcMs(midHour, 120),
+        DateTime.utc(2026, 12, 13, 13, 0).millisecondsSinceEpoch,
+      );
+      // 23:55 UTC+7 -> 00:00 next day UTC+7 (17:00 UTC)
+      final lateNight = DateTime.utc(
+        2026,
+        12,
+        13,
+        16,
+        55,
+      ).millisecondsSinceEpoch;
+      expect(
+        utc7.nextAlignedBoundaryUtcMs(lateNight, 60),
+        DateTime.utc(2026, 12, 13, 17, 0).millisecondsSinceEpoch,
+      );
+      expect(
+        utc7.nextAlignedBoundaryUtcMs(lateNight, 45),
+        DateTime.utc(2026, 12, 13, 17, 0).millisecondsSinceEpoch,
+      );
+      // Right at 19:00:00 UTC+7 advances to 20:00:00 when within minLeadMs
+      final exact = DateTime.utc(2026, 12, 13, 12, 0).millisecondsSinceEpoch;
+      expect(
+        utc7.nextAlignedBoundaryUtcMs(exact - 2000, 60, minLeadMs: 10000),
+        DateTime.utc(2026, 12, 13, 13, 0).millisecondsSinceEpoch,
+      );
+    });
   });
 
   group('TrafficFormatter', () {

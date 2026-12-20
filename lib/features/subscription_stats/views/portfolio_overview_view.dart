@@ -511,7 +511,7 @@ class _PortfolioItemCard extends StatelessWidget {
                     children: [
                       Text(
                         sub.name,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyle.headline.of(
                           context,
@@ -522,7 +522,7 @@ class _PortfolioItemCard extends StatelessWidget {
                           sub.providerName!.isNotEmpty)
                         Text(
                           sub.providerName!,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: DashboardText.label(context),
                         ),

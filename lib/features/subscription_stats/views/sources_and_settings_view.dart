@@ -416,7 +416,7 @@ class _SourcesAndSettingsViewState
               ),
               title: Text(
                 sub.name,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
@@ -801,25 +801,19 @@ class _SourcesAndSettingsViewState
                 leading: const GlyphIcon(AppGlyphs.profiles),
                 title: Text(
                   backup.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${(backup.sizeBytes / 1024).toStringAsFixed(1)} KB',
+                  '${(backup.sizeBytes / 1024).toStringAsFixed(1)} KB · ${l10n.restore}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Text(l10n.restore),
-                    IconButton(
-                      tooltip: l10n.delete,
-                      onPressed: () => unawaited(
-                        _deleteAutoBackup(backup.path, backup.name),
-                      ),
-                      icon: const GlyphIcon(AppGlyphs.delete, size: 18),
-                    ),
-                  ],
+                trailing: IconButton(
+                  tooltip: l10n.delete,
+                  onPressed: () =>
+                      unawaited(_deleteAutoBackup(backup.path, backup.name)),
+                  icon: const GlyphIcon(AppGlyphs.delete, size: 18),
                 ),
                 onTap: () =>
                     unawaited(_restoreAutoBackup(backup.path, backup.name)),
@@ -864,7 +858,7 @@ class _SourcesAndSettingsViewState
           ),
           const ListItem(
             leading: GlyphIcon(AppGlyphs.info),
-            title: Text('Flclash Hg · 0.9.5 hg 6'),
+            title: Text('Flclash Hg · 0.9.5 hg 7'),
             subtitle: Text('com.trinhhg.flclash'),
           ),
         ],

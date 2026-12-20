@@ -12,6 +12,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -52,6 +53,18 @@ class StatsSyncWorker(
                         source = "worker",
                     )
                 },
+                onNotifyFailure = { sub, reason, atMs, tzOffsetMinutes, _ ->
+                    StatsNotifier.notifySyncFailure(
+                        context = applicationContext,
+                        subscriptionId = sub.id,
+                        subscriptionName = sub.name,
+                        reason = reason,
+                        atMs = atMs,
+                        tzOffsetMinutes = tzOffsetMinutes,
+                        store = store,
+                        source = "worker",
+                    )
+                },
                 onSmartAlert = { sub, alert ->
                     StatsNotifier.notifySmartAlert(
                         context = applicationContext,
@@ -76,6 +89,7 @@ class StatsSyncWorker(
     companion object {
         private const val PERIODIC_WORK_NAME = "flclash_hg_stats_periodic_sync"
         private const val IMMEDIATE_WORK_NAME = "flclash_hg_stats_immediate_sync"
+        private const val ALARM_WORK_NAME = "flclash_hg_stats_alarm_sync"
 
         private const val KEY_SUBSCRIPTION_ID = "subscription_id"
         private const val KEY_FORCE = "force"
@@ -106,9 +120,7 @@ class StatsSyncWorker(
             }
 
             val config = store.readConfig()
-            if (reason == "manual_sync") {
-                runCatching { store.reconcileManualAnchors(config) }
-            }
+            runCatching { store.reconcileManualAnchors(config) }
             val workManager = WorkManager.getInstance(context)
             val infos = runCatching {
                 workManager.getWorkInfosForUniqueWork(PERIODIC_WORK_NAME).get()
@@ -285,6 +297,28 @@ class StatsSyncWorker(
             )
         }
 
+        fun enqueueAlarmSync(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val input = Data.Builder()
+                .putBoolean(KEY_FORCE, false)
+                .putString(KEY_TRIGGER_SOURCE, "alarm")
+                .build()
+            val builder = OneTimeWorkRequestBuilder<StatsSyncWorker>()
+                .setConstraints(constraints)
+                .setInputData(input)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            }
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                ALARM_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                builder.build(),
+            )
+        }
+
         fun getScheduleStatus(context: Context): Map<String, Any?> {
             val store = StatsWorkerStore(context)
             val infos = runCatching {
@@ -342,6 +376,7 @@ class StatsSyncWorker(
                         "lastSuccessAtMs" to (st.lastSuccessAtMs ?: st.lastOkAtMs),
                         "lastStatus" to st.lastStatus,
                         "lastErrorMessage" to st.lastErrorMessage,
+                        "lastErrorAtMs" to st.lastErrorAtMs,
                         "retryPending" to st.retryPending,
                         "nextRetryAtMs" to st.nextRetryAtMs,
                     )

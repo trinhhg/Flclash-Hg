@@ -159,10 +159,13 @@ class SyncStatusCard extends StatelessWidget {
                 foregroundColor: scheme.onSurfaceVariant,
               ),
               if (status.subscriptionName != null)
-                TonalChip(
-                  label: status.subscriptionName!,
-                  color: colors.tone,
-                  foregroundColor: scheme.onSurface,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: TonalChip(
+                    label: status.subscriptionName!,
+                    color: colors.tone,
+                    foregroundColor: scheme.onSurface,
+                  ),
                 )
               else
                 TonalChip(
@@ -269,7 +272,7 @@ class SyncStatusCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '${l10n.trafficStatsErrorStatus}: ${status.lastErrorMessage}',
-                      maxLines: 3,
+                      maxLines: 5,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.footnote
                           .of(context, emphasized: true)
@@ -354,22 +357,16 @@ class _StatusMetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: double.infinity,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: DashboardText.cardTitle(context),
-              ),
-            ),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.cardTitle(context),
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            maxLines: 2,
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyle.footnote
                 .of(context, emphasized: true)
@@ -489,7 +486,7 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
                   children: [
                     Text(
                       l10n.trafficStatsLogsTitle,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: DashboardText.cardTitle(
                         context,
@@ -505,23 +502,42 @@ class _SyncLogsCardState extends ConsumerState<SyncLogsCard> {
               ),
               IconButton(
                 tooltip: l10n.trafficStatsLogsCopy,
+                padding: EdgeInsets.zero,
+                style: ButtonStyle.from(
+                  minimumSize: const Size.square(36),
+                  fixedSize: const Size.square(36),
+                  tapTargetSize: TapTargetSize.shrinkWrap,
+                ),
                 onPressed: widget.logs.isEmpty
                     ? null
                     : () => unawaited(_copyLogs()),
-                icon: const GlyphIcon(AppGlyphs.copy),
+                icon: const GlyphIcon(AppGlyphs.copy, size: 18),
               ),
               IconButton(
                 tooltip: l10n.trafficStatsLogsClear,
+                padding: EdgeInsets.zero,
+                style: ButtonStyle.from(
+                  minimumSize: const Size.square(36),
+                  fixedSize: const Size.square(36),
+                  tapTargetSize: TapTargetSize.shrinkWrap,
+                ),
                 onPressed: widget.logs.isEmpty
                     ? null
                     : () => unawaited(_clearLogs()),
-                icon: const GlyphIcon(AppGlyphs.delete),
+                icon: const GlyphIcon(AppGlyphs.delete, size: 18),
               ),
               IconButton(
                 tooltip: _expanded ? l10n.showLess : l10n.showMore,
+                padding: EdgeInsets.zero,
+                style: ButtonStyle.from(
+                  minimumSize: const Size.square(36),
+                  fixedSize: const Size.square(36),
+                  tapTargetSize: TapTargetSize.shrinkWrap,
+                ),
                 onPressed: () => setState(() => _expanded = !_expanded),
                 icon: GlyphIcon(
                   _expanded ? AppGlyphs.chevronUp : AppGlyphs.chevronDown,
+                  size: 18,
                 ),
               ),
             ],
@@ -688,7 +704,7 @@ class _SyncLogCompactRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     '$subPrefix${entry.message}$durationSuffix',
-                    maxLines: 3,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyle.footnote.of(context),
                   ),

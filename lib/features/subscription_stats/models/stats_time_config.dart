@@ -173,6 +173,31 @@ class StatsTimeConfig {
     return shiftedHourStartMs - _effectiveShiftMs;
   }
 
+  int nextAlignedBoundaryUtcMs(
+    int utcEpochMs,
+    int intervalMinutes, {
+    int minLeadMs = 10000,
+  }) {
+    final clampedInterval = intervalMinutes < 15 ? 15 : intervalMinutes;
+    final intervalMs = clampedInterval * msPerMinute;
+    final shiftedMs = utcEpochMs + _effectiveShiftMs;
+    final dayStartShiftedMs = (shiftedMs / msPerDay).floor() * msPerDay;
+    final elapsedInDayMs = shiftedMs - dayStartShiftedMs;
+    final nextInDay = ((elapsedInDayMs ~/ intervalMs) + 1) * intervalMs;
+    final nextShiftedMs = nextInDay >= msPerDay
+        ? dayStartShiftedMs + msPerDay
+        : dayStartShiftedMs + nextInDay;
+    final candidate = nextShiftedMs - _effectiveShiftMs;
+    if (candidate - utcEpochMs < minLeadMs) {
+      return nextAlignedBoundaryUtcMs(
+        candidate + 1000,
+        clampedInterval,
+        minLeadMs: 0,
+      );
+    }
+    return candidate;
+  }
+
   String isoWeekKeyForDay(String dayKey) {
     final date = _parseDayKey(dayKey);
     final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));

@@ -407,7 +407,7 @@ class _IntervalUsageTimelineCardState extends State<IntervalUsageTimelineCard> {
                                     Expanded(
                                       child: Text(
                                         l10n.trafficStatsSwipeTimelineHint,
-                                        maxLines: 1,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: DashboardText.label(context),
                                       ),

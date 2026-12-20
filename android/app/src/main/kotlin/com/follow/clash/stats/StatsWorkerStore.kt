@@ -70,6 +70,7 @@ data class WorkerSubState(
     val lastHttpStatus: Int? = null,
     val lastStatus: String? = null,
     val lastErrorMessage: String? = null,
+    val lastErrorAtMs: Long? = null,
     val retryPending: Boolean = false,
     val retryAttemptCount: Int = 0,
     val nextRetryAtMs: Long? = null,
@@ -198,14 +199,18 @@ class StatsWorkerStore(
                 val cfgSuccess = sub.lastSuccessAtMs ?: continue
                 val prev = stateMap[sub.id]
                 val prevSuccess = maxNullableOrNull(prev?.lastSuccessAtMs, prev?.lastOkAtMs)
-                if (prevSuccess == null || cfgSuccess > prevSuccess) {
+                val clearsNewerAttemptError = cfgSuccess >= (prev?.lastAttemptAtMs ?: 0L) &&
+                    !prev?.lastErrorMessage.isNullOrBlank()
+                if (prevSuccess == null || cfgSuccess > prevSuccess || clearsNewerAttemptError) {
                     val base = prev ?: WorkerSubState()
                     stateMap[sub.id] = base.copy(
                         lastAttemptAtMs = maxNullable(base.lastAttemptAtMs, sub.lastAttemptAtMs ?: cfgSuccess),
-                        lastOkAtMs = cfgSuccess,
-                        lastSuccessAtMs = cfgSuccess,
+                        lastOkAtMs = maxNullable(prevSuccess, cfgSuccess),
+                        lastSuccessAtMs = maxNullable(prevSuccess, cfgSuccess),
                         lastNonTransientAtMs = maxNullable(base.lastNonTransientAtMs, cfgSuccess),
+                        lastStatus = "ok",
                         lastErrorMessage = null,
+                        lastErrorAtMs = null,
                         retryPending = false,
                         retryAttemptCount = 0,
                         nextRetryAtMs = null,
@@ -217,6 +222,21 @@ class StatsWorkerStore(
             }
             if (changed) {
                 atomicWriteText(stateFile, gson.toJson(stateMap))
+                val meta = readRuntimeMetaLocked()
+                val remainingErrSub = remainingLatestError(stateMap, config)
+                if (meta.lastErrorMessage != remainingErrSub?.lastErrorMessage ||
+                    meta.lastErrorAtMs != remainingErrSub?.lastErrorAtMs
+                ) {
+                    atomicWriteText(
+                        runtimeFile,
+                        gson.toJson(
+                            meta.copy(
+                                lastErrorMessage = remainingErrSub?.lastErrorMessage,
+                                lastErrorAtMs = remainingErrSub?.lastErrorAtMs,
+                            ),
+                        ),
+                    )
+                }
             }
         }
     }
@@ -360,6 +380,13 @@ class StatsWorkerStore(
             }
             val nextDailyDayKey = if (isCounterSuccess) effDayKey else prev?.dailyUsageDayKey
 
+            val nextErrorMsg = if (isCounterSuccess) {
+                null
+            } else {
+                record.errorMessage?.takeIf { it.isNotBlank() } ?: record.status
+            }
+            val nextErrorAtMs = if (isCounterSuccess) null else record.recordedAtMs
+
             stateMap[record.subscriptionId] = WorkerSubState(
                 lastAttemptAtMs = nextAttempt,
                 lastOkAtMs = nextSuccess,
@@ -367,7 +394,8 @@ class StatsWorkerStore(
                 lastNonTransientAtMs = nextNonTransient,
                 lastHttpStatus = record.httpStatus,
                 lastStatus = record.status,
-                lastErrorMessage = if (isCounterSuccess) null else record.errorMessage,
+                lastErrorMessage = nextErrorMsg,
+                lastErrorAtMs = nextErrorAtMs,
                 retryPending = retryPending,
                 retryAttemptCount = retryAttemptCount,
                 nextRetryAtMs = nextRetryAtMs,
@@ -386,6 +414,14 @@ class StatsWorkerStore(
             atomicWriteText(stateFile, gson.toJson(stateMap))
 
             val meta = readRuntimeMetaLocked()
+            val configOpt = if (configFile.exists()) {
+                runCatching {
+                    gson.fromJson(configFile.readText(Charsets.UTF_8), WorkerConfigPayload::class.java)
+                }.getOrNull()
+            } else {
+                null
+            }
+            val remainingErrSub = remainingLatestError(stateMap, configOpt)
             val nextMeta = meta.copy(
                 lastAttemptAtMs = maxNullable(meta.lastAttemptAtMs, record.recordedAtMs),
                 lastHttpSuccessAtMs = if (isHttpSuccess) {
@@ -398,20 +434,8 @@ class StatsWorkerStore(
                 } else {
                     meta.lastSnapshotSavedAtMs
                 },
-                lastErrorMessage = if (!isCounterSuccess && !record.errorMessage.isNullOrBlank()) {
-                    record.errorMessage
-                } else if (isCounterSuccess) {
-                    null
-                } else {
-                    meta.lastErrorMessage
-                },
-                lastErrorAtMs = if (!isCounterSuccess) {
-                    maxNullable(meta.lastErrorAtMs, record.recordedAtMs)
-                } else if (isCounterSuccess) {
-                    null
-                } else {
-                    meta.lastErrorAtMs
-                },
+                lastErrorMessage = remainingErrSub?.lastErrorMessage,
+                lastErrorAtMs = remainingErrSub?.lastErrorAtMs,
             )
             atomicWriteText(runtimeFile, gson.toJson(nextMeta))
         }
@@ -609,6 +633,20 @@ class StatsWorkerStore(
             tmp.copyTo(target, overwrite = true)
             tmp.delete()
         }
+    }
+
+    private fun remainingLatestError(
+        stateMap: Map<String, WorkerSubState>,
+        config: WorkerConfigPayload?,
+    ): WorkerSubState? {
+        val enabledIds = config?.subscriptions?.filter { it.enabled }?.map { it.id }?.toSet()
+        return stateMap.entries
+            .filter { (id, st) ->
+                (enabledIds == null || enabledIds.isEmpty() || id in enabledIds) &&
+                    !st.lastErrorMessage.isNullOrBlank()
+            }
+            .map { it.value }
+            .maxByOrNull { it.lastErrorAtMs ?: it.lastAttemptAtMs ?: 0L }
     }
 
     private fun maxNullable(a: Long?, b: Long): Long {

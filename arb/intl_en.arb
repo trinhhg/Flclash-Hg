@@ -1965,5 +1965,13 @@
         "type": "String"
       }
     }
+  },
+  "trafficStatsUsagePeriodCost": "Cost: {amount}",
+  "@trafficStatsUsagePeriodCost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

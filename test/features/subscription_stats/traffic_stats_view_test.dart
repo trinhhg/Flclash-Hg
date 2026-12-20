@@ -747,5 +747,100 @@ void main() {
         }
       },
     );
+
+    test(
+      'syncStatusFor clears stale red error banner after a newer successful sync',
+      () {
+        const sub = TrackedSubscription(
+          id: 'sub-recover',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Recovering Sub',
+          url: 'https://example.com/recover',
+          createdAtMs: 0,
+          updatedAtMs: 0,
+        );
+        const timeConfig = StatsTimeConfig(tzOffsetMinutes: 420);
+        final tFail = DateTime.utc(2026, 12, 13, 10, 0).millisecondsSinceEpoch;
+        final tOk = DateTime.utc(2026, 12, 13, 11, 0).millisecondsSinceEpoch;
+        final failSnap = HeaderSnapshot(
+          subscriptionId: sub.id,
+          requestedAtMs: tFail - 50,
+          recordedAtMs: tFail,
+          statDayKey: timeConfig.dayKeyFor(tFail),
+          statHourSlot: timeConfig.hourSlotFor(tFail),
+          triggerSource: SnapshotTriggerSource.alarm,
+          status: SnapshotStatus.networkError,
+          errorMessage: 'Old timeout error',
+        );
+        final okSnap = HeaderSnapshot(
+          subscriptionId: sub.id,
+          requestedAtMs: tOk - 50,
+          recordedAtMs: tOk,
+          statDayKey: timeConfig.dayKeyFor(tOk),
+          statHourSlot: timeConfig.hourSlotFor(tOk),
+          triggerSource: SnapshotTriggerSource.alarm,
+          status: SnapshotStatus.ok,
+          httpStatus: 200,
+          uploadBytes: 1000,
+          downloadBytes: 2000,
+          totalBytes: 100000,
+        );
+        final report = const TrafficCalculator().buildReport(
+          subscriptionId: sub.id,
+          snapshots: [failSnap, okSnap],
+          timeConfig: timeConfig,
+          nowUtcMs: tOk + 60000,
+        );
+        expect(report.health.hasRecentError, isFalse);
+        expect(report.health.lastErrorMessage, isNotNull);
+
+        final recoveredState = SubscriptionStatsState(
+          isLoading: false,
+          subscriptions: const [sub],
+          selectedSubscriptionId: sub.id,
+          snapshotsBySubId: {
+            sub.id: [failSnap, okSnap],
+          },
+          reportsBySubId: {sub.id: report},
+          scheduleStatus: {
+            'lastErrorMessage': 'Old timeout error',
+            'lastErrorAtMs': tFail,
+            'subStates': {
+              sub.id: {
+                'lastStatus': 'ok',
+                'lastSuccessAtMs': tOk,
+                'lastErrorMessage': 'Old timeout error',
+                'lastErrorAtMs': tFail,
+              },
+            },
+          },
+        );
+        expect(recoveredState.syncStatusFor(sub).lastErrorMessage, isNull);
+        expect(recoveredState.syncStatus.lastErrorMessage, isNull);
+
+        final latestFailReport = const TrafficCalculator().buildReport(
+          subscriptionId: sub.id,
+          snapshots: [
+            okSnap,
+            failSnap.copyWith(recordedAtMs: tOk + 3600000),
+          ],
+          timeConfig: timeConfig,
+          nowUtcMs: tOk + 3660000,
+        );
+        final failedState = SubscriptionStatsState(
+          isLoading: false,
+          subscriptions: const [sub],
+          selectedSubscriptionId: sub.id,
+          snapshotsBySubId: {
+            sub.id: [okSnap, failSnap.copyWith(recordedAtMs: tOk + 3600000)],
+          },
+          reportsBySubId: {sub.id: latestFailReport},
+        );
+        expect(
+          failedState.syncStatusFor(sub).lastErrorMessage,
+          'Old timeout error',
+        );
+      },
+    );
   });
 }

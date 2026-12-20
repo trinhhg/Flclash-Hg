@@ -180,14 +180,18 @@ class StatsSyncEngineTest {
     @Test
     fun `early periodic flex execution within 15 min leeway still executes without silent skip`() = runTest {
         val store = StatsWorkerStore(tempFolder.root)
-        val t0 = 10_000_000L
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(2026, 11, 13, 11, 0, 0) // 18:00 UTC+7
+        cal.set(Calendar.MILLISECOND, 0)
+        val tSlot18 = cal.timeInMillis
         store.writeConfig(
             WorkerConfigPayload(
-                subscriptions = listOf(sub(intervalMinutes = 60, lastSuccessAtMs = t0)),
+                tzOffsetMinutes = 420,
+                subscriptions = listOf(sub(intervalMinutes = 60, lastSuccessAtMs = tSlot18)),
             ),
         )
-        // 50 minutes elapsed (< 60m, within 15m flex leeway)
-        val tEarly = t0 + 50 * 60_000L
+        // 18:52 UTC+7 (52m elapsed, within 10m WorkManager tolerance of 19:00 slot)
+        val tEarly = tSlot18 + 52 * 60_000L
         val calls = AtomicInteger(0)
         val outcome = StatsSyncEngine.run(
             store = store,
@@ -684,13 +688,17 @@ class StatsSyncEngineTest {
     }
 
     @Test
-    fun `computeNextAlarmAtMs picks earliest due interval and honors disabled flag`() {
+    fun `computeNextAlarmAtMs picks earliest clock-aligned boundary and honors disabled flag`() {
         val store = StatsWorkerStore(tempFolder.root)
-        val nowMs = 1_765_350_000_000L
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(2026, 11, 13, 11, 22, 0) // 18:22 UTC+7
+        cal.set(Calendar.MILLISECOND, 0)
+        val nowMs = cal.timeInMillis
         val sub60 = sub(id = "s60", intervalMinutes = 60, lastSuccessAtMs = nowMs - 10 * 60_000L)
         val sub15 = sub(id = "s15", intervalMinutes = 15, lastSuccessAtMs = nowMs - 5 * 60_000L)
 
         val disabledCfg = WorkerConfigPayload(
+            tzOffsetMinutes = 420,
             autoSyncEnabled = true,
             exactAlarmEnabled = false,
             subscriptions = listOf(sub60, sub15),
@@ -699,7 +707,13 @@ class StatsSyncEngineTest {
 
         val enabledCfg = disabledCfg.copy(exactAlarmEnabled = true)
         val nextAt = StatsAlarmScheduler.computeNextAlarmAtMs(enabledCfg, store, nowMs)
-        assertEquals(nowMs + 10 * 60_000L, nextAt)
+        // Next 15m boundary from 18:22 UTC+7 is 18:30 UTC+7 (+8 min)
+        assertEquals(nowMs + 8 * 60_000L, nextAt)
+
+        val only60Cfg = enabledCfg.copy(subscriptions = listOf(sub60))
+        val next60 = StatsAlarmScheduler.computeNextAlarmAtMs(only60Cfg, store, nowMs)
+        // Next 60m boundary from 18:22 UTC+7 is 19:00 UTC+7 (+38 min)
+        assertEquals(nowMs + 38 * 60_000L, next60)
     }
 
     @Test
@@ -757,34 +771,39 @@ class StatsSyncEngineTest {
     }
 
     @Test
-    fun `foreground trigger never runs early while manual sync re-anchors next cycle`() = runTest {
+    fun `foreground trigger never runs early while manual sync mid-hour still runs at next aligned boundary`() = runTest {
         val store = StatsWorkerStore(tempFolder.root)
-        val t0 = 10_000_000L
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(2026, 11, 13, 11, 0, 0) // 18:00 UTC+7
+        cal.set(Calendar.MILLISECOND, 0)
+        val tSlot18 = cal.timeInMillis
         store.writeConfig(
             WorkerConfigPayload(
-                subscriptions = listOf(sub(intervalMinutes = 60, lastSuccessAtMs = t0)),
+                tzOffsetMinutes = 420,
+                subscriptions = listOf(sub(intervalMinutes = 60, lastSuccessAtMs = tSlot18)),
             ),
         )
 
         val fgCalls = AtomicInteger(0)
-        // App opened 50 minutes after last sync: foreground trigger must NOT run early.
+        // App opened at 18:50 UTC+7 after 18:00 sync: foreground trigger must NOT run early.
         StatsSyncEngine.run(
             store = store,
             targetId = null,
             isManual = false,
             triggerSource = "foreground",
             runAttemptCount = 0,
-            clock = { t0 + 50 * 60_000L },
+            clock = { tSlot18 + 50 * 60_000L },
             fetcher = { _, _ ->
                 fgCalls.incrementAndGet()
-                okFetch(t0 + 50 * 60_000L)
+                okFetch(tSlot18 + 50 * 60_000L)
             },
         )
         assertEquals(0, fgCalls.get())
 
-        // Manual sync happens at +40m -> simulate Flutter pushing manual anchor via syncSchedule.
-        val tManual = t0 + 40 * 60_000L
+        // Manual sync at 18:35 UTC+7 -> plan aligns next boundary cleanly to 19:00 (+25m).
+        val tManual = tSlot18 + 35 * 60_000L
         val updatedCfg = WorkerConfigPayload(
+            tzOffsetMinutes = 420,
             subscriptions = listOf(
                 sub(intervalMinutes = 60, lastSuccessAtMs = tManual, lastAttemptAtMs = tManual),
             ),
@@ -799,12 +818,127 @@ class StatsSyncEngineTest {
             previousScheduledIntervalMinutes = 60,
             config = updatedCfg,
             store = store,
-            nowMs = tManual + 1_000L,
+            nowMs = tManual,
             forceRescheduleDelay = true,
         )
         assertEquals(ScheduleAction.ENQUEUE_UPDATE, plan.action)
         assertEquals("manual_sync_reset", plan.reason)
-        assertTrue(plan.initialDelayMinutes >= 59L)
+        assertEquals(25L, plan.initialDelayMinutes)
+
+        // Alarm fires at 19:00:02 UTC+7 -> MUST run even though manual sync was at 18:35!
+        val tSlot19 = tSlot18 + 60 * 60_000L
+        val alarmCalls = AtomicInteger(0)
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "alarm",
+            runAttemptCount = 0,
+            clock = { tSlot19 + 2_000L },
+            fetcher = { _, _ ->
+                alarmCalls.incrementAndGet()
+                okFetch(tSlot19 + 2_000L)
+            },
+        )
+        assertEquals(1, alarmCalls.get())
+
+        // WorkManager wakes at 19:08 UTC+7 -> MUST skip because 19:00 slot already succeeded!
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "workmanager",
+            runAttemptCount = 0,
+            clock = { tSlot19 + 8 * 60_000L },
+            fetcher = { _, _ ->
+                alarmCalls.incrementAndGet()
+                okFetch(tSlot19 + 8 * 60_000L)
+            },
+        )
+        assertEquals(1, alarmCalls.get())
+    }
+
+    @Test
+    fun `dispatches failure push notifications without leaking secrets and clears stale errors on recovery`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val t0 = DateTimeUtcMs(2026, 12, 13, 12, 0)
+        store.writeConfig(
+            WorkerConfigPayload(
+                tzOffsetMinutes = 420,
+                subscriptions = listOf(
+                    sub(id = "s-http", name = "HTTP Fail").copy(notifyOnAutoSync = true),
+                    sub(id = "s-hdr", name = "Missing Header").copy(notifyOnAutoSync = true),
+                ),
+            ),
+        )
+
+        val failures = mutableListOf<Pair<String, String>>()
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "alarm",
+            runAttemptCount = 0,
+            clock = { t0 },
+            delayFn = { _ -> },
+            fetcher = { target, _ ->
+                if (target.id == "s-http") {
+                    HeaderFetchResult(
+                        requestedAtMs = t0 - 50,
+                        recordedAtMs = t0,
+                        status = "http_error",
+                        httpStatus = 502,
+                        parsedHeader = null,
+                        errorMessage = "HTTP 502 ${target.url}",
+                        isTransientFailure = true,
+                    )
+                } else {
+                    HeaderFetchResult(
+                        requestedAtMs = t0 - 50,
+                        recordedAtMs = t0,
+                        status = "missing_header",
+                        httpStatus = 200,
+                        parsedHeader = StatsHeaderParser.parse(null),
+                        errorMessage = "Missing subscription-userinfo",
+                        isTransientFailure = false,
+                    )
+                }
+            },
+            onNotifyFailure = { sub, reason, _, _, _ ->
+                failures.add(sub.id to reason)
+            },
+        )
+        assertEquals(2, failures.size)
+        assertTrue(failures.any { it.first == "s-http" && it.second.contains("502") })
+        assertTrue(failures.any { it.first == "s-hdr" && it.second.contains("Thiếu header") })
+        assertFalse(failures.any { it.second.contains("supersecret123") })
+        assertNotNull(store.getSubState("s-http")?.lastErrorMessage)
+        assertNotNull(store.readRuntimeMeta().lastErrorMessage)
+
+        // Recovery clears errors for both subs and global runtime meta.
+        val t1 = t0 + 3_600_000L
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "alarm",
+            runAttemptCount = 0,
+            clock = { t1 },
+            delayFn = { _ -> },
+            fetcher = { _, _ -> okFetch(t1, upload = 100L, download = 200L) },
+        )
+        assertNull(store.getSubState("s-http")?.lastErrorMessage)
+        assertNull(store.getSubState("s-http")?.lastErrorAtMs)
+        assertNull(store.getSubState("s-hdr")?.lastErrorMessage)
+        assertNull(store.readRuntimeMeta().lastErrorMessage)
+        assertNull(store.readRuntimeMeta().lastErrorAtMs)
+    }
+
+    private fun DateTimeUtcMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(year, month - 1, day, hour, minute, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
     }
 
     @Test

@@ -18,6 +18,7 @@ object StatsAlarmScheduler {
         config: WorkerConfigPayload,
         store: StatsWorkerStore,
         nowMs: Long = System.currentTimeMillis(),
+        minLeadMs: Long = MIN_ALARM_DELAY_MS,
     ): Long? {
         if (!config.autoSyncEnabled || !config.exactAlarmEnabled) {
             return null
@@ -32,13 +33,15 @@ object StatsAlarmScheduler {
             val candidate = if (st?.retryPending == true && st.nextRetryAtMs != null) {
                 maxOf(nowMs + MIN_ALARM_DELAY_MS, st.nextRetryAtMs)
             } else {
-                val intervalMs = sub.intervalMinutes.coerceAtLeast(15).toLong() * 60_000L
-                val anchor = store.getEffectiveLastNonTransientMs(sub)
-                if (anchor == null) {
-                    nowMs + MIN_ALARM_DELAY_MS
-                } else {
-                    maxOf(nowMs + MIN_ALARM_DELAY_MS, anchor + intervalMs)
-                }
+                val tz = sub.tzOffsetMinutesOverride ?: config.tzOffsetMinutes
+                val dayStart = sub.dayStartMinuteOverride ?: config.dayStartMinute
+                StatsTimeMath.nextAlignedBoundaryUtcMs(
+                    utcEpochMs = nowMs,
+                    intervalMinutes = sub.intervalMinutes,
+                    tzOffsetMinutes = tz,
+                    dayStartMinute = dayStart,
+                    minLeadMs = minLeadMs,
+                )
             }
             if (candidate < earliest) {
                 earliest = candidate
@@ -73,11 +76,12 @@ object StatsAlarmScheduler {
         context: Context,
         store: StatsWorkerStore = StatsWorkerStore(context),
         reason: String = "sync_schedule",
+        minLeadMs: Long = MIN_ALARM_DELAY_MS,
     ) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val config = store.readConfig()
         val nowMs = System.currentTimeMillis()
-        val nextAtMs = computeNextAlarmAtMs(config, store, nowMs)
+        val nextAtMs = computeNextAlarmAtMs(config, store, nowMs, minLeadMs = minLeadMs)
         val pendingIntent = buildPendingIntent(context)
         val prevMeta = store.readRuntimeMeta()
 

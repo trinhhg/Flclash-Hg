@@ -9207,6 +9207,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Est. {days}d left · avg {pace}/d'**
   String trafficStatsPermanentPace(String days, String pace);
+
+  /// No description provided for @trafficStatsUsagePeriodCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost: {amount}'**
+  String trafficStatsUsagePeriodCost(String amount);
 }
 
 class _AppLocalizationsDelegate

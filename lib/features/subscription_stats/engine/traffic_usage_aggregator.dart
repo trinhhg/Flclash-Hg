@@ -13,6 +13,7 @@ class TrafficUsageSlot {
     required this.downloadBytes,
     required this.totalBytes,
     this.isToday = false,
+    this.costByCurrency = const <String, double>{},
   });
 
   final String key;
@@ -22,6 +23,7 @@ class TrafficUsageSlot {
   final int downloadBytes;
   final int totalBytes;
   final bool isToday;
+  final Map<String, double> costByCurrency;
 }
 
 class TrafficUsageSourceBreakdown {
@@ -31,6 +33,8 @@ class TrafficUsageSourceBreakdown {
     required this.uploadBytes,
     required this.downloadBytes,
     required this.totalBytes,
+    this.costAmount,
+    this.costCurrency,
   });
 
   final String subscriptionId;
@@ -38,6 +42,8 @@ class TrafficUsageSourceBreakdown {
   final int uploadBytes;
   final int downloadBytes;
   final int totalBytes;
+  final double? costAmount;
+  final String? costCurrency;
 }
 
 class TrafficUsageData {
@@ -52,6 +58,7 @@ class TrafficUsageData {
     required this.totalBytes,
     required this.maxSlotBytes,
     required this.sourceBreakdowns,
+    this.totalCostByCurrency = const <String, double>{},
   });
 
   final TrafficUsagePeriod period;
@@ -64,6 +71,7 @@ class TrafficUsageData {
   final int totalBytes;
   final int maxSlotBytes;
   final List<TrafficUsageSourceBreakdown> sourceBreakdowns;
+  final Map<String, double> totalCostByCurrency;
 }
 
 class TrafficUsageAggregator {
@@ -76,6 +84,7 @@ class TrafficUsageAggregator {
     required TrafficUsagePeriod period,
     int offset = 0,
     String? filterSubscriptionId,
+    String defaultCurrency = 'VND',
     int? nowUtcMs,
   }) {
     final safeOffset = offset > 0 ? 0 : offset;
@@ -98,6 +107,33 @@ class TrafficUsageAggregator {
         },
     };
 
+    final costRates = <String, ({double costPerByte, String currency})>{};
+    for (final sub in included) {
+      final amount = sub.costAmount;
+      if (amount == null || !amount.isFinite || amount <= 0) {
+        continue;
+      }
+      final quotaTotal =
+          reportsBySubId[sub.id]?.health.latestValidSnapshot?.totalBytes;
+      if (quotaTotal == null || quotaTotal <= 0) {
+        continue;
+      }
+      final cycleMonths =
+          (sub.billingCycleMonths != null && sub.billingCycleMonths! > 0)
+          ? sub.billingCycleMonths
+          : null;
+      final effectivePeriodCost = cycleMonths != null
+          ? amount / cycleMonths
+          : amount;
+      final currency = (sub.costCurrency?.trim().isNotEmpty ?? false)
+          ? sub.costCurrency!.trim()
+          : defaultCurrency;
+      costRates[sub.id] = (
+        costPerByte: effectivePeriodCost / quotaTotal,
+        currency: currency,
+      );
+    }
+
     final subUp = <String, int>{for (final sub in included) sub.id: 0};
     final subDown = <String, int>{for (final sub in included) sub.id: 0};
 
@@ -115,6 +151,7 @@ class TrafficUsageAggregator {
         for (var hour = 0; hour < 24; hour++) {
           var slotUp = 0;
           var slotDown = 0;
+          final slotCosts = <String, double>{};
           for (final sub in included) {
             final summary = dailyMaps[sub.id]?[targetKey];
             if (summary != null && hour < summary.hourlyBuckets.length) {
@@ -123,6 +160,13 @@ class TrafficUsageAggregator {
               slotDown += bucket.downloadBytes;
               subUp[sub.id] = (subUp[sub.id] ?? 0) + bucket.uploadBytes;
               subDown[sub.id] = (subDown[sub.id] ?? 0) + bucket.downloadBytes;
+              final added = bucket.uploadBytes + bucket.downloadBytes;
+              final rate = costRates[sub.id];
+              if (rate != null && added > 0) {
+                slotCosts[rate.currency] =
+                    (slotCosts[rate.currency] ?? 0.0) +
+                    added * rate.costPerByte;
+              }
             }
           }
           slots.add(
@@ -134,6 +178,7 @@ class TrafficUsageAggregator {
               downloadBytes: slotDown,
               totalBytes: slotUp + slotDown,
               isToday: targetDate == todayDate,
+              costByCurrency: Map<String, double>.unmodifiable(slotCosts),
             ),
           );
         }
@@ -151,6 +196,7 @@ class TrafficUsageAggregator {
           final dayKey = _formatDayKey(slotDate);
           var slotUp = 0;
           var slotDown = 0;
+          final slotCosts = <String, double>{};
           for (final sub in included) {
             final summary = dailyMaps[sub.id]?[dayKey];
             if (summary != null) {
@@ -158,6 +204,13 @@ class TrafficUsageAggregator {
               slotDown += summary.downloadBytes;
               subUp[sub.id] = (subUp[sub.id] ?? 0) + summary.uploadBytes;
               subDown[sub.id] = (subDown[sub.id] ?? 0) + summary.downloadBytes;
+              final added = summary.uploadBytes + summary.downloadBytes;
+              final rate = costRates[sub.id];
+              if (rate != null && added > 0) {
+                slotCosts[rate.currency] =
+                    (slotCosts[rate.currency] ?? 0.0) +
+                    added * rate.costPerByte;
+              }
             }
           }
           slots.add(
@@ -169,6 +222,7 @@ class TrafficUsageAggregator {
               downloadBytes: slotDown,
               totalBytes: slotUp + slotDown,
               isToday: slotDate == todayDate,
+              costByCurrency: Map<String, double>.unmodifiable(slotCosts),
             ),
           );
         }
@@ -187,6 +241,7 @@ class TrafficUsageAggregator {
           final dayKey = _formatDayKey(slotDate);
           var slotUp = 0;
           var slotDown = 0;
+          final slotCosts = <String, double>{};
           for (final sub in included) {
             final summary = dailyMaps[sub.id]?[dayKey];
             if (summary != null) {
@@ -194,6 +249,13 @@ class TrafficUsageAggregator {
               slotDown += summary.downloadBytes;
               subUp[sub.id] = (subUp[sub.id] ?? 0) + summary.uploadBytes;
               subDown[sub.id] = (subDown[sub.id] ?? 0) + summary.downloadBytes;
+              final added = summary.uploadBytes + summary.downloadBytes;
+              final rate = costRates[sub.id];
+              if (rate != null && added > 0) {
+                slotCosts[rate.currency] =
+                    (slotCosts[rate.currency] ?? 0.0) +
+                    added * rate.costPerByte;
+              }
             }
           }
           slots.add(
@@ -205,6 +267,7 @@ class TrafficUsageAggregator {
               downloadBytes: slotDown,
               totalBytes: slotUp + slotDown,
               isToday: slotDate == todayDate,
+              costByCurrency: Map<String, double>.unmodifiable(slotCosts),
             ),
           );
         }
@@ -221,25 +284,39 @@ class TrafficUsageAggregator {
       }
     }
 
-    final breakdowns =
-        <TrafficUsageSourceBreakdown>[
-          for (final sub in included)
-            TrafficUsageSourceBreakdown(
-              subscriptionId: sub.id,
-              subscriptionName: sub.name,
-              uploadBytes: subUp[sub.id] ?? 0,
-              downloadBytes: subDown[sub.id] ?? 0,
-              totalBytes: (subUp[sub.id] ?? 0) + (subDown[sub.id] ?? 0),
-            ),
-        ]..sort((a, b) {
-          final cmp = b.totalBytes.compareTo(a.totalBytes);
-          if (cmp != 0) {
-            return cmp;
-          }
-          return a.subscriptionName.toLowerCase().compareTo(
-            b.subscriptionName.toLowerCase(),
-          );
-        });
+    final totalCostByCurrency = <String, double>{};
+    final breakdowns = <TrafficUsageSourceBreakdown>[];
+    for (final sub in included) {
+      final up = subUp[sub.id] ?? 0;
+      final down = subDown[sub.id] ?? 0;
+      final total = up + down;
+      final rate = costRates[sub.id];
+      final double? subCost = rate != null ? total * rate.costPerByte : null;
+      if (rate != null && subCost != null && subCost > 0) {
+        totalCostByCurrency[rate.currency] =
+            (totalCostByCurrency[rate.currency] ?? 0.0) + subCost;
+      }
+      breakdowns.add(
+        TrafficUsageSourceBreakdown(
+          subscriptionId: sub.id,
+          subscriptionName: sub.name,
+          uploadBytes: up,
+          downloadBytes: down,
+          totalBytes: total,
+          costAmount: subCost,
+          costCurrency: rate?.currency,
+        ),
+      );
+    }
+    breakdowns.sort((a, b) {
+      final cmp = b.totalBytes.compareTo(a.totalBytes);
+      if (cmp != 0) {
+        return cmp;
+      }
+      return a.subscriptionName.toLowerCase().compareTo(
+        b.subscriptionName.toLowerCase(),
+      );
+    });
 
     return TrafficUsageData(
       period: period,
@@ -253,6 +330,9 @@ class TrafficUsageAggregator {
       maxSlotBytes: maxSlot,
       sourceBreakdowns: List<TrafficUsageSourceBreakdown>.unmodifiable(
         breakdowns,
+      ),
+      totalCostByCurrency: Map<String, double>.unmodifiable(
+        totalCostByCurrency,
       ),
     );
   }

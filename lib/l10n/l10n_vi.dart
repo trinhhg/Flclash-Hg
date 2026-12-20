@@ -5252,4 +5252,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String trafficStatsPermanentPace(String days, String pace) {
     return 'Ước tính còn ~$days ngày · TB $pace/ngày';
   }
+
+  @override
+  String trafficStatsUsagePeriodCost(String amount) {
+    return 'Chi phí: $amount';
+  }
 }

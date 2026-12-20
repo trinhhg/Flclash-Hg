@@ -101,27 +101,41 @@ object StatsSchedulePlanner {
     ): Long {
         val enabledSubs = config.subscriptions.filter { it.enabled }
         if (enabledSubs.isEmpty()) {
-            return clampedIntervalMinutes.toLong()
+            val nextMs = StatsTimeMath.nextAlignedBoundaryUtcMs(
+                utcEpochMs = nowMs,
+                intervalMinutes = clampedIntervalMinutes,
+                tzOffsetMinutes = config.tzOffsetMinutes,
+                dayStartMinute = config.dayStartMinute,
+                minLeadMs = 10_000L,
+            )
+            return kotlin.math.ceil((nextMs - nowMs) / 60_000.0)
+                .toLong()
+                .coerceIn(1L, clampedIntervalMinutes.toLong())
         }
-        var earliestRemainingMs = clampedIntervalMinutes.toLong() * 60_000L
+        var earliestTargetMs = Long.MAX_VALUE
         for (sub in enabledSubs) {
             val st = store.getSubState(sub.id)
-            if (st?.retryPending == true) {
-                val retryWait = ((st.nextRetryAtMs ?: nowMs) - nowMs).coerceAtLeast(0L)
-                earliestRemainingMs = minOf(earliestRemainingMs, retryWait)
-                continue
-            }
-            val subIntervalMs = sub.intervalMinutes.coerceAtLeast(15).toLong() * 60_000L
-            val lastSuccess = store.getEffectiveLastSuccessMs(sub)
-            if (lastSuccess == null) {
-                earliestRemainingMs = minOf(earliestRemainingMs, 1L * 60_000L)
+            val candidate = if (st?.retryPending == true) {
+                maxOf(nowMs + 60_000L, st.nextRetryAtMs ?: nowMs + 60_000L)
             } else {
-                val remainingMs = ((lastSuccess + subIntervalMs) - nowMs).coerceAtLeast(60_000L)
-                earliestRemainingMs = minOf(earliestRemainingMs, remainingMs)
+                val tz = sub.tzOffsetMinutesOverride ?: config.tzOffsetMinutes
+                val dayStart = sub.dayStartMinuteOverride ?: config.dayStartMinute
+                StatsTimeMath.nextAlignedBoundaryUtcMs(
+                    utcEpochMs = nowMs,
+                    intervalMinutes = sub.intervalMinutes,
+                    tzOffsetMinutes = tz,
+                    dayStartMinute = dayStart,
+                    minLeadMs = 10_000L,
+                )
+            }
+            if (candidate < earliestTargetMs) {
+                earliestTargetMs = candidate
             }
         }
-        val minutes = (earliestRemainingMs / 60_000L).coerceIn(1L, clampedIntervalMinutes.toLong())
-        return minutes
+        val remainingMs = (earliestTargetMs - nowMs).coerceAtLeast(60_000L)
+        return kotlin.math.ceil(remainingMs / 60_000.0)
+            .toLong()
+            .coerceIn(1L, clampedIntervalMinutes.toLong())
     }
 }
 
@@ -170,6 +184,13 @@ object StatsSyncEngine {
             tzOffsetMinutes: Int,
             config: WorkerConfigPayload,
         ) -> Unit = { _, _, _, _, _, _ -> },
+        onNotifyFailure: (
+            sub: WorkerSubConfig,
+            reason: String,
+            atMs: Long,
+            tzOffsetMinutes: Int,
+            config: WorkerConfigPayload,
+        ) -> Unit = { _, _, _, _, _ -> },
         onSmartAlert: (
             sub: WorkerSubConfig,
             alert: SmartAlertEvent,
@@ -264,7 +285,13 @@ object StatsSyncEngine {
                     }
 
                     val intervalMs = sub.intervalMinutes.coerceAtLeast(15).toLong() * 60_000L
-                    val dueLeewayMs = dueLeewayMsFor(intervalMs, triggerSource)
+                    val slotToleranceMs = when (triggerSource) {
+                        "foreground" -> 0L
+                        "alarm" -> 2 * 60_000L
+                        else -> minOf(10 * 60_000L, intervalMs / 4L)
+                    }
+                    val subTzOffset = sub.tzOffsetMinutesOverride ?: config.tzOffsetMinutes
+                    val subDayStart = sub.dayStartMinuteOverride ?: config.dayStartMinute
                     val isRetryDue = prevState?.retryPending == true &&
                         (runAttemptCount > 0 ||
                             prevState.nextRetryAtMs == null ||
@@ -289,8 +316,23 @@ object StatsSyncEngine {
                         }
 
                         val anchorMs = store.getEffectiveLastNonTransientMs(sub)
-                        if (anchorMs != null && nowMs - anchorMs < intervalMs - dueLeewayMs) {
-                            val remainMin = (((anchorMs + intervalMs) - nowMs) / 60_000L).coerceAtLeast(1L)
+                        val activeSlotStartMs = StatsTimeMath.currentSlotBoundaryUtcMs(
+                            utcEpochMs = nowMs + slotToleranceMs,
+                            intervalMinutes = sub.intervalMinutes,
+                            tzOffsetMinutes = subTzOffset,
+                            dayStartMinute = subDayStart,
+                        )
+                        val alreadySatisfied = anchorMs != null &&
+                            anchorMs >= activeSlotStartMs - 2 * 60_000L
+                        if (alreadySatisfied) {
+                            val nextSlotMs = StatsTimeMath.nextAlignedBoundaryUtcMs(
+                                utcEpochMs = nowMs,
+                                intervalMinutes = sub.intervalMinutes,
+                                tzOffsetMinutes = subTzOffset,
+                                dayStartMinute = subDayStart,
+                                minLeadMs = 10_000L,
+                            )
+                            val remainMin = ((nextSlotMs - nowMs) / 60_000L).coerceAtLeast(1L)
                             store.appendLog(
                                 SyncLogRecord(
                                     timestampMs = nowMs,
@@ -299,7 +341,7 @@ object StatsSyncEngine {
                                     source = logSource,
                                     subscriptionId = sub.id,
                                     subscriptionName = sub.name,
-                                    message = "Chưa đến chu kỳ kế tiếp (còn ~$remainMin phút)",
+                                    message = "Đã đồng bộ trong mốc giờ này (mốc kế tiếp sau ~$remainMin phút)",
                                 ),
                                 secretUrl = sub.url,
                             )
@@ -464,6 +506,37 @@ object StatsSyncEngine {
                         alertEval = authEval,
                     )
                     onSnapshotSaved(sub.id)
+                    if (!isManual && sub.notifyOnAutoSync) {
+                        val failInQuiet = config.quietHoursEnabled &&
+                            StatsAlertEvaluator.isInQuietHours(
+                                result.recordedAtMs,
+                                tzOffset,
+                                config.quietHoursStartMinute,
+                                config.quietHoursEndMinute,
+                            )
+                        if (!failInQuiet || config.quietHoursAllowCritical) {
+                            onNotifyFailure(
+                                sub,
+                                failMsg,
+                                result.recordedAtMs,
+                                tzOffset,
+                                config,
+                            )
+                        } else {
+                            store.appendLog(
+                                SyncLogRecord(
+                                    timestampMs = result.recordedAtMs,
+                                    eventType = "notification_skipped",
+                                    level = "warning",
+                                    source = logSource,
+                                    subscriptionId = sub.id,
+                                    subscriptionName = sub.name,
+                                    message = "Bỏ qua thông báo lỗi đồng bộ do đang trong giờ yên tĩnh",
+                                ),
+                                secretUrl = sub.url,
+                            )
+                        }
+                    }
                     dispatchSmartAlerts(
                         sub = sub,
                         alerts = authEval.alerts,
@@ -538,6 +611,42 @@ object StatsSyncEngine {
                         appendSnapshot = true,
                     )
                     onSnapshotSaved(sub.id)
+                    if (!isManual && sub.notifyOnAutoSync) {
+                        val headerFailReason = if (result.status == "missing_header") {
+                            "Thiếu header subscription-userinfo"
+                        } else {
+                            "Header subscription-userinfo sai định dạng"
+                        }
+                        val failInQuiet = config.quietHoursEnabled &&
+                            StatsAlertEvaluator.isInQuietHours(
+                                result.recordedAtMs,
+                                tzOffset,
+                                config.quietHoursStartMinute,
+                                config.quietHoursEndMinute,
+                            )
+                        if (!failInQuiet || config.quietHoursAllowCritical) {
+                            onNotifyFailure(
+                                sub,
+                                headerFailReason,
+                                result.recordedAtMs,
+                                tzOffset,
+                                config,
+                            )
+                        } else {
+                            store.appendLog(
+                                SyncLogRecord(
+                                    timestampMs = result.recordedAtMs,
+                                    eventType = "notification_skipped",
+                                    level = "warning",
+                                    source = logSource,
+                                    subscriptionId = sub.id,
+                                    subscriptionName = sub.name,
+                                    message = "Bỏ qua thông báo lỗi header do đang trong giờ yên tĩnh",
+                                ),
+                                secretUrl = sub.url,
+                            )
+                        }
+                    }
                     continue
                 }
 
@@ -727,6 +836,19 @@ object StatsSyncEngine {
                             result.recordedAtMs,
                             tzOffset,
                             config,
+                        )
+                    } else if (sub.notifyOnAutoSync && inQuietHours) {
+                        store.appendLog(
+                            SyncLogRecord(
+                                timestampMs = result.recordedAtMs,
+                                eventType = "notification_skipped",
+                                level = "warning",
+                                source = logSource,
+                                subscriptionId = sub.id,
+                                subscriptionName = sub.name,
+                                message = "Bỏ qua thông báo đẩy do đang trong khung giờ yên tĩnh",
+                            ),
+                            secretUrl = sub.url,
                         )
                     }
                     if (config.telegramEnabled &&

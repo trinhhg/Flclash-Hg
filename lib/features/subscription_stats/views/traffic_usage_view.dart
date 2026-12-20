@@ -46,6 +46,14 @@ class _TrafficUsageViewState extends ConsumerState<TrafficUsageView> {
   String? _scopeSubId;
   int? _selectedSlotIndex;
 
+  String _formatCostMap(Map<String, double> map) {
+    final parts = <String>[];
+    for (final entry in map.entries) {
+      parts.add(TrafficFormatter.formatCurrency(entry.value, entry.key));
+    }
+    return parts.join(' + ');
+  }
+
   Future<void> _syncScope(String? subId) async {
     final l10n = context.appLocalizations;
     final snap = await ref
@@ -277,6 +285,7 @@ class _TrafficUsageViewState extends ConsumerState<TrafficUsageView> {
       period: _period,
       offset: _offset,
       filterSubscriptionId: activeScopeId,
+      defaultCurrency: state.settings.defaultCurrency,
       nowUtcMs: state.lastUiRefreshedAtMs,
     );
 
@@ -291,6 +300,8 @@ class _TrafficUsageViewState extends ConsumerState<TrafficUsageView> {
     final shownDownload =
         selectedSlot?.downloadBytes ?? data.totalDownloadBytes;
     final shownUpload = selectedSlot?.uploadBytes ?? data.totalUploadBytes;
+    final shownCostMap =
+        selectedSlot?.costByCurrency ?? data.totalCostByCurrency;
     final downloadPct = shownTotal > 0
         ? ((shownDownload / shownTotal) * 100).round().clamp(0, 100)
         : 0;
@@ -522,6 +533,21 @@ class _TrafficUsageViewState extends ConsumerState<TrafficUsageView> {
                             ),
                           ),
                         ),
+                        if (state.settings.showCostInfo &&
+                            shownCostMap.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TonalChip(
+                              label: l10n.trafficStatsUsagePeriodCost(
+                                _formatCostMap(shownCostMap),
+                              ),
+                              color: scheme.primaryContainer,
+                              foregroundColor: scheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -660,6 +686,7 @@ class _TrafficUsageViewState extends ConsumerState<TrafficUsageView> {
                       portfolioTotal: data.totalBytes,
                       unitSystem: unitSystem,
                       displayMode: displayMode,
+                      showCostInfo: state.settings.showCostInfo,
                       onTap: () => setState(() {
                         _scopeSubId = data.sourceBreakdowns[i].subscriptionId;
                         _selectedSlotIndex = null;
@@ -1002,6 +1029,7 @@ class _UsageSourceRow extends StatelessWidget {
     required this.portfolioTotal,
     required this.unitSystem,
     required this.displayMode,
+    required this.showCostInfo,
     required this.onTap,
   });
 
@@ -1009,6 +1037,7 @@ class _UsageSourceRow extends StatelessWidget {
   final int portfolioTotal;
   final TrafficUnitSystem unitSystem;
   final TrafficDisplayMode displayMode;
+  final bool showCostInfo;
   final VoidCallback onTap;
 
   @override
@@ -1019,6 +1048,8 @@ class _UsageSourceRow extends StatelessWidget {
         ? (item.totalBytes / portfolioTotal).clamp(0.0, 1.0)
         : 0.0;
     final pct = portfolioTotal > 0 ? (ratio * 100).round() : 0;
+    final hasCost =
+        showCostInfo && item.costAmount != null && item.costCurrency != null;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1034,11 +1065,13 @@ class _UsageSourceRow extends StatelessWidget {
           children: [
             Row(
               spacing: 8,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
+                  flex: 3,
                   child: Text(
                     item.subscriptionName,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyle.footnote.of(context, emphasized: true),
                   ),
@@ -1051,6 +1084,7 @@ class _UsageSourceRow extends StatelessWidget {
                   ).toTabular,
                 ),
                 Flexible(
+                  flex: 2,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerEnd,
@@ -1068,6 +1102,42 @@ class _UsageSourceRow extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      '↓ ${TrafficFormatter.formatBytes(item.downloadBytes, unitSystem: unitSystem, displayMode: displayMode)} · '
+                      '↑ ${TrafficFormatter.formatBytes(item.uploadBytes, unitSystem: unitSystem, displayMode: displayMode)}',
+                      maxLines: 1,
+                      style: DashboardText.label(context).toTabular,
+                    ),
+                  ),
+                ),
+                if (hasCost)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        TrafficFormatter.formatCurrency(
+                          item.costAmount!,
+                          item.costCurrency!,
+                        ),
+                        maxLines: 1,
+                        style: AppTextStyle.caption1
+                            .of(context, emphasized: true)
+                            .toTabular
+                            .copyWith(color: scheme.primary),
+                      ),
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 6),

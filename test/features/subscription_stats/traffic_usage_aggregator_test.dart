@@ -224,5 +224,80 @@ void main() {
       );
       expect(jan2026.slots.length, 28);
     });
+
+    test(
+      'computes Day/Week/Month costs for permanent, monthly-reset, and multi-currency sources',
+      () {
+        // sub-a: permanent 1000 GiB @ 1,000,000 VND -> 1,000 VND / GiB
+        const pricedA = TrackedSubscription(
+          id: 'sub-a',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Alpha',
+          url: 'https://example.com/a',
+          costAmount: 1000000,
+          costCurrency: 'VND',
+          createdAtMs: 0,
+          updatedAtMs: 0,
+        );
+        // sub-b: 12-month reset 1000 GiB @ 1,200 USD -> 100 USD / month -> 0.1 USD / GiB
+        const pricedB = TrackedSubscription(
+          id: 'sub-b',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Beta',
+          url: 'https://example.com/b',
+          costAmount: 1200,
+          costCurrency: 'USD',
+          billingCycleMonths: 12,
+          createdAtMs: 0,
+          updatedAtMs: 0,
+        );
+
+        final dayData = TrafficUsageAggregator.build(
+          subscriptions: [pricedA, pricedB],
+          reportsBySubId: reports,
+          timeConfig: timeConfig,
+          period: TrafficUsagePeriod.day,
+          offset: 0,
+          nowUtcMs: nowMs,
+        );
+        expect(dayData.totalCostByCurrency['VND'], closeTo(4000.0, 0.01));
+        expect(dayData.totalCostByCurrency['USD'], closeTo(0.2, 0.0001));
+        expect(dayData.slots[8].costByCurrency['VND'], closeTo(4000.0, 0.01));
+        expect(dayData.slots[10].costByCurrency['USD'], closeTo(0.2, 0.0001));
+
+        final srcA = dayData.sourceBreakdowns.firstWhere(
+          (s) => s.subscriptionId == 'sub-a',
+        );
+        final srcB = dayData.sourceBreakdowns.firstWhere(
+          (s) => s.subscriptionId == 'sub-b',
+        );
+        expect(srcA.costAmount, closeTo(4000.0, 0.01));
+        expect(srcA.costCurrency, 'VND');
+        expect(srcB.costAmount, closeTo(0.2, 0.0001));
+        expect(srcB.costCurrency, 'USD');
+
+        final weekData = TrafficUsageAggregator.build(
+          subscriptions: [pricedA, pricedB],
+          reportsBySubId: reports,
+          timeConfig: timeConfig,
+          period: TrafficUsagePeriod.week,
+          offset: 0,
+          nowUtcMs: nowMs,
+        );
+        expect(weekData.totalCostByCurrency['VND'], closeTo(9000.0, 0.01));
+        expect(weekData.totalCostByCurrency['USD'], closeTo(0.2, 0.0001));
+
+        final monthData = TrafficUsageAggregator.build(
+          subscriptions: [pricedA, pricedB],
+          reportsBySubId: reports,
+          timeConfig: timeConfig,
+          period: TrafficUsagePeriod.month,
+          offset: 0,
+          nowUtcMs: nowMs,
+        );
+        expect(monthData.totalCostByCurrency['VND'], closeTo(12000.0, 0.01));
+        expect(monthData.totalCostByCurrency['USD'], closeTo(0.2, 0.0001));
+      },
+    );
   });
 }

@@ -1516,5 +1516,6 @@
   "trafficStatsSlotMoveOut": "Nên chuyển bớt slot (hết sớm ~{days} ngày)",
   "trafficStatsSlotCanAdd": "Có thể thêm slot (dư +{headroom}/ngày)",
   "trafficStatsSlotBalanced": "Nhịp ổn định (~{pct}% chu kỳ)",
-  "trafficStatsPermanentPace": "Ước tính còn ~{days} ngày · TB {pace}/ngày"
+  "trafficStatsPermanentPace": "Ước tính còn ~{days} ngày · TB {pace}/ngày",
+  "trafficStatsUsagePeriodCost": "Chi phí: {amount}"
 }
