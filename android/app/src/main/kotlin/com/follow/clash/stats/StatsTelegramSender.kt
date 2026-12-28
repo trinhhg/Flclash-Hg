@@ -26,6 +26,7 @@ data class TelegramDailySourceLine(
 
 object StatsTelegramSender {
     const val DEFAULT_API_BASE_URL = "https://api.telegram.org"
+    const val MESSAGE_SEPARATOR = "----------------------------"
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 15_000
     private val botPrefixRegex = Regex("""^bot(\d+:.*)$""", RegexOption.IGNORE_CASE)
@@ -139,15 +140,15 @@ object StatsTelegramSender {
         val todayStr = StatsNotifier.formatTraffic(todayTotalBytes.coerceAtLeast(0L), unitSystem, displayMode)
 
         val sb = StringBuilder()
-        sb.append("📡 <b>").append(safeName).append("</b>\n")
-        sb.append("🕒 <code>").append(prevClock).append(" → ").append(currClock).append("</code>")
-        sb.append(" · ").append(elapsedText).append("\n")
-        sb.append("━━━━━━━━━━━━━━\n")
-        sb.append("📈 Kỳ này: <b>").append(signedDelta).append("</b> (").append(rateStr).append(")\n")
+        sb.append(MESSAGE_SEPARATOR).append("\n")
+        sb.append("<b>").append(safeName).append("</b>\n")
+        sb.append("Thời gian: <code>").append(prevClock).append(" -> ").append(currClock).append("</code>")
+        sb.append(" (").append(elapsedText).append(")\n")
+        sb.append("Phiên này: <b>").append(signedDelta).append("</b> (").append(rateStr).append(")\n")
         if (safeDelta > 0L) {
-            sb.append("   ↓ ").append(downStr).append("  ·  ↑ ").append(upStr).append("\n")
+            sb.append("Chi tiết: ↓ ").append(downStr).append(" | ↑ ").append(upStr).append("\n")
         }
-        sb.append("🔥 Hôm nay: <b>").append(todayStr).append("</b>\n")
+        sb.append("Hôm nay: <b>").append(todayStr).append("</b>\n")
 
         if (usedTotalBytes != null && quotaTotalBytes != null && quotaTotalBytes > 0L) {
             val ratio = (usedTotalBytes.toDouble() / quotaTotalBytes.toDouble()).coerceIn(0.0, 1.0)
@@ -156,9 +157,8 @@ object StatsTelegramSender {
             val totalStr = StatsNotifier.formatTraffic(quotaTotalBytes, unitSystem, if (displayMode == "gbOnly") "gbOnly" else "auto")
             val remain = (quotaTotalBytes - usedTotalBytes).coerceAtLeast(0L)
             val remainStr = StatsNotifier.formatTraffic(remain, unitSystem, displayMode)
-            sb.append("📦 Hạn mức: <b>").append(usedStr).append(" / ").append(totalStr).append("</b>\n")
-            sb.append("<code>").append(buildProgressBar(ratio)).append("</code> ").append(pct)
-            sb.append(" · Còn <b>").append(remainStr).append("</b>\n")
+            sb.append("Đã dùng: <b>").append(usedStr).append(" / ").append(totalStr).append("</b>")
+            sb.append(" (").append(pct).append(") · Còn: <b>").append(remainStr).append("</b>\n")
         }
 
         if (expireEpochSec != null && expireEpochSec > 0L) {
@@ -169,13 +169,13 @@ object StatsTelegramSender {
             } else {
                 "$expDay (còn ~${kotlin.math.ceil(daysLeft).toInt()} ngày)"
             }
-            sb.append("📅 HSD: ").append(expLabel)
+            sb.append("Hạn dùng: ").append(expLabel)
         } else {
-            sb.append("♾️ Hạn dùng: Vĩnh viễn")
+            sb.append("Hạn dùng: Vĩnh viễn")
         }
 
         if (resetDetected) {
-            sb.append("\n🔄 <i>Phát hiện nhà cung cấp vừa reset bộ đếm</i>")
+            sb.append("\nLưu ý: Phát hiện nhà cung cấp vừa reset bộ đếm")
         }
         return sb.toString().trimEnd()
     }
@@ -197,13 +197,13 @@ object StatsTelegramSender {
         val utcLabel = formatUtcLabel(tzOffsetMinutes)
 
         val sb = StringBuilder()
-        sb.append("🌙 <b>Tổng kết ngày ").append(escapeHtml(dayKey)).append("</b>\n")
-        sb.append("🔥 Tổng tiêu thụ: <b>").append(totalStr).append("</b> (").append(sorted.size).append(" nguồn)\n")
-        sb.append("━━━━━━━━━━━━━━\n")
+        sb.append(MESSAGE_SEPARATOR).append("\n")
+        sb.append("<b>Tổng kết ngày ").append(escapeHtml(dayKey)).append(" (").append(utcLabel).append(")</b>\n")
+        sb.append("Tổng tiêu thụ: <b>").append(totalStr).append("</b> (").append(sorted.size).append(" nguồn)\n")
 
         for ((idx, item) in sorted.withIndex()) {
             val dayStr = StatsNotifier.formatTraffic(item.dayBytes.coerceAtLeast(0L), unitSystem, displayMode)
-            sb.append(idx + 1).append(". <b>").append(escapeHtml(item.name)).append("</b> — <b>").append(dayStr).append("</b>\n")
+            sb.append(idx + 1).append(". <b>").append(escapeHtml(item.name)).append("</b>: <b>").append(dayStr).append("</b>\n")
             val details = mutableListOf<String>()
             if (item.usedTotalBytes != null && item.quotaTotalBytes != null && item.quotaTotalBytes > 0L) {
                 val remain = (item.quotaTotalBytes - item.usedTotalBytes).coerceAtLeast(0L)
@@ -222,7 +222,6 @@ object StatsTelegramSender {
                 sb.append("   ").append(details.joinToString(" · ")).append("\n")
             }
         }
-        sb.append("🕒 Múi giờ chốt ngày: ").append(utcLabel)
         return sb.toString().trimEnd()
     }
 
@@ -233,12 +232,6 @@ object StatsTelegramSender {
         tzOffsetMinutes: Int,
         dayStartMinute: Int = 0,
     ): String {
-        val icon = when (alert.kind) {
-            SmartAlertKind.QUOTA_THRESHOLD -> if (alert.isCritical) "🚨" else "⚠️"
-            SmartAlertKind.EXPIRY_SOON -> "⏳"
-            SmartAlertKind.TRAFFIC_SPIKE -> "⚡"
-            SmartAlertKind.SUB_REVOKED -> "❌"
-        }
         val dayKey = StatsTimeMath.dayKeyFor(currMs, tzOffsetMinutes, dayStartMinute)
         val clock = StatsNotifier.formatClock(currMs, tzOffsetMinutes)
         val header = if (subscriptionName.isNotBlank() && !alert.title.contains(subscriptionName)) {
@@ -247,10 +240,10 @@ object StatsTelegramSender {
             alert.title
         }
         return buildString {
-            append(icon).append(" <b>").append(escapeHtml(header)).append("</b>\n")
-            append("━━━━━━━━━━━━━━\n")
+            append(MESSAGE_SEPARATOR).append("\n")
+            append("<b>Cảnh báo · ").append(escapeHtml(header)).append("</b>\n")
             append(escapeHtml(alert.body)).append("\n")
-            append("🕒 ").append(dayKey).append(" ").append(clock).append(" (").append(formatUtcLabel(tzOffsetMinutes)).append(")")
+            append("Thời điểm: ").append(dayKey).append(" ").append(clock).append(" (").append(formatUtcLabel(tzOffsetMinutes)).append(")")
         }
     }
 
@@ -427,8 +420,8 @@ object StatsTelegramSender {
         apiBaseUrl: String? = null,
     ): TelegramSendResult {
         val text = buildString {
-            append("✅ <b>Flclash Hg · Kết nối Telegram thành công</b>\n")
-            append("━━━━━━━━━━━━━━\n")
+            append(MESSAGE_SEPARATOR).append("\n")
+            append("<b>Flclash Hg · Kết nối Telegram thành công</b>\n")
             append("Thông báo đồng bộ chu kỳ, cảnh báo hạn mức và tổng kết ngày sẽ gửi về kênh này.")
         }
         return sendMessage(

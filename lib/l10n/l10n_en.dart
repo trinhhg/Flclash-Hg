@@ -5247,4 +5247,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String trafficStatsUsagePeriodCost(String amount) {
     return 'Cost: $amount';
   }
+
+  @override
+  String get trafficStatsSyncConnSection => 'Sync & Connection';
+
+  @override
+  String get trafficStatsNotifReportSection => 'Notifications & Reports';
+
+  @override
+  String get trafficStatsAppSection => 'App';
+
+  @override
+  String get trafficStatsPushNotifTitle => 'Push notifications';
+
+  @override
+  String get trafficStatsPushNotifDesc =>
+      'Notify when usage grows on auto-sync';
+
+  @override
+  String get trafficStatsPushNotifAll => 'Enable for all sources';
+
+  @override
+  String trafficStatsPushNotifEnabledCount(int enabled, int total) {
+    return '$enabled/$total sources enabled';
+  }
+
+  @override
+  String get trafficStatsSyncScheduleTitle => 'Sync schedule';
+
+  @override
+  String get trafficStatsApplyAllSection => 'Global / Apply all';
+
+  @override
+  String get trafficStatsPerSourceSection => 'Per source';
+
+  @override
+  String get trafficStatsApplyIntervalAll => 'Apply interval to all sources';
+
+  @override
+  String get trafficStatsApplyUaAll => 'Reset all sources to default UA';
+
+  @override
+  String get trafficStatsApplyTzAll => 'Reset all sources to default timezone';
+
+  @override
+  String get trafficStatsAppliedToAllBanner => 'Applied to all sources';
+
+  @override
+  String get trafficStatsSmartAlertsAll => 'Smart alerts for all sources';
+
+  @override
+  String get trafficStatsTelegramAll => 'Telegram reports for all sources';
+
+  @override
+  String get trafficStatsTimezoneTitle => 'Timezone & Day boundary';
+
+  @override
+  String trafficStatsUsingDefault(String value) {
+    return 'Default ($value)';
+  }
+
+  @override
+  String get trafficStatsDataRetentionSection => 'Data & Backup';
 }

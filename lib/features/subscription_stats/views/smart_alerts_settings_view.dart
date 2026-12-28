@@ -136,14 +136,35 @@ class _SmartAlertsSettingsViewState
     }
   }
 
+  Future<void> _setAllSmartAlerts(bool enabled) async {
+    await ref
+        .read(subscriptionStatsProvider.notifier)
+        .updateAllSubscriptions(
+          (sub) => sub.copyWith(smartAlertsEnabled: enabled),
+          reason: 'smart_alerts_batch_updated',
+        );
+    if (mounted) {
+      dialogs.showBanner(
+        context.appLocalizations.trafficStatsAppliedToAllBanner,
+        level: BannerLevel.success,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.appLocalizations;
-    final settings = ref.watch(subscriptionStatsProvider).settings;
+    final state = ref.watch(subscriptionStatsProvider);
+    final settings = state.settings;
+    final subscriptions = state.subscriptions;
+    final allAlertsEnabled =
+        subscriptions.isNotEmpty &&
+        subscriptions.every((s) => s.smartAlertsEnabled);
     const presetThresholds = <int>[75, 80, 85, 90, 95, 98];
 
     final sections = <Widget>[
       generateSection(
+        title: l10n.trafficStatsApplyAllSection,
         items: [
           ListItem.toggle(
             leading: const GlyphIcon(AppGlyphs.warning),
@@ -153,6 +174,17 @@ class _SmartAlertsSettingsViewState
             onChanged: (v) =>
                 unawaited(_update(settings.copyWith(smartAlertsEnabled: v))),
           ),
+          if (subscriptions.isNotEmpty)
+            ListItem.toggle(
+              leading: const GlyphIcon(AppGlyphs.checkCircle),
+              title: Text(
+                l10n.trafficStatsSmartAlertsAll,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              value: allAlertsEnabled,
+              onChanged: (v) => unawaited(_setAllSmartAlerts(v)),
+            ),
         ],
       ),
       generateSection(
@@ -273,6 +305,40 @@ class _SmartAlertsSettingsViewState
           ),
         ],
       ),
+      if (subscriptions.isNotEmpty)
+        generateSection(
+          title: l10n.trafficStatsPerSourceSection,
+          items: [
+            for (final sub in subscriptions)
+              ListItem.toggle(
+                leading: GlyphIcon(
+                  AppGlyphs.dataUsage,
+                  color: sub.smartAlertsEnabled
+                      ? context.colorScheme.primary
+                      : context.colorScheme.onSurfaceVariant,
+                ),
+                title: Text(
+                  sub.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle:
+                    sub.providerName != null && sub.providerName!.isNotEmpty
+                    ? Text(
+                        sub.providerName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : null,
+                value: sub.smartAlertsEnabled,
+                onChanged: (v) => unawaited(
+                  ref
+                      .read(subscriptionStatsProvider.notifier)
+                      .updateSubscription(sub.copyWith(smartAlertsEnabled: v)),
+                ),
+              ),
+          ],
+        ),
     ];
 
     return BaseScaffold(

@@ -1062,6 +1062,31 @@ class SubscriptionStatsController extends Notifier<SubscriptionStatsState> {
     await reload();
   }
 
+  Future<void> updateAllSubscriptions(
+    TrackedSubscription Function(TrackedSubscription sub) transform, {
+    bool recomputeStatKeys = false,
+    String reason = 'subscriptions_batch_updated',
+  }) async {
+    final currentSubs = await _db.getAllSubscriptions();
+    if (currentSubs.isEmpty) {
+      return;
+    }
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final settings = await _db.getGlobalSettings();
+    for (final sub in currentSubs) {
+      final updated = transform(sub).copyWith(updatedAtMs: nowMs);
+      await _db.upsertSubscription(updated);
+      if (recomputeStatKeys) {
+        await _db.recomputeStatKeys(
+          updated.id,
+          updated.resolveTimeConfig(settings),
+        );
+      }
+    }
+    await _syncScheduler(reason: reason);
+    await reload();
+  }
+
   Future<void> deleteSubscription(String id) async {
     await _db.deleteSubscription(id);
     await _syncScheduler(reason: 'subscription_deleted');

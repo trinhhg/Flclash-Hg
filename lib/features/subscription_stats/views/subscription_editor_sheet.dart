@@ -5,11 +5,9 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/pages/scan.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/stats_global_settings.dart';
 import '../models/stats_time_config.dart';
 import '../models/tracked_subscription.dart';
 import '../parser/subscription_header_parser.dart';
@@ -30,20 +28,14 @@ class _SubscriptionEditorSheetState
     extends ConsumerState<SubscriptionEditorSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _urlController;
-  late final TextEditingController _uaController;
-  late final TextEditingController _intervalController;
   late final TextEditingController _providerController;
   late final TextEditingController _costController;
   late final TextEditingController _currencyController;
   late final TextEditingController _notesController;
 
   late bool _enabled;
-  late bool _notifyOnAutoSync;
-  late bool _smartAlertsEnabled;
-  late bool _telegramEnabled;
   int? _billingCycleMonths;
   int? _monthlyResetDay;
-  int? _tzOffsetOverride;
   String? _errorMessage;
   bool _saving = false;
 
@@ -59,10 +51,6 @@ class _SubscriptionEditorSheetState
 
     _nameController = TextEditingController(text: suggestedName);
     _urlController = TextEditingController(text: initUrl);
-    _uaController = TextEditingController(text: existing?.userAgent ?? '');
-    _intervalController = TextEditingController(
-      text: '${existing?.intervalMinutes ?? settings.defaultIntervalMinutes}',
-    );
     _providerController = TextEditingController(
       text: existing?.providerName ?? '',
     );
@@ -75,32 +63,19 @@ class _SubscriptionEditorSheetState
     _notesController = TextEditingController(text: existing?.notes ?? '');
 
     _enabled = existing?.enabled ?? true;
-    _notifyOnAutoSync = existing?.notifyOnAutoSync ?? true;
-    _smartAlertsEnabled = existing?.smartAlertsEnabled ?? true;
-    _telegramEnabled = existing?.telegramEnabled ?? true;
     _billingCycleMonths = existing?.billingCycleMonths;
     _monthlyResetDay = existing?.monthlyResetDay;
-    _tzOffsetOverride = existing?.tzOffsetMinutesOverride;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _urlController.dispose();
-    _uaController.dispose();
-    _intervalController.dispose();
     _providerController.dispose();
     _costController.dispose();
     _currencyController.dispose();
     _notesController.dispose();
     super.dispose();
-  }
-
-  String _formatTzOption(BuildContext context, int? offset) {
-    if (offset == null) {
-      return context.appLocalizations.defaultText;
-    }
-    return StatsTimeConfig.validated(tzOffsetMinutes: offset).formatUtcOffset();
   }
 
   Future<void> _save() async {
@@ -113,14 +88,6 @@ class _SubscriptionEditorSheetState
         uri.host.isEmpty) {
       setState(() {
         _errorMessage = appLocalizations.trafficStatsInvalidUrl;
-      });
-      return;
-    }
-
-    final interval = int.tryParse(_intervalController.text.trim());
-    if (interval == null || interval < 15) {
-      setState(() {
-        _errorMessage = appLocalizations.trafficStatsInvalidInterval;
       });
       return;
     }
@@ -146,7 +113,7 @@ class _SubscriptionEditorSheetState
 
     try {
       final controller = ref.read(subscriptionStatsProvider.notifier);
-      final uaText = _uaController.text.trim();
+      final settings = ref.read(subscriptionStatsProvider).settings;
       final rawNameText = _nameController.text.trim();
       final editNameText = rawNameText.isNotEmpty ? rawNameText : uri.host;
       final providerText = _providerController.text.trim();
@@ -160,15 +127,7 @@ class _SubscriptionEditorSheetState
           widget.existing!.copyWith(
             name: editNameText,
             url: rawUrl,
-            userAgent: uaText.isEmpty ? null : uaText,
-            clearUserAgent: uaText.isEmpty,
             enabled: _enabled,
-            notifyOnAutoSync: _notifyOnAutoSync,
-            smartAlertsEnabled: _smartAlertsEnabled,
-            telegramEnabled: _telegramEnabled,
-            intervalMinutes: interval,
-            tzOffsetMinutesOverride: _tzOffsetOverride,
-            clearTzOffsetOverride: _tzOffsetOverride == null,
             providerName: providerText.isEmpty ? null : providerText,
             clearProviderName: providerText.isEmpty,
             costAmount: parsedCost,
@@ -190,13 +149,11 @@ class _SubscriptionEditorSheetState
         await controller.addStandaloneSubscription(
           name: rawNameText,
           url: rawUrl,
-          userAgent: uaText.isEmpty ? null : uaText,
           enabled: _enabled,
-          notifyOnAutoSync: _notifyOnAutoSync,
-          smartAlertsEnabled: _smartAlertsEnabled,
-          telegramEnabled: _telegramEnabled,
-          intervalMinutes: interval,
-          tzOffsetMinutesOverride: _tzOffsetOverride,
+          notifyOnAutoSync: true,
+          smartAlertsEnabled: true,
+          telegramEnabled: true,
+          intervalMinutes: settings.defaultIntervalMinutes,
           providerName: providerText.isEmpty ? null : providerText,
           costAmount: parsedCost != null && parsedCost > 0 ? parsedCost : null,
           costCurrency: currencyText.isEmpty ? null : currencyText,
@@ -248,9 +205,6 @@ class _SubscriptionEditorSheetState
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final tzOptions = <int?>[null, ...StatsTimeConfig.commonOffsets];
-    const presetIntervals = <int>[15, 30, 60, 120, 240];
-    final currentInterval = int.tryParse(_intervalController.text.trim());
 
     return FormPage(
       title: _isEditing
@@ -290,39 +244,10 @@ class _SubscriptionEditorSheetState
                 autocorrect: false,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        generateSection(
-          title: appLocalizations.trafficStatsInterval,
-          items: [
-            FormRow(
-              title: appLocalizations.trafficStatsCustomInterval,
-              trailing: FormRowTextField(
-                controller: _intervalController,
-                hintText: '60',
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            ListItem(
-              title: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final minutes in presetIntervals)
-                    Chip(
-                      label: appLocalizations.trafficStatsMinutesUnit(minutes),
-                      selected: currentInterval == minutes,
-                      onPressed: () {
-                        setState(() {
-                          _intervalController.text = '$minutes';
-                        });
-                      },
-                    ),
-                ],
-              ),
+            ListItem.toggle(
+              title: Text(appLocalizations.trafficStatsTracking),
+              value: _enabled,
+              onChanged: (value) => setState(() => _enabled = value),
             ),
           ],
         ),
@@ -389,77 +314,6 @@ class _SubscriptionEditorSheetState
               trailing: FormRowTextField(
                 controller: _notesController,
                 hintText: appLocalizations.optional,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        generateSection(
-          items: [
-            ListItem.toggle(
-              title: Text(appLocalizations.trafficStatsTracking),
-              value: _enabled,
-              onChanged: (value) => setState(() => _enabled = value),
-            ),
-            ListItem.toggle(
-              title: Text(appLocalizations.trafficStatsNotifyAutoSync),
-              subtitle: Text(appLocalizations.trafficStatsNotifyAutoSyncDesc),
-              value: _notifyOnAutoSync,
-              onChanged: (value) {
-                setState(() => _notifyOnAutoSync = value);
-                if (value && system.isAndroid) {
-                  unawaited(
-                    ref
-                        .read(subscriptionStatsProvider.notifier)
-                        .requestNotificationPermission(),
-                  );
-                }
-              },
-            ),
-            ListItem.toggle(
-              title: Text(appLocalizations.trafficStatsEnableAlertsForSub),
-              value: _smartAlertsEnabled,
-              onChanged: (value) => setState(() => _smartAlertsEnabled = value),
-            ),
-            ListItem.toggle(
-              title: Text(appLocalizations.trafficStatsEnableTelegramForSub),
-              value: _telegramEnabled,
-              onChanged: (value) => setState(() => _telegramEnabled = value),
-            ),
-            ListItem<int?>.options(
-              title: Text(appLocalizations.trafficStatsTimezone),
-              options: tzOptions,
-              value: _tzOffsetOverride,
-              textBuilder: (value) => _formatTzOption(context, value),
-              onChanged: (value) => setState(() => _tzOffsetOverride = value),
-            ),
-            FormRow(
-              title: appLocalizations.trafficStatsCustomUa,
-              trailing: FormRowTextField(
-                controller: _uaController,
-                hintText: appLocalizations.defaultText,
-                autocorrect: false,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            ListItem(
-              title: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Chip(
-                    label: appLocalizations.defaultText,
-                    selected: _uaController.text.trim().isEmpty,
-                    onPressed: () => setState(() => _uaController.clear()),
-                  ),
-                  for (final preset in StatsGlobalSettings.userAgentPresets)
-                    Chip(
-                      label: preset,
-                      selected: _uaController.text.trim() == preset,
-                      onPressed: () =>
-                          setState(() => _uaController.text = preset),
-                    ),
-                ],
               ),
             ),
           ],

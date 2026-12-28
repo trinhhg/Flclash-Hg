@@ -623,7 +623,9 @@ void main() {
         );
         expect(quickText, contains('Alpha 1TB'));
         expect(quickText, contains('Beta 2TB'));
-        expect(quickText, contains('📊 Flclash Hg'));
+        expect(quickText, startsWith('----------------------------'));
+        expect(quickText, contains('Flclash Hg · Báo cáo lưu lượng'));
+        expect(quickText, isNot(contains('📊')));
       },
     );
 

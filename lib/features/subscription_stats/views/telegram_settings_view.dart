@@ -131,6 +131,21 @@ class _TelegramSettingsViewState extends ConsumerState<TelegramSettingsView> {
     return '${t.substring(0, 6)}••••${t.substring(t.length - 4)}';
   }
 
+  Future<void> _setAllTelegram(bool enabled) async {
+    await ref
+        .read(subscriptionStatsProvider.notifier)
+        .updateAllSubscriptions(
+          (sub) => sub.copyWith(telegramEnabled: enabled),
+          reason: 'telegram_batch_updated',
+        );
+    if (mounted) {
+      dialogs.showBanner(
+        context.appLocalizations.trafficStatsAppliedToAllBanner,
+        level: BannerLevel.success,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.appLocalizations;
@@ -138,10 +153,14 @@ class _TelegramSettingsViewState extends ConsumerState<TelegramSettingsView> {
     final state = ref.watch(subscriptionStatsProvider);
     final settings = state.settings;
     final subscriptions = state.subscriptions;
+    final allTelegramEnabled =
+        subscriptions.isNotEmpty &&
+        subscriptions.every((s) => s.telegramEnabled);
     final lastResult = _lastTestResult;
 
     final sections = <Widget>[
       generateSection(
+        title: l10n.trafficStatsApplyAllSection,
         items: [
           ListItem.toggle(
             leading: const GlyphIcon(AppGlyphs.send),
@@ -151,6 +170,17 @@ class _TelegramSettingsViewState extends ConsumerState<TelegramSettingsView> {
             onChanged: (v) =>
                 unawaited(_update(settings.copyWith(telegramEnabled: v))),
           ),
+          if (subscriptions.isNotEmpty)
+            ListItem.toggle(
+              leading: const GlyphIcon(AppGlyphs.checkCircle),
+              title: Text(
+                l10n.trafficStatsTelegramAll,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              value: allTelegramEnabled,
+              onChanged: (v) => unawaited(_setAllTelegram(v)),
+            ),
           ListItem(
             leading: const GlyphIcon(AppGlyphs.key),
             title: Text(l10n.trafficStatsTelegramToken),
@@ -255,18 +285,28 @@ class _TelegramSettingsViewState extends ConsumerState<TelegramSettingsView> {
       ),
       if (subscriptions.isNotEmpty)
         generateSection(
-          title: l10n.trafficStatsSourcesSection,
+          title: l10n.trafficStatsPerSourceSection,
           items: [
             for (final sub in subscriptions)
               ListItem.toggle(
-                leading: const GlyphIcon(AppGlyphs.dataUsage),
+                leading: GlyphIcon(
+                  AppGlyphs.dataUsage,
+                  color: sub.telegramEnabled
+                      ? context.colorScheme.primary
+                      : context.colorScheme.onSurfaceVariant,
+                ),
                 title: Text(
                   sub.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: sub.providerName != null
-                    ? Text(sub.providerName!)
+                subtitle:
+                    sub.providerName != null && sub.providerName!.isNotEmpty
+                    ? Text(
+                        sub.providerName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
                     : null,
                 value: sub.telegramEnabled,
                 onChanged: (v) => unawaited(

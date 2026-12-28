@@ -828,7 +828,20 @@ object StatsSyncEngine {
                     )
 
                 if (!isManual && hasPriorCounter) {
-                    if (sub.notifyOnAutoSync && !inQuietHours) {
+                    if (sub.notifyOnAutoSync && totalDelta <= 0L) {
+                        store.appendLog(
+                            SyncLogRecord(
+                                timestampMs = result.recordedAtMs,
+                                eventType = "notification_skipped",
+                                level = "success",
+                                source = logSource,
+                                subscriptionId = sub.id,
+                                subscriptionName = sub.name,
+                                message = "Bỏ qua thông báo đẩy vì lưu lượng không tăng (+0 B)",
+                            ),
+                            secretUrl = sub.url,
+                        )
+                    } else if (sub.notifyOnAutoSync && !inQuietHours) {
                         onNotifyDelta(
                             sub,
                             totalDelta,

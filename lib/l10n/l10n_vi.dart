@@ -5257,4 +5257,68 @@ class AppLocalizationsVi extends AppLocalizations {
   String trafficStatsUsagePeriodCost(String amount) {
     return 'Chi phí: $amount';
   }
+
+  @override
+  String get trafficStatsSyncConnSection => 'Đồng bộ & Kết nối';
+
+  @override
+  String get trafficStatsNotifReportSection => 'Thông báo & Báo cáo';
+
+  @override
+  String get trafficStatsAppSection => 'Ứng dụng';
+
+  @override
+  String get trafficStatsPushNotifTitle => 'Thông báo đẩy';
+
+  @override
+  String get trafficStatsPushNotifDesc =>
+      'Báo khi có lưu lượng tăng ở lần tự đồng bộ';
+
+  @override
+  String get trafficStatsPushNotifAll => 'Bật cho tất cả nguồn';
+
+  @override
+  String trafficStatsPushNotifEnabledCount(int enabled, int total) {
+    return 'Đang bật $enabled/$total nguồn';
+  }
+
+  @override
+  String get trafficStatsSyncScheduleTitle => 'Lịch đồng bộ';
+
+  @override
+  String get trafficStatsApplyAllSection => 'Áp dụng tất cả';
+
+  @override
+  String get trafficStatsPerSourceSection => 'Riêng từng nguồn';
+
+  @override
+  String get trafficStatsApplyIntervalAll =>
+      'Áp dụng chu kỳ này cho tất cả nguồn';
+
+  @override
+  String get trafficStatsApplyUaAll => 'Đưa tất cả nguồn về UA mặc định';
+
+  @override
+  String get trafficStatsApplyTzAll => 'Đưa tất cả nguồn về múi giờ mặc định';
+
+  @override
+  String get trafficStatsAppliedToAllBanner => 'Đã áp dụng cho tất cả nguồn';
+
+  @override
+  String get trafficStatsSmartAlertsAll =>
+      'Cảnh báo thông minh cho tất cả nguồn';
+
+  @override
+  String get trafficStatsTelegramAll => 'Gửi Telegram cho tất cả nguồn';
+
+  @override
+  String get trafficStatsTimezoneTitle => 'Múi giờ & Mốc chốt ngày';
+
+  @override
+  String trafficStatsUsingDefault(String value) {
+    return 'Mặc định ($value)';
+  }
+
+  @override
+  String get trafficStatsDataRetentionSection => 'Dữ liệu & Sao lưu';
 }

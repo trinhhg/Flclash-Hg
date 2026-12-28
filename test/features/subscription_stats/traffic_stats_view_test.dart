@@ -1,11 +1,16 @@
 import 'dart:convert';
 
 import 'package:fl_clash/features/subscription_stats/subscription_stats.dart';
+import 'package:fl_clash/features/subscription_stats/views/http_connection_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/portfolio_overview_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/push_notifications_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/smart_alerts_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/sources_and_settings_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/subscription_editor_sheet.dart';
 import 'package:fl_clash/features/subscription_stats/views/sync_history_logs_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/sync_schedule_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/telegram_settings_view.dart';
+import 'package:fl_clash/features/subscription_stats/views/timezone_settings_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_stats_view.dart';
 import 'package:fl_clash/features/subscription_stats/views/traffic_usage_view.dart';
 import 'package:fl_clash/features/subscription_stats/widgets/interval_timeline_card.dart';
@@ -840,6 +845,188 @@ void main() {
           failedState.syncStatusFor(sub).lastErrorMessage,
           'Old timeout error',
         );
+      },
+    );
+
+    testWidgets(
+      'new settings sub-pages and slim editor render without overflow across locales',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final db = StatsDatabase.memory();
+        addTearDown(db.close);
+        const sub = TrackedSubscription(
+          id: 'url:cfg1',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Alpha VIP Node',
+          url: 'https://example.com/sub/alpha',
+          providerName: 'AlphaNet',
+          enabled: true,
+          notifyOnAutoSync: true,
+          smartAlertsEnabled: true,
+          telegramEnabled: true,
+          intervalMinutes: 60,
+          createdAtMs: 1700000000000,
+          updatedAtMs: 1700000000000,
+        );
+        await db.upsertSubscription(sub);
+
+        final views = <Widget>[
+          const PushNotificationsSettingsView(),
+          const SyncScheduleSettingsView(),
+          const HttpConnectionSettingsView(),
+          const TimezoneSettingsView(),
+          const SubscriptionEditorSheet(existing: sub),
+        ];
+
+        for (final locale in const [Locale('en'), Locale('vi'), Locale('zh')]) {
+          for (final view in views) {
+            await tester.pumpWidget(
+              TestApp(
+                locale: locale,
+                overrides: [
+                  statsDatabaseProvider.overrideWithValue(db),
+                  statsAutoBackupProvider.overrideWithValue(
+                    createTempBackupService(),
+                  ),
+                ],
+                child: view,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '${view.runtimeType} failed for $locale',
+            );
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'PushNotificationsSettingsView master and per-source toggles update DB',
+      (WidgetTester tester) async {
+        final db = StatsDatabase.memory();
+        addTearDown(db.close);
+        await db.upsertSubscription(
+          const TrackedSubscription(
+            id: 'url:p1',
+            source: TrackedSubscriptionSource.standaloneUrl,
+            name: 'Source One',
+            url: 'https://example.com/p1',
+            enabled: true,
+            notifyOnAutoSync: true,
+            intervalMinutes: 60,
+            createdAtMs: 1700000000000,
+            updatedAtMs: 1700000000000,
+          ),
+        );
+        await db.upsertSubscription(
+          const TrackedSubscription(
+            id: 'url:p2',
+            source: TrackedSubscriptionSource.standaloneUrl,
+            name: 'Source Two',
+            url: 'https://example.com/p2',
+            enabled: true,
+            notifyOnAutoSync: false,
+            intervalMinutes: 60,
+            createdAtMs: 1700000001000,
+            updatedAtMs: 1700000001000,
+          ),
+        );
+
+        await tester.pumpWidget(
+          TestApp(
+            locale: const Locale('vi'),
+            overrides: [
+              statsDatabaseProvider.overrideWithValue(db),
+              statsAutoBackupProvider.overrideWithValue(
+                createTempBackupService(),
+              ),
+            ],
+            child: const PushNotificationsSettingsView(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Đang bật 1/2 nguồn'), findsOneWidget);
+
+        await tester.tap(find.text('Bật cho tất cả nguồn'));
+        await tester.pumpAndSettle();
+        expect(
+          (await db.getAllSubscriptions()).every((s) => s.notifyOnAutoSync),
+          isTrue,
+        );
+        expect(find.text('Đang bật 2/2 nguồn'), findsOneWidget);
+
+        await tester.tap(find.text('Source One'));
+        await tester.pumpAndSettle();
+        expect((await db.getSubscription('url:p1'))?.notifyOnAutoSync, isFalse);
+        expect((await db.getSubscription('url:p2'))?.notifyOnAutoSync, isTrue);
+      },
+    );
+
+    test(
+      'formatQuickPortfolioReport uses clean separator without emoji clutter',
+      () {
+        const sub = TrackedSubscription(
+          id: 'url:r1',
+          source: TrackedSubscriptionSource.standaloneUrl,
+          name: 'Clean Sub',
+          url: 'https://example.com/r1',
+          enabled: true,
+          intervalMinutes: 60,
+          createdAtMs: 1700000000000,
+          updatedAtMs: 1700000000000,
+        );
+        const settings = StatsGlobalSettings();
+        final report = const TrafficCalculator().buildReport(
+          subscriptionId: sub.id,
+          snapshots: const [],
+          timeConfig: settings.timeConfig,
+          nowUtcMs: 1700000000000,
+        );
+        final summary = PortfolioSummary(
+          items: [
+            PortfolioItemSummary(
+              subscription: sub,
+              report: report,
+              todayBytes: 1024 * 1024 * 500,
+              weekBytes: 1024 * 1024 * 500,
+              monthBytes: 1024 * 1024 * 500,
+              usedBytes: 1024 * 1024 * 1024 * 10,
+              totalBytes: 1024 * 1024 * 1024 * 100,
+              remainingBytes: 1024 * 1024 * 1024 * 90,
+              usedRatio: 0.1,
+              forecast: null,
+              costEstimate: null,
+              urgencyScore: 0,
+            ),
+          ],
+          totalTodayBytes: 1024 * 1024 * 500,
+          totalTodayUpload: 1024 * 1024 * 100,
+          totalTodayDownload: 1024 * 1024 * 400,
+          totalWeekBytes: 1024 * 1024 * 500,
+          totalMonthBytes: 1024 * 1024 * 500,
+          activeCount: 1,
+          warningCount: 0,
+          errorCount: 0,
+          todayCostByCurrency: const {},
+          monthCostByCurrency: const {},
+        );
+        final text = const TrafficCalculator().formatQuickPortfolioReport(
+          summary: summary,
+          settings: settings,
+        );
+        expect(text.startsWith('----------------------------'), isTrue);
+        expect(text.contains('📊'), isFalse);
+        expect(text.contains('🔥'), isFalse);
+        expect(text.contains('Clean Sub'), isTrue);
       },
     );
   });

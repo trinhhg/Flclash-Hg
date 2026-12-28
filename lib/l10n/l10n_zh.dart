@@ -4969,4 +4969,65 @@ class AppLocalizationsZh extends AppLocalizations {
   String trafficStatsUsagePeriodCost(String amount) {
     return '费用：$amount';
   }
+
+  @override
+  String get trafficStatsSyncConnSection => '同步与连接';
+
+  @override
+  String get trafficStatsNotifReportSection => '通知与汇报';
+
+  @override
+  String get trafficStatsAppSection => '应用';
+
+  @override
+  String get trafficStatsPushNotifTitle => '推送通知';
+
+  @override
+  String get trafficStatsPushNotifDesc => '自动同步且流量有增长时发送通知';
+
+  @override
+  String get trafficStatsPushNotifAll => '为所有源开启';
+
+  @override
+  String trafficStatsPushNotifEnabledCount(int enabled, int total) {
+    return '已开启 $enabled/$total 个源';
+  }
+
+  @override
+  String get trafficStatsSyncScheduleTitle => '同步计划';
+
+  @override
+  String get trafficStatsApplyAllSection => '全局 / 应用到全部';
+
+  @override
+  String get trafficStatsPerSourceSection => '按源单独设置';
+
+  @override
+  String get trafficStatsApplyIntervalAll => '将此周期应用到所有源';
+
+  @override
+  String get trafficStatsApplyUaAll => '将所有源重置为默认 UA';
+
+  @override
+  String get trafficStatsApplyTzAll => '将所有源重置为默认时区';
+
+  @override
+  String get trafficStatsAppliedToAllBanner => '已应用到所有源';
+
+  @override
+  String get trafficStatsSmartAlertsAll => '为所有源开启智能告警';
+
+  @override
+  String get trafficStatsTelegramAll => '为所有源发送 Telegram';
+
+  @override
+  String get trafficStatsTimezoneTitle => '时区与日结时间';
+
+  @override
+  String trafficStatsUsingDefault(String value) {
+    return '默认 ($value)';
+  }
+
+  @override
+  String get trafficStatsDataRetentionSection => '数据与备份';
 }

@@ -17,9 +17,13 @@ import '../models/stats_time_config.dart';
 import '../models/tracked_subscription.dart';
 import '../parser/subscription_header_parser.dart';
 import '../providers/stats_providers.dart';
+import 'http_connection_settings_view.dart';
+import 'push_notifications_settings_view.dart';
 import 'smart_alerts_settings_view.dart';
 import 'subscription_editor_sheet.dart';
+import 'sync_schedule_settings_view.dart';
 import 'telegram_settings_view.dart';
+import 'timezone_settings_view.dart';
 
 class SourcesAndSettingsView extends ConsumerStatefulWidget {
   const SourcesAndSettingsView({super.key});
@@ -102,65 +106,6 @@ class _SourcesAndSettingsViewState
             ? BannerLevel.success
             : BannerLevel.warning,
       );
-    }
-  }
-
-  Future<void> _pickCustomInterval(StatsGlobalSettings settings) async {
-    final l10n = context.appLocalizations;
-    final raw = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
-        title: l10n.trafficStatsCustomInterval,
-        value: '${settings.defaultIntervalMinutes}',
-        suffixText: 'min',
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        validator: (value) {
-          final parsed = int.tryParse(value ?? '');
-          if (parsed == null || parsed < 15) {
-            return l10n.trafficStatsInvalidInterval;
-          }
-          return null;
-        },
-      ),
-    );
-    final minutes = int.tryParse(raw ?? '');
-    if (minutes != null && minutes >= 15) {
-      await _updateSettings(settings.copyWith(defaultIntervalMinutes: minutes));
-    }
-  }
-
-  Future<void> _pickCustomUa(StatsGlobalSettings settings) async {
-    final l10n = context.appLocalizations;
-    final raw = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
-        title: l10n.trafficStatsDefaultUa,
-        value: settings.defaultUserAgent,
-      ),
-    );
-    if (raw != null && raw.trim().isNotEmpty) {
-      await _updateSettings(settings.copyWith(defaultUserAgent: raw.trim()));
-    }
-  }
-
-  Future<void> _pickDayStart(StatsGlobalSettings settings) async {
-    final l10n = context.appLocalizations;
-    final current = settings.timeConfig.formatDayStart();
-    final raw = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
-        title: l10n.trafficStatsDayStart,
-        value: current,
-        keyboardType: TextInputType.datetime,
-        validator: (value) {
-          if (_parseDayStartMinutes(value ?? '') == null) {
-            return l10n.trafficStatsInvalidDayStart;
-          }
-          return null;
-        },
-      ),
-    );
-    final parsed = _parseDayStartMinutes(raw ?? '');
-    if (parsed != null) {
-      await _updateSettings(settings.copyWith(dayStartMinute: parsed));
     }
   }
 
@@ -318,43 +263,12 @@ class _SourcesAndSettingsViewState
     }
   }
 
-  Future<void> _sendTestNotification() async {
-    final l10n = context.appLocalizations;
-    final res = await ref
-        .read(subscriptionStatsProvider.notifier)
-        .sendTestNotification();
-    if (!mounted) {
-      return;
-    }
-    final sent = res['sent'] == true;
-    final reason = (res['reason'] as String?) ?? l10n.error;
-    dialogs.showBanner(
-      sent
-          ? l10n.trafficStatsTestNotificationSent
-          : l10n.trafficStatsTestNotificationFailed(reason),
-      level: sent ? BannerLevel.success : BannerLevel.warning,
-    );
-  }
-
   String _formatLogRetentionLabel(BuildContext context, int hours) {
     final l10n = context.appLocalizations;
     if (hours >= 24 && hours % 24 == 0) {
       return l10n.trafficStatsDaysUnit(hours ~/ 24);
     }
     return l10n.trafficStatsHoursUnit(hours);
-  }
-
-  int? _parseDayStartMinutes(String input) {
-    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(input.trim());
-    if (match == null) {
-      return null;
-    }
-    final h = int.tryParse(match.group(1)!);
-    final m = int.tryParse(match.group(2)!);
-    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
-      return null;
-    }
-    return h * 60 + m;
   }
 
   Future<void> _openEditor(TrackedSubscription sub) async {
@@ -370,12 +284,14 @@ class _SourcesAndSettingsViewState
     final state = ref.watch(subscriptionStatsProvider);
     final settings = state.settings;
     final subscriptions = state.subscriptions;
-    final batteryIgnored = state.batteryOptimizationIgnored;
     final locale = ref.watch(appSettingProvider.select((app) => app.locale));
     final currentLocale = getLocaleForString(locale);
+    final pushEnabledCount = subscriptions
+        .where((s) => s.notifyOnAutoSync)
+        .length;
+    final tzLabel =
+        '${StatsTimeConfig.validated(tzOffsetMinutes: settings.tzOffsetMinutes).formatUtcOffset()} · ${settings.timeConfig.formatDayStart()}';
 
-    const intervalPresets = <int>[15, 30, 60, 120, 240];
-    const delayPresets = <int>[0, 500, 800, 1500, 3000];
     const windowPresets = <int>[3, 7, 14, 30];
     const retentionPresets = <int>[30, 90, 180, 365];
     const logRetentionPresets = <int>[6, 12, 24, 72, 168, 336, 720];
@@ -419,11 +335,13 @@ class _SourcesAndSettingsViewState
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              subtitle: Text(
-                '${sub.providerName != null && sub.providerName!.isNotEmpty ? '${sub.providerName} · ' : ''}${sub.maskedUrl}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              subtitle: sub.providerName != null && sub.providerName!.isNotEmpty
+                  ? Text(
+                      sub.providerName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    )
+                  : null,
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 6,
@@ -444,213 +362,119 @@ class _SourcesAndSettingsViewState
         ],
       ),
       generateSection(
-        title: l10n.trafficStatsHttpSection,
+        title: l10n.trafficStatsSyncConnSection,
         items: [
-          ListItem.toggle(
+          ListItem.open(
             leading: const GlyphIcon(AppGlyphs.sync),
-            title: Text(l10n.trafficStatsAutoSync),
-            subtitle: Text(l10n.trafficStatsAutoSyncDesc),
-            value: settings.autoSyncEnabled,
-            onChanged: (value) => unawaited(
-              _updateSettings(settings.copyWith(autoSyncEnabled: value)),
+            title: Text(
+              l10n.trafficStatsSyncScheduleTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          ListItem<int>.options(
-            leading: const GlyphIcon(AppGlyphs.clock),
-            title: Text(l10n.trafficStatsInterval),
-            options: {
-              ...intervalPresets,
-              settings.defaultIntervalMinutes,
-            }.toList()..sort(),
-            value: settings.defaultIntervalMinutes,
-            textBuilder: (m) => l10n.trafficStatsMinutesUnit(m),
-            onChanged: (m) => unawaited(
-              _updateSettings(settings.copyWith(defaultIntervalMinutes: m)),
+            subtitle: Text(
+              settings.autoSyncEnabled
+                  ? l10n.trafficStatsMinutesUnit(
+                      settings.defaultIntervalMinutes,
+                    )
+                  : l10n.trafficStatsPaused,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
+            widget: const SyncScheduleSettingsView(),
           ),
-          ListItem(
-            leading: const GlyphIcon(AppGlyphs.sliders),
-            title: Text(l10n.trafficStatsCustomInterval),
-            trailing: Text(
-              l10n.trafficStatsMinutesUnit(settings.defaultIntervalMinutes),
-            ),
-            onTap: () => unawaited(_pickCustomInterval(settings)),
-          ),
-          ListItem<String>.options(
+          ListItem.open(
             leading: const GlyphIcon(AppGlyphs.devices),
-            title: Text(l10n.trafficStatsDefaultUa),
-            subtitle: Text(settings.defaultUserAgent),
-            options: {
-              ...StatsGlobalSettings.userAgentPresets,
+            title: Text(
+              l10n.trafficStatsHttpSection,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
               settings.defaultUserAgent,
-            }.toList(),
-            value: settings.defaultUserAgent,
-            textBuilder: (ua) => ua,
-            onChanged: (ua) => unawaited(
-              _updateSettings(settings.copyWith(defaultUserAgent: ua)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          ListItem(
-            leading: const GlyphIcon(AppGlyphs.edit),
-            title: Text('${l10n.custom} User-Agent'),
-            trailing: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 130),
-              child: Text(
-                settings.defaultUserAgent,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            onTap: () => unawaited(_pickCustomUa(settings)),
-          ),
-          ListItem.toggle(
-            leading: const GlyphIcon(AppGlyphs.refresh),
-            title: Text(l10n.trafficStatsRetry403),
-            subtitle: Text(l10n.trafficStatsRetry403Desc),
-            value: settings.retry403WithFallbackUa,
-            onChanged: (value) => unawaited(
-              _updateSettings(settings.copyWith(retry403WithFallbackUa: value)),
-            ),
-          ),
-          ListItem<int>.options(
-            leading: const GlyphIcon(AppGlyphs.clock),
-            title: Text(l10n.trafficStatsRequestDelay),
-            options: {...delayPresets, settings.interRequestDelayMs}.toList()
-              ..sort(),
-            value: settings.interRequestDelayMs,
-            textBuilder: (ms) => '${ms}ms',
-            onChanged: (ms) => unawaited(
-              _updateSettings(settings.copyWith(interRequestDelayMs: ms)),
-            ),
+            widget: const HttpConnectionSettingsView(),
           ),
         ],
       ),
       generateSection(
+        title: l10n.trafficStatsNotifReportSection,
         items: [
           ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.bolt),
+            title: Text(
+              l10n.trafficStatsPushNotifTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              subscriptions.isEmpty
+                  ? l10n.trafficStatsPushNotifDesc
+                  : l10n.trafficStatsPushNotifEnabledCount(
+                      pushEnabledCount,
+                      subscriptions.length,
+                    ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            widget: const PushNotificationsSettingsView(),
+          ),
+          ListItem.open(
             leading: const GlyphIcon(AppGlyphs.warning),
-            title: Text(l10n.trafficStatsSmartAlerts),
-            subtitle: Text(l10n.trafficStatsSmartAlertsDesc),
+            title: Text(
+              l10n.trafficStatsSmartAlerts,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              l10n.trafficStatsSmartAlertsDesc,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             widget: const SmartAlertsSettingsView(),
           ),
           ListItem.open(
             leading: const GlyphIcon(AppGlyphs.send),
-            title: Text(l10n.trafficStatsTelegramTitle),
-            subtitle: Text(l10n.trafficStatsTelegramDesc),
+            title: Text(
+              l10n.trafficStatsTelegramTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              l10n.trafficStatsTelegramDesc,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             widget: const TelegramSettingsView(),
           ),
         ],
       ),
-      if (system.isAndroid)
-        generateSection(
-          items: [
-            ListItem.toggle(
-              leading: const GlyphIcon(AppGlyphs.clock),
-              title: Text(l10n.trafficStatsExactAlarmTitle),
-              subtitle: Text(l10n.trafficStatsExactAlarmDesc),
-              value: settings.exactAlarmEnabled,
-              onChanged: (value) => unawaited(
-                _updateSettings(settings.copyWith(exactAlarmEnabled: value)),
-              ),
-            ),
-            if (settings.exactAlarmEnabled)
-              ListItem(
-                leading: const GlyphIcon(AppGlyphs.lock),
-                title: Text(l10n.trafficStatsExactAlarmPermTitle),
-                subtitle: Text(
-                  state.scheduleStatus['canScheduleExactAlarms'] == true
-                      ? l10n.trafficStatsExactAlarmPermGranted
-                      : l10n.trafficStatsExactAlarmPermDenied,
-                ),
-                trailing: state.scheduleStatus['canScheduleExactAlarms'] == true
-                    ? GlyphIcon(
-                        AppGlyphs.checkCircle,
-                        color: context.colorScheme.success,
-                      )
-                    : TonalButton(
-                        size: TonalButtonSize.compact,
-                        label: l10n.trafficStatsExactAlarmPermAction,
-                        onPressed: () => unawaited(
-                          ref
-                              .read(subscriptionStatsProvider.notifier)
-                              .requestExactAlarmPermission(),
-                        ),
-                      ),
-                onTap: state.scheduleStatus['canScheduleExactAlarms'] == true
-                    ? null
-                    : () => unawaited(
-                        ref
-                            .read(subscriptionStatsProvider.notifier)
-                            .requestExactAlarmPermission(),
-                      ),
-              ),
-            ListItem(
-              leading: const GlyphIcon(AppGlyphs.send),
-              title: Text(l10n.trafficStatsSendTestNotification),
-              subtitle: Text(l10n.trafficStatsSendTestNotificationDesc),
-              onTap: () => unawaited(_sendTestNotification()),
-            ),
-            ListItem(
-              leading: const GlyphIcon(AppGlyphs.bolt),
-              title: Text(l10n.trafficStatsBatteryOpt),
-              subtitle: Text(
-                batteryIgnored == true
-                    ? l10n.trafficStatsBatteryOptIgnored
-                    : l10n.trafficStatsBatteryOptRestricted,
-              ),
-              trailing: batteryIgnored == true
-                  ? GlyphIcon(
-                      AppGlyphs.checkCircle,
-                      color: context.colorScheme.success,
-                    )
-                  : TonalButton(
-                      size: TonalButtonSize.compact,
-                      label: l10n.trafficStatsBatteryOptAction,
-                      onPressed: () => unawaited(
-                        ref
-                            .read(subscriptionStatsProvider.notifier)
-                            .requestIgnoreBatteryOptimizations(),
-                      ),
-                    ),
-              onTap: batteryIgnored == true
-                  ? null
-                  : () => unawaited(
-                      ref
-                          .read(subscriptionStatsProvider.notifier)
-                          .requestIgnoreBatteryOptimizations(),
-                    ),
-            ),
-          ],
-        ),
       generateSection(
         title: l10n.trafficStatsAnalyticsSection,
         items: [
-          ListItem<int>.options(
+          ListItem.open(
             leading: const GlyphIcon(AppGlyphs.clock),
-            title: Text(l10n.trafficStatsTimezone),
-            subtitle: Text(l10n.trafficStatsTimezoneDesc),
-            options: {
-              ...StatsTimeConfig.commonOffsets,
-              settings.tzOffsetMinutes,
-            }.toList()..sort(),
-            value: settings.tzOffsetMinutes,
-            textBuilder: (offset) => StatsTimeConfig.validated(
-              tzOffsetMinutes: offset,
-            ).formatUtcOffset(),
-            onChanged: (offset) => unawaited(
-              _updateSettings(settings.copyWith(tzOffsetMinutes: offset)),
+            title: Text(
+              l10n.trafficStatsTimezoneTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          ListItem(
-            leading: const GlyphIcon(AppGlyphs.edit),
-            title: Text(l10n.trafficStatsDayStart),
-            trailing: Text(settings.timeConfig.formatDayStart()),
-            onTap: () => unawaited(_pickDayStart(settings)),
+            subtitle: Text(
+              tzLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            widget: const TimezoneSettingsView(),
           ),
           ListItem<TrafficDisplayMode>.options(
             leading: const GlyphIcon(AppGlyphs.dataUsage),
             title: Text(l10n.trafficStatsDisplayMode),
-            subtitle: Text(l10n.trafficStatsDisplayModeDesc),
+            subtitle: Text(
+              l10n.trafficStatsDisplayModeDesc,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             options: TrafficDisplayMode.values,
             value: settings.displayMode,
             textBuilder: (mode) => switch (mode) {
@@ -720,6 +544,11 @@ class _SourcesAndSettingsViewState
                 _updateSettings(settings.copyWith(defaultCurrency: c)),
               ),
             ),
+        ],
+      ),
+      generateSection(
+        title: l10n.trafficStatsDataRetentionSection,
+        items: [
           ListItem<int>.options(
             leading: const GlyphIcon(AppGlyphs.resources),
             title: Text(l10n.trafficStatsRetentionDays),
@@ -736,7 +565,11 @@ class _SourcesAndSettingsViewState
           ListItem<int>.options(
             leading: const GlyphIcon(AppGlyphs.logs),
             title: Text(l10n.trafficStatsLogRetention),
-            subtitle: Text(l10n.trafficStatsLogRetentionDesc),
+            subtitle: Text(
+              l10n.trafficStatsLogRetentionDesc,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             options: {
               ...logRetentionPresets,
               settings.syncLogRetentionHours,
@@ -755,11 +588,6 @@ class _SourcesAndSettingsViewState
             ),
             onTap: () => unawaited(_pickCustomLogRetention(settings)),
           ),
-        ],
-      ),
-      generateSection(
-        title: l10n.trafficStatsBackupSection,
-        items: [
           ListItem(
             leading: const GlyphIcon(AppGlyphs.export),
             title: Text(l10n.trafficStatsExportHistory),
@@ -833,7 +661,7 @@ class _SourcesAndSettingsViewState
         ],
       ),
       generateSection(
-        title: l10n.settings,
+        title: l10n.trafficStatsAppSection,
         items: [
           ListItem<Locale?>.options(
             leading: const GlyphIcon(AppGlyphs.language),
@@ -858,7 +686,7 @@ class _SourcesAndSettingsViewState
           ),
           const ListItem(
             leading: GlyphIcon(AppGlyphs.info),
-            title: Text('Flclash Hg · 0.9.5 hg 7'),
+            title: Text('Flclash Hg · 0.9.5 hg 8'),
             subtitle: Text('com.trinhhg.flclash'),
           ),
         ],

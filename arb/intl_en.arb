@@ -1973,5 +1973,41 @@
         "type": "String"
       }
     }
-  }
+  },
+  "trafficStatsSyncConnSection": "Sync & Connection",
+  "trafficStatsNotifReportSection": "Notifications & Reports",
+  "trafficStatsAppSection": "App",
+  "trafficStatsPushNotifTitle": "Push notifications",
+  "trafficStatsPushNotifDesc": "Notify when usage grows on auto-sync",
+  "trafficStatsPushNotifAll": "Enable for all sources",
+  "trafficStatsPushNotifEnabledCount": "{enabled}/{total} sources enabled",
+  "@trafficStatsPushNotifEnabledCount": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficStatsSyncScheduleTitle": "Sync schedule",
+  "trafficStatsApplyAllSection": "Global / Apply all",
+  "trafficStatsPerSourceSection": "Per source",
+  "trafficStatsApplyIntervalAll": "Apply interval to all sources",
+  "trafficStatsApplyUaAll": "Reset all sources to default UA",
+  "trafficStatsApplyTzAll": "Reset all sources to default timezone",
+  "trafficStatsAppliedToAllBanner": "Applied to all sources",
+  "trafficStatsSmartAlertsAll": "Smart alerts for all sources",
+  "trafficStatsTelegramAll": "Telegram reports for all sources",
+  "trafficStatsTimezoneTitle": "Timezone & Day boundary",
+  "trafficStatsUsingDefault": "Default ({value})",
+  "@trafficStatsUsingDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trafficStatsDataRetentionSection": "Data & Backup"
 }

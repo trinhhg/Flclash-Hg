@@ -969,6 +969,10 @@ class StatsSyncEngineTest {
             resetDetected = false,
             tzOffsetMinutes = 480,
         )
+        assertTrue(syncMsg.startsWith(StatsTelegramSender.MESSAGE_SEPARATOR))
+        assertFalse(syncMsg.contains("█"))
+        assertFalse(syncMsg.contains("░"))
+        assertFalse(syncMsg.contains("📡"))
         assertTrue(syncMsg.contains("<b>Gói &lt;VIP&gt; &amp; 1TB</b>"))
         assertTrue(syncMsg.contains("Vĩnh viễn"))
         assertTrue(syncMsg.contains("25.0%"))
@@ -981,6 +985,8 @@ class StatsSyncEngineTest {
             ),
             tzOffsetMinutes = 480,
         )
+        assertTrue(summaryMsg.startsWith(StatsTelegramSender.MESSAGE_SEPARATOR))
+        assertFalse(summaryMsg.contains("🌙"))
         assertTrue(summaryMsg.contains("2026-12-13"))
         assertTrue(summaryMsg.indexOf("Beta") < summaryMsg.indexOf("Alpha"))
 
@@ -995,7 +1001,59 @@ class StatsSyncEngineTest {
             currMs = currMs,
             tzOffsetMinutes = 480,
         )
+        assertTrue(alertMsg.startsWith(StatsTelegramSender.MESSAGE_SEPARATOR))
+        assertFalse(alertMsg.contains("🚨"))
         assertTrue(alertMsg.contains("91.0%"))
-        assertTrue(alertMsg.contains("<b>Alpha · Đã dùng 91.0%</b>"))
+        assertTrue(alertMsg.contains("<b>Cảnh báo · Alpha · Đã dùng 91.0%</b>"))
+    }
+
+    @Test
+    fun `skips push notification when delta is zero and logs notification_skipped`() = runTest {
+        val store = StatsWorkerStore(tempFolder.root)
+        val tPrev = 1_765_342_020_000L
+        val tCurr = tPrev + 60 * 60_000L
+        val subEnabled = sub(
+            id = "s-zero",
+            name = "Zero Delta Sub",
+            intervalMinutes = 60,
+            lastSuccessAtMs = tPrev,
+        ).copy(
+            notifyOnAutoSync = true,
+            lastUploadBytes = 100_000_000L,
+            lastDownloadBytes = 200_000_000L,
+        )
+        store.writeConfig(
+            WorkerConfigPayload(
+                tzOffsetMinutes = 420,
+                subscriptions = listOf(subEnabled),
+            ),
+        )
+
+        val notified = mutableListOf<String>()
+        StatsSyncEngine.run(
+            store = store,
+            targetId = null,
+            isManual = false,
+            triggerSource = "alarm",
+            runAttemptCount = 0,
+            clock = { tCurr },
+            fetcher = { _, _ ->
+                okFetch(
+                    tCurr,
+                    upload = 100_000_000L,
+                    download = 200_000_000L,
+                )
+            },
+            onNotifyDelta = { s, _, _, _, _, _ -> notified.add(s.id) },
+        )
+
+        assertTrue(notified.isEmpty())
+        assertTrue(
+            store.readLogs().any {
+                it["eventType"] == "notification_skipped" &&
+                    it["subscriptionId"] == "s-zero" &&
+                    it["level"] == "success"
+            },
+        )
     }
 }

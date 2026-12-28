@@ -1000,24 +1000,24 @@ class TrafficCalculator {
     );
 
     final buf = StringBuffer()
-      ..writeln('📊 Flclash Hg · Báo cáo lưu lượng')
+      ..writeln('----------------------------')
+      ..writeln('Flclash Hg · Báo cáo lưu lượng')
       ..writeln(
-        '🕒 $headerTs · ${summary.activeCount}/${summary.items.length} nguồn bật',
+        'Thời điểm: $headerTs · ${summary.activeCount}/${summary.items.length} nguồn bật',
       )
-      ..writeln('──────────────')
-      ..writeln('🔥 Hôm nay: $todayTotalStr (↓ $todayDownStr · ↑ $todayUpStr)')
-      ..writeln('📆 Tuần này: $weekStr · Tháng này: $monthStr');
+      ..writeln('Hôm nay: $todayTotalStr (↓ $todayDownStr | ↑ $todayUpStr)')
+      ..writeln('Tuần này: $weekStr · Tháng này: $monthStr');
     if (settings.showCostInfo && summary.todayCostByCurrency.isNotEmpty) {
       final costs = [
         for (final entry in summary.todayCostByCurrency.entries)
           TrafficFormatter.formatCurrency(entry.value, entry.key),
       ].join(' + ');
-      buf.writeln('💵 Chi phí hôm nay: $costs');
+      buf.writeln('Chi phí hôm nay: $costs');
     }
     if (summary.items.isNotEmpty) {
       buf
         ..writeln('')
-        ..writeln('📌 Chi tiết theo nguồn (${summary.items.length}):');
+        ..writeln('Chi tiết theo nguồn (${summary.items.length}):');
       for (var i = 0; i < summary.items.length; i++) {
         final item = summary.items[i];
         final todayStr = TrafficFormatter.formatBytes(
@@ -1080,7 +1080,7 @@ class TrafficCalculator {
             ? 'Reset sau ${forecast.daysUntilCycleReset!.toStringAsFixed(0)}d · '
             : '';
         final est = forecast.estimatedDaysRemaining?.toStringAsFixed(0) ?? '?';
-        return '${resetPart}Còn ~${est}d · ⚠️ Nên chuyển bớt slot';
+        return '${resetPart}Còn ~${est}d · Nên chuyển bớt slot';
       case ForecastPaceStatus.underPace:
         final headroom = forecast.headroomBytesPerDay ?? 0.0;
         final headroomStr = TrafficFormatter.formatBytes(
@@ -1092,7 +1092,7 @@ class TrafficCalculator {
             forecast.isMonthlyResetCycle && forecast.daysUntilCycleReset != null
             ? 'Reset sau ${forecast.daysUntilCycleReset!.toStringAsFixed(0)}d · '
             : '';
-        return '$resetPart✅ Dư +$headroomStr/ngày';
+        return '${resetPart}Dư +$headroomStr/ngày';
       case ForecastPaceStatus.balanced:
         final pct = ((forecast.projectedCycleRatio ?? 0.0) * 100).round();
         final resetPart =

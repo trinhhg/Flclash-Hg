@@ -9213,6 +9213,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cost: {amount}'**
   String trafficStatsUsagePeriodCost(String amount);
+
+  /// No description provided for @trafficStatsSyncConnSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync & Connection'**
+  String get trafficStatsSyncConnSection;
+
+  /// No description provided for @trafficStatsNotifReportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications & Reports'**
+  String get trafficStatsNotifReportSection;
+
+  /// No description provided for @trafficStatsAppSection.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get trafficStatsAppSection;
+
+  /// No description provided for @trafficStatsPushNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications'**
+  String get trafficStatsPushNotifTitle;
+
+  /// No description provided for @trafficStatsPushNotifDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify when usage grows on auto-sync'**
+  String get trafficStatsPushNotifDesc;
+
+  /// No description provided for @trafficStatsPushNotifAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable for all sources'**
+  String get trafficStatsPushNotifAll;
+
+  /// No description provided for @trafficStatsPushNotifEnabledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{enabled}/{total} sources enabled'**
+  String trafficStatsPushNotifEnabledCount(int enabled, int total);
+
+  /// No description provided for @trafficStatsSyncScheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync schedule'**
+  String get trafficStatsSyncScheduleTitle;
+
+  /// No description provided for @trafficStatsApplyAllSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Global / Apply all'**
+  String get trafficStatsApplyAllSection;
+
+  /// No description provided for @trafficStatsPerSourceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Per source'**
+  String get trafficStatsPerSourceSection;
+
+  /// No description provided for @trafficStatsApplyIntervalAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply interval to all sources'**
+  String get trafficStatsApplyIntervalAll;
+
+  /// No description provided for @trafficStatsApplyUaAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all sources to default UA'**
+  String get trafficStatsApplyUaAll;
+
+  /// No description provided for @trafficStatsApplyTzAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all sources to default timezone'**
+  String get trafficStatsApplyTzAll;
+
+  /// No description provided for @trafficStatsAppliedToAllBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied to all sources'**
+  String get trafficStatsAppliedToAllBanner;
+
+  /// No description provided for @trafficStatsSmartAlertsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart alerts for all sources'**
+  String get trafficStatsSmartAlertsAll;
+
+  /// No description provided for @trafficStatsTelegramAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram reports for all sources'**
+  String get trafficStatsTelegramAll;
+
+  /// No description provided for @trafficStatsTimezoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timezone & Day boundary'**
+  String get trafficStatsTimezoneTitle;
+
+  /// No description provided for @trafficStatsUsingDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default ({value})'**
+  String trafficStatsUsingDefault(String value);
+
+  /// No description provided for @trafficStatsDataRetentionSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Data & Backup'**
+  String get trafficStatsDataRetentionSection;
 }
 
 class _AppLocalizationsDelegate
